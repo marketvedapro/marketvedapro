@@ -459,8 +459,9 @@ async function load(){try{const r=await fetch('data/live.json?'+Date.now(),{cach
 if(store.get('mvp.theme','dark')==='light')document.documentElement.classList.add('light');
 $('#tBtn').onclick=()=>{const l=document.documentElement.classList.toggle('light');store.set('mvp.theme',l?'light':'dark')};
 show();load();setInterval(load,60000);
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* service worker, automatic updates and install prompts: pwa.js */
 }
 </script>
+<script src="pwa.js" data-name="MarketVedaPro" data-accent="#a99bff"></script>
 </body>
 </html>
