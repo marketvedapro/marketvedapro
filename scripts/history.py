@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""Price history for every stock's chart, plus company figures and website domains (for logos).
+
+Writes into the folder given as the first argument (the checked-out `hist` branch):
+  i/SYM.json   last 5 sessions, 15-minute closes      {t:[...], c:[...]}          (mode intra, every run)
+  d/SYM.json   1 year daily, 5 years weekly, all-time monthly  {y:{t,c}, w:{t,c}, m:{t,c}}  (mode daily)
+  f/SYM.json   company figures and about              (mode info, a share of stocks per night)
+  dom.json     {SYM: 'company-site.com'} for logos     (mode info)
+Source: Yahoo Finance. Only real figures are written; a stock that fails is simply skipped.
+"""
+import json, os, sys, time, urllib.request, urllib.parse, http.cookiejar
+from concurrent.futures import ThreadPoolExecutor
+
+OUT = sys.argv[1]
+MODES = set(sys.argv[2].split(','))
+UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'
+CJ = http.cookiejar.CookieJar()
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CJ))
+
+
+def get(url, tries=3):
+    for k in range(tries):
+        try:
+            with OPENER.open(urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': '*/*'}), timeout=25) as r:
+                return r.read()
+        except Exception as e:
+            if k == tries - 1:
+                return None
+            time.sleep(1.5 * (k + 1))
+
+
+def getj(url):
+    b = get(url)
+    try:
+        return json.loads(b) if b else None
+    except Exception:
+        return None
+
+
+def syms():
+    d = json.load(open('data/live.json'))
+    return [s['s'] for s in d['stocks']]
+
+
+def clean(ts, cs, nd=2):
+    t, c = [], []
+    for a, b in zip(ts or [], cs or []):
+        if a is not None and b is not None:
+            t.append(int(a)); c.append(round(float(b), nd))
+    return t, c
+
+
+def chart_one(sym, rng, itv):
+    j = getj(f'https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}.NS?range={rng}&interval={itv}&includePrePost=false')
+    try:
+        r = j['chart']['result'][0]
+        return clean(r.get('timestamp'), r['indicators']['quote'][0]['close'])
+    except Exception:
+        return None
+
+
+def spark(batch, rng, itv):
+    """Many symbols in one request. Returns {SYM: (t, c)}; missing ones fall back to one-by-one."""
+    q = ','.join(s + '.NS' for s in batch)
+    out = {}
+    j = getj(f'https://query1.finance.yahoo.com/v7/finance/spark?symbols={urllib.parse.quote(q, safe=",")}&range={rng}&interval={itv}')
+    try:
+        if j and 'spark' in j:
+            for r in j['spark']['result']:
+                sym = r['symbol'][:-3]
+                resp = r['response'][0]
+                out[sym] = clean(resp.get('timestamp'), resp['indicators']['quote'][0]['close'])
+        elif j:
+            for k, r in j.items():
+                if isinstance(r, dict) and 'timestamp' in r:
+                    out[k[:-3]] = clean(r['timestamp'], r.get('close'))
+    except Exception:
+        pass
+    for s in batch:
+        if s not in out or not out[s][0]:
+            v = chart_one(s, rng, itv)
+            if v and v[0]:
+                out[s] = v
+    return out
+
+
+def run_spark(all_syms, rng, itv, workers=6):
+    res = {}
+    batches = [all_syms[i:i + 20] for i in range(0, len(all_syms), 20)]
+    with ThreadPoolExecutor(workers) as ex:
+        for r in ex.map(lambda b: spark(b, rng, itv), batches):
+            res.update(r)
+    return res
+
+
+def save(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    s = json.dumps(obj, separators=(',', ':'))
+    try:
+        if open(path).read() == s:
+            return
+    except Exception:
+        pass
+    open(path, 'w').write(s)
+
+
+def intra(S):
+    r = run_spark(S, '5d', '15m')
+    n = 0
+    for s, (t, c) in r.items():
+        if len(t) > 2:
+            save(f'{OUT}/i/{s}.json', {'t': t, 'c': c}); n += 1
+    print('intraday', n, 'of', len(S))
+
+
+def daily(S):
+    y = run_spark(S, '1y', '1d')
+    w = run_spark(S, '5y', '1wk')
+    m = run_spark(S, 'max', '1mo')
+    n = 0
+    for s in S:
+        o = {}
+        for k, src in (('y', y), ('w', w), ('m', m)):
+            if s in src and len(src[s][0]) > 1:
+                o[k] = {'t': src[s][0], 'c': src[s][1]}
+        if o:
+            save(f'{OUT}/d/{s}.json', o); n += 1
+    print('daily', n, 'of', len(S))
+
+
+def crumb():
+    get('https://fc.yahoo.com/')
+    c = get('https://query2.finance.yahoo.com/v1/test/getcrumb')
+    return c.decode().strip() if c else ''
+
+
+def raw(x):
+    if isinstance(x, dict):
+        return x.get('raw')
+    return x
+
+
+def info_one(sym, cr):
+    mods = 'price,summaryDetail,defaultKeyStatistics,financialData,assetProfile'
+    j = getj(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(sym)}.NS?modules={mods}&crumb={urllib.parse.quote(cr)}')
+    try:
+        r = j['quoteSummary']['result'][0]
+    except Exception:
+        return None
+    pr, sd, ks, fd, ap = (r.get(k) or {} for k in ('price', 'summaryDetail', 'defaultKeyStatistics', 'financialData', 'assetProfile'))
+    pct = lambda v: round(v * 100, 2) if isinstance(v, (int, float)) else None
+    o = {
+        'name': pr.get('longName') or pr.get('shortName'),
+        'mcap': raw(pr.get('marketCap')), 'pe': raw(sd.get('trailingPE')), 'fpe': raw(sd.get('forwardPE')),
+        'pb': raw(ks.get('priceToBook')), 'eps': raw(ks.get('trailingEps')), 'bv': raw(ks.get('bookValue')),
+        'dy': pct(raw(sd.get('dividendYield'))), 'beta': raw(sd.get('beta')) or raw(ks.get('beta')),
+        'roe': pct(raw(fd.get('returnOnEquity'))), 'de': raw(fd.get('debtToEquity')),
+        'rev': raw(fd.get('totalRevenue')), 'profitM': pct(raw(fd.get('profitMargins'))),
+        'revG': pct(raw(fd.get('revenueGrowth'))), 'earnG': pct(raw(fd.get('earningsGrowth'))),
+        'hi52': raw(sd.get('fiftyTwoWeekHigh')), 'lo52': raw(sd.get('fiftyTwoWeekLow')),
+        'avgVol': raw(sd.get('averageVolume')),
+        'sector': ap.get('sector'), 'industry': ap.get('industry'), 'about': (ap.get('longBusinessSummary') or '')[:1500],
+        'web': ap.get('website'), 'staff': ap.get('fullTimeEmployees'), 'city': ap.get('city'), 'at': int(time.time()),
+    }
+    return {k: (round(v, 2) if isinstance(v, float) else v) for k, v in o.items() if v not in (None, '')}
+
+
+def domain(url):
+    if not url:
+        return None
+    h = urllib.parse.urlparse(url if '://' in url else 'https://' + url).hostname or ''
+    return h[4:] if h.startswith('www.') else h or None
+
+
+def info(S, budget=float(os.environ.get('INFO_BUDGET', '1500'))):
+    """Refresh the oldest company figures first, within a time budget (seconds)."""
+    dom_path = f'{OUT}/dom.json'
+    try:
+        dom = json.load(open(dom_path))
+    except Exception:
+        dom = {}
+    def age(s):
+        try:
+            return json.load(open(f'{OUT}/f/{s}.json')).get('at', 0)
+        except Exception:
+            return 0
+    order = sorted(S, key=age)
+    cr = crumb()
+    start, n = time.time(), 0
+    for i in range(0, len(order), 8):
+        if time.time() - start > budget:
+            break
+        part = order[i:i + 8]
+        with ThreadPoolExecutor(4) as ex:
+            got = list(ex.map(lambda s: info_one(s, cr), part))
+        for s, o in zip(part, got):
+            if o:
+                save(f'{OUT}/f/{s}.json', o); n += 1
+                d = domain(o.get('web'))
+                if d:
+                    dom[s] = d
+    save(dom_path, dict(sorted(dom.items())))
+    print('info', n, 'refreshed; domains', len(dom))
+
+
+if __name__ == '__main__':
+    S = syms()
+    if 'intra' in MODES:
+        intra(S)
+    if 'daily' in MODES or not os.path.isdir(f'{OUT}/d'):
+        daily(S)
+    if 'info' in MODES:
+        info(S)

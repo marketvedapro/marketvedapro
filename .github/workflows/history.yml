@@ -1,0 +1,65 @@
+# Chart history, company figures and logo domains for every stock, kept on the `hist` branch
+# (one commit, replaced each time, so the repo does not grow). Market hours only, plus one run
+# after the close and one in the evening. Nothing loops or restarts itself.
+name: Chart history
+
+on:
+  schedule:
+    - cron: '35,50 3 * * 1-5'
+    - cron: '5,20,35,50 4-9 * * 1-5'
+    - cron: '5,20 10 * * 1-5'
+    - cron: '40 10 * * 1-5'   # 16:10 IST: daily history after the close
+    - cron: '45 13 * * 1-5'   # 19:15 IST: company figures and logo domains
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'intra, daily, info (comma separated)'
+        default: 'intra,daily'
+
+concurrency:
+  group: chart-history
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Get the hist branch
+        run: |
+          if git ls-remote --exit-code origin hist >/dev/null; then
+            git clone --depth 1 --branch hist "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" hist
+          else
+            mkdir hist
+          fi
+      - name: Pick what to refresh
+        id: m
+        run: |
+          M="${{ inputs.mode }}"
+          if [ -z "$M" ]; then
+            case "${{ github.event.schedule }}" in
+              '40 10 * * 1-5') M=intra,daily ;;
+              '45 13 * * 1-5') M=info ;;
+              *) M=intra ;;
+            esac
+          fi
+          echo "mode=$M" >> "$GITHUB_OUTPUT"
+      - name: Fetch history
+        run: python3 scripts/history.py hist "${{ steps.m.outputs.mode }}"
+      - name: Save to hist (single commit)
+        run: |
+          cd hist
+          [ -d .git ] || { git init -q -b hist; git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"; }
+          git config user.name "marketvedapro-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -q --orphan fresh
+          git add -A
+          git commit -q -m "Chart history $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f origin fresh:hist
