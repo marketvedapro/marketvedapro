@@ -1,0 +1,88 @@
+// MarketVedaPro data service (Cloudflare Worker): price history and company details for any NSE/BSE stock.
+// Read-only, no personal data. Answers are cached at the edge so Yahoo Finance is asked rarely.
+//   GET /chart?s=RELIANCE.NS&r=1d|5d|1mo|6mo|1y|5y|max   -> {s, r, t:[unix], c:[close], prev, cur}
+//   GET /info?s=RELIANCE.NS                               -> key figures and company profile
+
+const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+const RANGES = { "1d": ["1d", "5m", 60], "5d": ["5d", "15m", 300], "1mo": ["1mo", "1d", 1800], "6mo": ["6mo", "1d", 3600], "1y": ["1y", "1d", 3600], "5y": ["5y", "1wk", 21600], "max": ["max", "1mo", 43200] };
+const SYM = /^[A-Za-z0-9^._&=-]{1,30}$/;
+
+function cors(req) {
+  const o = req.headers.get("Origin") || "";
+  return { "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0], "Access-Control-Allow-Methods": "GET,OPTIONS", "Vary": "Origin" };
+}
+const out = (req, body, status = 200, maxAge = 0) => new Response(JSON.stringify(body), {
+  status, headers: { "Content-Type": "application/json", "Cache-Control": maxAge ? `public, max-age=${maxAge}` : "no-store", ...cors(req) } });
+
+let YC = null; // Yahoo cookie + crumb, needed for company details
+async function crumb() {
+  if (YC && Date.now() - YC.at < 3600e3) return YC;
+  const r = await fetch("https://fc.yahoo.com/", { headers: { "User-Agent": UA }, redirect: "manual" });
+  const ck = (r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get("set-cookie") || ""]).map(s => s.split(";")[0]).filter(Boolean).join("; ");
+  const c = await (await fetch("https://query2.finance.yahoo.com/v1/test/getcrumb", { headers: { "User-Agent": UA, Cookie: ck } })).text();
+  if (!c || c.length > 40 || /</.test(c)) throw new Error("no crumb");
+  return (YC = { c, ck, at: Date.now() });
+}
+
+async function chart(s, r) {
+  const [range, interval] = RANGES[r];
+  const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=${range}&interval=${interval}&includePrePost=false`, { headers: { "User-Agent": UA } })).json();
+  const res = j && j.chart && j.chart.result && j.chart.result[0];
+  if (!res) return null;
+  const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
+  const t = [], c = [];
+  (res.timestamp || []).forEach((ts, i) => { const v = q.close && q.close[i]; if (v != null) { t.push(ts); c.push(Math.round(v * 100) / 100); } });
+  const m = res.meta || {};
+  return { s, r, t, c, cur: m.regularMarketPrice, prev: r === "1d" ? (m.chartPreviousClose || m.previousClose) : c[0], hi52: m.fiftyTwoWeekHigh, lo52: m.fiftyTwoWeekLow, ccy: m.currency };
+}
+
+const raw = v => (v && typeof v === "object" && "raw" in v) ? v.raw : (typeof v === "number" ? v : null);
+async function info(s) {
+  const y = await crumb();
+  const mods = "price,summaryDetail,defaultKeyStatistics,financialData,assetProfile";
+  const j = await (await fetch(`https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(s)}?modules=${mods}&crumb=${encodeURIComponent(y.c)}`, { headers: { "User-Agent": UA, Cookie: y.ck } })).json();
+  const R = j && j.quoteSummary && j.quoteSummary.result && j.quoteSummary.result[0];
+  if (!R) { YC = null; return null; }
+  const p = R.price || {}, d = R.summaryDetail || {}, k = R.defaultKeyStatistics || {}, f = R.financialData || {}, a = R.assetProfile || {};
+  return {
+    s, name: p.longName || p.shortName, ex: p.exchangeName,
+    price: raw(p.regularMarketPrice), pct: raw(p.regularMarketChangePercent) != null ? raw(p.regularMarketChangePercent) * 100 : null,
+    prev: raw(d.previousClose), open: raw(d.open), high: raw(d.dayHigh), low: raw(d.dayLow), vol: raw(d.volume), avgVol: raw(d.averageVolume),
+    hi52: raw(d.fiftyTwoWeekHigh), lo52: raw(d.fiftyTwoWeekLow), mcap: raw(p.marketCap) || raw(d.marketCap),
+    pe: raw(d.trailingPE), fpe: raw(d.forwardPE), pb: raw(k.priceToBook), eps: raw(k.trailingEps), bv: raw(k.bookValue),
+    dy: raw(d.dividendYield) != null ? raw(d.dividendYield) * 100 : null, beta: raw(d.beta) ?? raw(k.beta),
+    roe: raw(f.returnOnEquity) != null ? raw(f.returnOnEquity) * 100 : null, de: raw(f.debtToEquity),
+    rev: raw(f.totalRevenue), profitM: raw(f.profitMargins) != null ? raw(f.profitMargins) * 100 : null,
+    revG: raw(f.revenueGrowth) != null ? raw(f.revenueGrowth) * 100 : null, earnG: raw(f.earningsGrowth) != null ? raw(f.earningsGrowth) * 100 : null,
+    sector: a.sector, industry: a.industry, about: a.longBusinessSummary, web: a.website, staff: a.fullTimeEmployees, city: a.city,
+  };
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
+    const url = new URL(req.url), s = (url.searchParams.get("s") || "").trim();
+    try {
+      if (url.pathname === "/") return out(req, { ok: true, service: "MarketVedaPro data" }, 200, 300);
+      if (!SYM.test(s)) return out(req, { error: "bad symbol" }, 400);
+      const key = new Request(`https://mvp.cache${url.pathname}?s=${s}&r=${url.searchParams.get("r") || ""}`);
+      const cache = caches.default, hit = await cache.match(key);
+      if (hit) { const r = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => r.headers.set(k, v)); return r; }
+      let body, age;
+      if (url.pathname === "/chart") {
+        const r = url.searchParams.get("r") || "1d";
+        if (!RANGES[r]) return out(req, { error: "bad range" }, 400);
+        body = await chart(s, r); age = RANGES[r][2];
+      } else if (url.pathname === "/info") {
+        body = await info(s); age = 900;
+      } else return out(req, { error: "not found" }, 404);
+      if (!body) return out(req, { error: "no data" }, 404);
+      const res = out(req, body, 200, age);
+      ctx.waitUntil(cache.put(key, res.clone()));
+      return res;
+    } catch (e) {
+      return out(req, { error: String(e.message || e).slice(0, 120) }, 502);
+    }
+  },
+};
