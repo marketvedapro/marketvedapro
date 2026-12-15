@@ -350,7 +350,6 @@ def icon_candidates(d):
             yield get(base + '/apple-touch-icon.png', tries=1, timeout=7)
             break
     yield get(f'https://icons.duckduckgo.com/ip3/{d}.ico', tries=1, timeout=7)
-    yield get(f'https://icon.horse/icon/{d}', tries=1, timeout=10)
 
 
 def best_icon(d):
@@ -438,7 +437,21 @@ def logos(S, budget=float(os.environ.get('LOGO_BUDGET', '1500'))):
                 sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
                 sq.resize((96, 96), Image.LANCZOS).save(f'{OUT}/l/{s}.png', optimize=False)
                 L[s] = w; n += 1
+    # A picture shared by 3+ different websites is a service's stand-in (a letter or globe), not a logo: drop it.
+    by = {}
+    for s in list(L):
+        f = f'{OUT}/l/{s}.png'
+        if os.path.exists(f):
+            by.setdefault(hashlib.md5(open(f, 'rb').read()).hexdigest(), []).append(s)
+        else:
+            L.pop(s)
+    dropped = 0
+    for h, ss in by.items():
+        if len({dom.get(x) for x in ss}) >= 3:
+            for x in ss:
+                os.remove(f'{OUT}/l/{x}.png'); L.pop(x, None); dropped += 1
     save(f'{OUT}/logos.json', dict(sorted(L.items())))
+    print('dropped stand-in pictures', dropped)
     print('logos', n, 'made;', len(L), 'in all; domains', len(dom), '; took', int(time.time() - start), 's')
 
 
