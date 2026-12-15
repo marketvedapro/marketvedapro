@@ -203,6 +203,158 @@ def info(S, budget=float(os.environ.get('INFO_BUDGET', '1500'))):
     print('info', n, 'refreshed; domains', len(dom))
 
 
+# ---------------- logos ----------------
+AMC = [(r'BEES$|^CPSEETF$|^NAM-INDIA$', 'nipponindiamf.com'), (r'IETF$|^ICICI', 'icicipruamc.com'), (r'^SBI', 'sbimf.com'),
+       (r'^HDFC', 'hdfcfund.com'), (r'CASE$', 'zerodhafundhouse.com'), (r'AXIS$|^AXIS', 'axismf.com'), (r'^MO[A-Z0-9]', 'motilaloswalmf.com'),
+       (r'^TATA', 'tatamutualfund.com'), (r'^GROWW', 'growwmf.in'), (r'^E?BBETF', 'edelweissmf.com'), (r'^(GOLD|SILVER|NIFTY|BANKNIFTY)1$|^KOTAK', 'kotakmf.com'),
+       (r'^IVZ', 'invescomutualfund.com'), (r'^AONE', 'angelonemf.com'), (r'^MA(FANG|HKTECH|SPTOP|KEINDIA|ESGETF)', 'miraeassetmf.co.in'),
+       (r'^UTI', 'utimf.com'), (r'^DSP', 'dspim.com'), (r'^LIC', 'licmf.com'), (r'^(ABSL|BSL)', 'mutualfund.adityabirlacapital.com'),
+       (r'^NAVI', 'navimf.com'), (r'^Q(GOLD|NIFTY)', 'quantumamc.com'), (r'^BANDHAN', 'bandhanmutual.com')]
+
+
+def amc_domain(sym):
+    import re
+    for pat, d in AMC:
+        if re.search(pat, sym):
+            return d
+
+
+def screener_domain(sym):
+    import re
+    b = get(f'https://www.screener.in/company/{urllib.parse.quote(sym)}/', tries=2)
+    if not b:
+        return None
+    h = b.decode('utf-8', 'replace')
+    i = h.find('company-links')
+    if i < 0:
+        return None
+    for u in re.findall(r'href="(https?://[^"]+)"', h[i:i + 3000]):
+        d = domain(u)
+        if d and not re.search(r'bseindia|nseindia|screener|google|linkedin|twitter|facebook|youtube', d):
+            return d
+
+
+GDEF = None
+
+
+def img_from(b):
+    from PIL import Image
+    import io
+    try:
+        im = Image.open(io.BytesIO(b))
+        if getattr(im, 'n_frames', 1) > 1 or im.format == 'ICO':
+            try:
+                sizes = sorted(im.info.get('sizes') or [im.size])
+                im.size = sizes[-1] if im.format == 'ICO' else im.size
+            except Exception:
+                pass
+        im.load()
+        return im.convert('RGBA')
+    except Exception:
+        return None
+
+
+def icon_candidates(d):
+    import re
+    yield get(f'https://www.google.com/s2/favicons?domain={d}&sz=256', tries=2)
+    for base in (f'https://{d}', f'https://www.{d}'):
+        h = get(base + '/', tries=1)
+        if h:
+            t = h[:200000].decode('utf-8', 'replace')
+            links = re.findall(r'<link[^>]+>', t, re.I)
+            for l in links:
+                if re.search(r'rel=["\'][^"\']*(apple-touch-icon|icon)[^"\']*["\']', l, re.I):
+                    m = re.search(r'href=["\']([^"\']+)["\']', l, re.I)
+                    if m and not m.group(1).startswith('data:'):
+                        yield get(urllib.parse.urljoin(base + '/', m.group(1)), tries=1)
+            yield get(base + '/apple-touch-icon.png', tries=1)
+            break
+    yield get(f'https://icons.duckduckgo.com/ip3/{d}.ico', tries=1)
+
+
+def best_icon(d):
+    import hashlib
+    best = None
+    for b in icon_candidates(d):
+        if not b or (GDEF and hashlib.md5(b).hexdigest() == GDEF):
+            continue
+        im = img_from(b)
+        if not im or im.width < 16:
+            continue
+        bb = im.getbbox()
+        if not bb:
+            continue
+        if not best or im.width > best.width:
+            best = im
+        if best.width >= 120:
+            break
+    return best
+
+
+def logos(S, budget=float(os.environ.get('LOGO_BUDGET', '1500'))):
+    """A 96px PNG per company in l/SYM.png, made from the company's own site icon; logos.json lists them."""
+    global GDEF
+    import hashlib
+    from PIL import Image
+    start = time.time()
+    try:
+        dom = json.load(open(f'{OUT}/dom.json'))
+    except Exception:
+        dom = {}
+    try:
+        L = json.load(open(f'{OUT}/logos.json'))
+    except Exception:
+        L = {}
+    g = get('https://www.google.com/s2/favicons?domain=nonexistent-domain-mvp-xyz.invalid&sz=256', tries=1)
+    GDEF = hashlib.md5(g).hexdigest() if g else None
+    for s in S:
+        if s not in dom:
+            d = amc_domain(s)
+            if d:
+                dom[s] = d
+    look = [s for s in S if s not in dom and not amc_domain(s)]
+    tried = set(json.load(open(f'{OUT}/nodom.json'))) if os.path.exists(f'{OUT}/nodom.json') else set()
+    look = [s for s in look if s not in tried]
+    def sc(s):
+        time.sleep(0.4)
+        return s, screener_domain(s)
+    with ThreadPoolExecutor(3) as ex:
+        for s, d in ex.map(sc, look[:900]):
+            if time.time() - start > budget * 0.4:
+                break
+            if d:
+                dom[s] = d
+            else:
+                tried.add(s)
+    save(f'{OUT}/dom.json', dict(sorted(dom.items())))
+    save(f'{OUT}/nodom.json', sorted(tried))
+    todo = [s for s in S if s in dom and (s not in L or (L[s] < 64 and time.time() - os.path.getmtime(f'{OUT}/l/{s}.png') > 20 * 86400 if os.path.exists(f'{OUT}/l/{s}.png') else True))]
+    os.makedirs(f'{OUT}/l', exist_ok=True)
+    cache = {}
+    def work(s):
+        d = dom[s]
+        if d not in cache:
+            cache[d] = best_icon(d)
+        return s, cache[d]
+    n = 0
+    for i in range(0, len(todo), 24):
+        if time.time() - start > budget:
+            break
+        with ThreadPoolExecutor(12) as ex:
+            for s, im in ex.map(work, todo[i:i + 24]):
+                if im is None:
+                    continue
+                w = im.width
+                im = im.crop(im.getbbox())
+                side = max(im.size)
+                sq = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+                sq.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+                sq.resize((96, 96), Image.LANCZOS).save(f'{OUT}/l/{s}.png', optimize=False)
+                L[s] = w; n += 1
+    save(f'{OUT}/logos.json', dict(sorted(L.items())))
+    print('logos', n, 'made;', len(L), 'in all; domains', len(dom), '; took', int(time.time() - start), 's')
+
+
 if __name__ == '__main__':
     S = syms()
     if 'intra' in MODES:
@@ -211,3 +363,5 @@ if __name__ == '__main__':
         daily(S)
     if 'info' in MODES:
         info(S)
+    if 'logos' in MODES:
+        logos(S)
