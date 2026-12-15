@@ -8,7 +8,7 @@ Writes into the folder given as the first argument (the checked-out `hist` branc
   dom.json     {SYM: 'company-site.com'} for logos     (mode info)
 Source: Yahoo Finance. Only real figures are written; a stock that fails is simply skipped.
 """
-import json, os, sys, time, urllib.request, urllib.parse, http.cookiejar
+import json, os, re, sys, time, urllib.request, urllib.parse, http.cookiejar
 from concurrent.futures import ThreadPoolExecutor
 
 OUT = sys.argv[1]
@@ -141,7 +141,7 @@ def raw(x):
 
 
 def info_one(sym, cr):
-    mods = 'price,summaryDetail,defaultKeyStatistics,financialData,assetProfile,majorHoldersBreakdown,calendarEvents'
+    mods = 'price,summaryDetail,defaultKeyStatistics,financialData,assetProfile,majorHoldersBreakdown,calendarEvents,incomeStatementHistoryQuarterly,incomeStatementHistory'
     j = getj(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(sym)}.NS?modules={mods}&crumb={urllib.parse.quote(cr)}')
     try:
         r = j['quoteSummary']['result'][0]
@@ -165,15 +165,22 @@ def info_one(sym, cr):
         'earn': [raw(x) for x in ((ce.get('earnings') or {}).get('earningsDate') or [])][:1] or None,
         'exDiv': raw(ce.get('exDividendDate')), 'divD': raw(ce.get('dividendDate')),
     }
-    o['fin'] = fin(sym)
-    o['news'] = news(sym)
+    q = ((r.get('incomeStatementHistoryQuarterly') or {}).get('incomeStatementHistory')) or []
+    y = ((r.get('incomeStatementHistory') or {}).get('incomeStatementHistory')) or []
+    ser = lambda L, k: [[(x.get('endDate') or {}).get('fmt'), raw(x.get(k))] for x in reversed(L) if raw(x.get(k)) and (x.get('endDate') or {}).get('fmt')][-5:] or None
+    f = fin(sym) or {}
+    o['fin'] = {'qr': ser(q, 'totalRevenue'), 'qp': ser(q, 'netIncome'), 'yr': f.get('yr') or ser(y, 'totalRevenue'), 'yp': f.get('yp') or ser(y, 'netIncome')}
+    if not any(o['fin'].values()):
+        o['fin'] = None
+    if NEWS_OK.get(sym):
+        o['news'] = news(o.get('name') or sym)
     return {k: (round(v, 2) if isinstance(v, float) else v) for k, v in o.items() if v not in (None, '')}
 
 
 def fin(sym):
     """Revenue and net profit: last 4 years and last 5 quarters (Yahoo fundamentals timeseries)."""
     now = int(time.time())
-    types = 'annualTotalRevenue,annualNetIncome,quarterlyTotalRevenue,quarterlyNetIncome'
+    types = 'annualTotalRevenue,annualNetIncome'
     j = getj(f'https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{urllib.parse.quote(sym)}.NS'
              f'?type={types}&period1={now - 5 * 365 * 86400}&period2={now}')
     out = {}
@@ -187,12 +194,30 @@ def fin(sym):
     return {'yr': out.get('annualTotalRevenue'), 'yp': out.get('annualNetIncome'), 'qr': out.get('quarterlyTotalRevenue'), 'qp': out.get('quarterlyNetIncome')}
 
 
-def news(sym):
-    j = getj(f'https://query2.finance.yahoo.com/v1/finance/search?q={urllib.parse.quote(sym)}.NS&quotesCount=0&newsCount=8')
+NEWS_OK = {}
+
+
+def news(name):
+    """Company headlines from Google News, last 30 days."""
+    import xml.etree.ElementTree as ET, html, email.utils
+    q = '"' + re.sub(r'\s+(Limited|Ltd\.?)$', '', name, flags=re.I) + '" when:30d'
+    t = get('https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': q, 'hl': 'en-IN', 'gl': 'IN', 'ceid': 'IN:en'}), tries=2, timeout=12)
+    if not t:
+        return None
     out = []
-    for n in (j or {}).get('news') or []:
-        if n.get('title') and n.get('link'):
-            out.append({'t': n['title'][:200], 's': n.get('publisher'), 'u': n['link'], 'at': n.get('providerPublishTime')})
+    try:
+        for it in list(ET.fromstring(t).iter('item'))[:8]:
+            title, link, src = it.findtext('title') or '', it.findtext('link') or '', it.findtext('source') or ''
+            if src and title.endswith(' - ' + src):
+                title = title[:-len(' - ' + src)]
+            try:
+                at = int(email.utils.parsedate_to_datetime(it.findtext('pubDate')).timestamp())
+            except Exception:
+                at = None
+            if title and link:
+                out.append({'t': html.unescape(title)[:200], 's': src, 'u': link, 'at': at})
+    except Exception:
+        return None
     return out or None
 
 
@@ -203,7 +228,7 @@ def domain(url):
     return h[4:] if h.startswith('www.') else h or None
 
 
-def info(S, budget=float(os.environ.get('INFO_BUDGET', '1500'))):
+def info(S, budget=float(os.environ.get('INFO_BUDGET', '2700'))):
     """Refresh the oldest company figures first, within a time budget (seconds)."""
     dom_path = f'{OUT}/dom.json'
     try:
@@ -215,6 +240,12 @@ def info(S, budget=float(os.environ.get('INFO_BUDGET', '1500'))):
             return json.load(open(f'{OUT}/f/{s}.json')).get('at', 0)
         except Exception:
             return 0
+    try:
+        live = json.load(open('data/live.json'))['stocks']
+        for x in sorted(live, key=lambda x: -(x.get('mc') or 0))[:1200]:
+            NEWS_OK[x['s']] = 1
+    except Exception:
+        pass
     order = sorted(S, key=age)
     cr = crumb()
     start, n = time.time(), 0
@@ -402,17 +433,6 @@ def logos(S, budget=float(os.environ.get('LOGO_BUDGET', '1500'))):
 
 if __name__ == '__main__':
     S = syms()
-    if 'probe' in MODES:
-        cr = crumb()
-        now = int(time.time())
-        for u in [f'https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/TCS.NS?type=quarterlyTotalRevenue,annualNetIncome&period1={now-5*365*86400}&period2={now}',
-                  f'https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/TCS.NS?type=quarterlyTotalRevenue&period1={now-5*365*86400}&period2={now}&crumb={cr}',
-                  'https://query2.finance.yahoo.com/v1/finance/search?q=TCS.NS&quotesCount=0&newsCount=8',
-                  'https://query1.finance.yahoo.com/v1/finance/search?q=TCS&quotesCount=1&newsCount=8',
-                  f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/TCS.NS?modules=incomeStatementHistoryQuarterly,incomeStatementHistory&crumb={cr}']:
-            b = get(u, tries=1)
-            print('PROBE', u[:90], '->', (b or b'NONE')[:400])
-        sys.exit(0)
     if 'intra' in MODES:
         intra(S)
     if 'daily' in MODES or not os.path.isdir(f'{OUT}/d'):
