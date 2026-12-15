@@ -402,6 +402,17 @@ def logos(S, budget=float(os.environ.get('LOGO_BUDGET', '1500'))):
 
 if __name__ == '__main__':
     S = syms()
+    if 'probe' in MODES:
+        cr = crumb()
+        now = int(time.time())
+        for u in [f'https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/TCS.NS?type=quarterlyTotalRevenue,annualNetIncome&period1={now-5*365*86400}&period2={now}',
+                  f'https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/TCS.NS?type=quarterlyTotalRevenue&period1={now-5*365*86400}&period2={now}&crumb={cr}',
+                  'https://query2.finance.yahoo.com/v1/finance/search?q=TCS.NS&quotesCount=0&newsCount=8',
+                  'https://query1.finance.yahoo.com/v1/finance/search?q=TCS&quotesCount=1&newsCount=8',
+                  f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/TCS.NS?modules=incomeStatementHistoryQuarterly,incomeStatementHistory&crumb={cr}']:
+            b = get(u, tries=1)
+            print('PROBE', u[:90], '->', (b or b'NONE')[:400])
+        sys.exit(0)
     if 'intra' in MODES:
         intra(S)
     if 'daily' in MODES or not os.path.isdir(f'{OUT}/d'):
