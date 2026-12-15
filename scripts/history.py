@@ -282,7 +282,7 @@ def info(S, budget=float(os.environ.get('INFO_BUDGET', '2700'))):
 # ---------------- logos ----------------
 AMC = [(r'BEES$|^CPSEETF$|^NAM-INDIA$', 'nipponindiamf.com'), (r'IETF$|^ICICI', 'icicipruamc.com'), (r'^SBI', 'sbimf.com'),
        (r'^HDFC', 'hdfcfund.com'), (r'CASE$', 'zerodhafundhouse.com'), (r'AXIS$|^AXIS', 'axismf.com'), (r'^MO[A-Z0-9]', 'motilaloswalmf.com'),
-       (r'^TATA', 'tatamutualfund.com'), (r'^GROWW', 'growwmf.in'), (r'^E?BBETF', 'edelweissmf.com'), (r'^(GOLD|SILVER|NIFTY|BANKNIFTY)1$|^KOTAK', 'kotakmf.com'),
+       (r'^TATA|^TATSILV$', 'tatamutualfund.com'), (r'^GROWW', 'growwmf.in'), (r'^E?BBETF', 'edelweissmf.com'), (r'^[A-Z]+1$|^KOTAK', 'kotakmf.com'),
        (r'^IVZ', 'invescomutualfund.com'), (r'^AONE', 'angelonemf.com'), (r'^MA(FANG|HKTECH|SPTOP|KEINDIA|ESGETF)', 'miraeassetmf.co.in'),
        (r'^UTI', 'utimf.com'), (r'^DSP', 'dspim.com'), (r'^LIC', 'licmf.com'), (r'^(ABSL|BSL)', 'mutualfund.adityabirlacapital.com'),
        (r'^NAVI', 'navimf.com'), (r'^Q(GOLD|NIFTY)', 'quantumamc.com'), (r'^BANDHAN', 'bandhanmutual.com')]
@@ -333,7 +333,11 @@ def img_from(b):
 def icon_candidates(d):
     import re
     yield get(f'https://www.google.com/s2/favicons?domain={d}&sz=256', tries=2)
-    for base in (f'https://{d}', f'https://www.{d}'):
+    for host in (f'www.{d}', d):
+        yield get('https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url='
+                  + urllib.parse.quote(f'https://{host}', safe=''), tries=1, timeout=10)
+    yield get(f'https://www.google.com/s2/favicons?domain=www.{d}&sz=256', tries=1)
+    for base in (f'https://www.{d}', f'https://{d}'):
         h = get(base + '/', tries=1, timeout=7)
         if h:
             t = h[:200000].decode('utf-8', 'replace')
@@ -346,13 +350,14 @@ def icon_candidates(d):
             yield get(base + '/apple-touch-icon.png', tries=1, timeout=7)
             break
     yield get(f'https://icons.duckduckgo.com/ip3/{d}.ico', tries=1, timeout=7)
+    yield get(f'https://icon.horse/icon/{d}', tries=1, timeout=10)
 
 
 def best_icon(d):
     import hashlib
     best = None
     for b in icon_candidates(d):
-        if not b or (GDEF and hashlib.md5(b).hexdigest() == GDEF):
+        if not b or hashlib.md5(b).hexdigest() in (GDEF or ()):
             continue
         im = img_from(b)
         if not im or im.width < 16:
@@ -381,8 +386,14 @@ def logos(S, budget=float(os.environ.get('LOGO_BUDGET', '1500'))):
         L = json.load(open(f'{OUT}/logos.json'))
     except Exception:
         L = {}
-    g = get('https://www.google.com/s2/favicons?domain=nonexistent-domain-mvp-xyz.invalid&sz=256', tries=1)
-    GDEF = hashlib.md5(g).hexdigest() if g else None
+    GDEF = set()
+    for u in ('https://www.google.com/s2/favicons?domain=nonexistent-domain-mvp-xyz.invalid&sz=256',
+              'https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url=' + urllib.parse.quote('https://nonexistent-domain-mvp-xyz.invalid', safe=''),
+              'https://icon.horse/icon/nonexistent-domain-mvp-xyz.invalid', 'https://icons.duckduckgo.com/ip3/nonexistent-domain-mvp-xyz.invalid.ico'):
+        g = get(u, tries=1, timeout=10)
+        if g:
+            GDEF.add(hashlib.md5(g).hexdigest())
+    print('default icon hashes', len(GDEF))
     for s in S:
         if s not in dom:
             d = amc_domain(s)
