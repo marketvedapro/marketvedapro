@@ -447,7 +447,8 @@ def logos(S, budget=float(os.environ.get('LOGO_BUDGET', '1500'))):
             L.pop(s)
     dropped = 0
     for h, ss in by.items():
-        if len({dom.get(x) for x in ss}) >= 3:
+        ds = {(dom.get(x) or '').split('.')[0] for x in ss}
+        if len(ds) >= 3 and len(os.path.commonprefix(sorted(ds))) < 3:
             for x in ss:
                 os.remove(f'{OUT}/l/{x}.png'); L.pop(x, None); dropped += 1
     save(f'{OUT}/logos.json', dict(sorted(L.items())))
