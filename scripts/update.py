@@ -136,12 +136,29 @@ def equity_names():
 
 
 DAY = {}
+SYMS = []
 
 
 def day_ranges():
     """Open, day high/low, previous close, volume for the stocks in NSE's broad indices."""
     ref = NSE + '/market-data/live-equity-market'
-    for ix in ('NIFTY TOTAL MARKET', 'SECURITIES IN F&O', 'NIFTY MICROCAP 250'):
+    # Yahoo Finance quotes, 50 stocks a request (needs its consent cookie and crumb)
+    try:
+        get('https://fc.yahoo.com/', tries=1)
+        cr = (get('https://query2.finance.yahoo.com/v1/test/getcrumb', tries=2) or '').strip()
+        syms = SYMS[:]
+        for i in range(0, len(syms), 50):
+            q = ','.join(x + '.NS' for x in syms[i:i + 50])
+            j = getj(f'https://query2.finance.yahoo.com/v7/finance/quote?symbols={urllib.parse.quote(q, safe=",")}&crumb={urllib.parse.quote(cr)}'
+                     '&fields=regularMarketOpen,regularMarketDayHigh,regularMarketDayLow,regularMarketPreviousClose,regularMarketVolume')
+            for r in ((j or {}).get('quoteResponse') or {}).get('result') or []:
+                d = DAY.setdefault(r.get('symbol', '')[:-3], {})
+                for k, src in (('o', 'regularMarketOpen'), ('h', 'regularMarketDayHigh'), ('l', 'regularMarketDayLow'), ('pc', 'regularMarketPreviousClose'), ('v', 'regularMarketVolume')):
+                    if isinstance(r.get(src), (int, float)) and r[src] > 0:
+                        d[k] = r[src]
+    except Exception as e:
+        print('yahoo quotes failed', e)
+    for ix in ():
         j = getj(NSE + '/api/equity-stockIndices?index=' + urllib.parse.quote(ix), ref)
         for r in (j or {}).get('data') or []:
             sym = r.get('symbol')
@@ -461,6 +478,7 @@ def main():
     data['sectors'] = pct_list(SECT) or old.get('sectors', [])
     st = nse_stocks()
     data['stocks'] = st if len(st) > 200 else old.get('stocks', [])
+    SYMS[:] = [x['s'] for x in data['stocks']]
     try:
         day_ranges()
     except Exception as e:
