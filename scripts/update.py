@@ -358,7 +358,8 @@ def ipo_item(r, kind):
         st = 'upcoming'
     elif today <= end:
         st = 'open'
-    elif today < allot:
+    elif today <= allot:
+        # The basis of allotment is finalised late on the allotment day, so it is "out" only after that day.
         st = 'closed'
     elif today < lst:
         st = 'allot'
