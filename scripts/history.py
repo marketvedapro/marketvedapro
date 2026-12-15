@@ -18,10 +18,10 @@ CJ = http.cookiejar.CookieJar()
 OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CJ))
 
 
-def get(url, tries=3):
+def get(url, tries=3, timeout=25):
     for k in range(tries):
         try:
-            with OPENER.open(urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': '*/*'}), timeout=25) as r:
+            with OPENER.open(urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': '*/*'}), timeout=timeout) as r:
                 return r.read()
         except Exception as e:
             if k == tries - 1:
@@ -303,7 +303,7 @@ def icon_candidates(d):
     import re
     yield get(f'https://www.google.com/s2/favicons?domain={d}&sz=256', tries=2)
     for base in (f'https://{d}', f'https://www.{d}'):
-        h = get(base + '/', tries=1)
+        h = get(base + '/', tries=1, timeout=7)
         if h:
             t = h[:200000].decode('utf-8', 'replace')
             links = re.findall(r'<link[^>]+>', t, re.I)
@@ -311,10 +311,10 @@ def icon_candidates(d):
                 if re.search(r'rel=["\'][^"\']*(apple-touch-icon|icon)[^"\']*["\']', l, re.I):
                     m = re.search(r'href=["\']([^"\']+)["\']', l, re.I)
                     if m and not m.group(1).startswith('data:'):
-                        yield get(urllib.parse.urljoin(base + '/', m.group(1)), tries=1)
-            yield get(base + '/apple-touch-icon.png', tries=1)
+                        yield get(urllib.parse.urljoin(base + '/', m.group(1)), tries=1, timeout=7)
+            yield get(base + '/apple-touch-icon.png', tries=1, timeout=7)
             break
-    yield get(f'https://icons.duckduckgo.com/ip3/{d}.ico', tries=1)
+    yield get(f'https://icons.duckduckgo.com/ip3/{d}.ico', tries=1, timeout=7)
 
 
 def best_icon(d):
@@ -331,7 +331,7 @@ def best_icon(d):
             continue
         if not best or im.width > best.width:
             best = im
-        if best.width >= 120:
+        if best.width >= 64:
             break
     return best
 
@@ -382,11 +382,11 @@ def logos(S, budget=float(os.environ.get('LOGO_BUDGET', '1500'))):
             cache[d] = best_icon(d)
         return s, cache[d]
     n = 0
-    for i in range(0, len(todo), 24):
+    for i in range(0, len(todo), 48):
         if time.time() - start > budget:
             break
-        with ThreadPoolExecutor(12) as ex:
-            for s, im in ex.map(work, todo[i:i + 24]):
+        with ThreadPoolExecutor(24) as ex:
+            for s, im in ex.map(work, todo[i:i + 48]):
                 if im is None:
                     continue
                 w = im.width
