@@ -286,7 +286,9 @@ def fno_list(res, stocks):
 
 # ---------------- IPOs ----------------
 def price_band(r):
-    for k in ('issuePrice', 'priceBand', 'issuePriceRange'):
+    # Current/upcoming lists use issuePrice ("Rs.120 to Rs.127"); past issues use priceRange,
+    # and their issuePrice is the final price once fixed ("   222") or "-" before that.
+    for k in ('issuePrice', 'priceRange', 'priceBand', 'issuePriceRange'):
         v = r.get(k)
         if v:
             nums = [x for x in str(v).replace('Rs.', ' ').replace('Rs', ' ').replace('to', ' ').replace('-', ' ').split()
@@ -298,12 +300,47 @@ def price_band(r):
     return None
 
 
+def nse_holidays():
+    """Trading holidays (dates) from NSE, so allotment and listing days skip them."""
+    j = getj(NSE + '/api/holiday-master?type=trading', NSE + '/resources/exchange-communication-holidays')
+    out = set()
+    for h in ((j or {}).get('CM') or []) if isinstance(j, dict) else []:
+        if True:
+            d = nse_date((h or {}).get('tradingDate'))
+            if d:
+                out.add(d)
+    return out
+
+
+HOLIDAYS = set()
+
+
 def add_workdays(d, n):
     while n > 0:
         d += dt.timedelta(days=1)
-        if d.weekday() < 5:
+        if d.weekday() < 5 and d not in HOLIDAYS:
             n -= 1
     return d
+
+
+def ipo_detail(sym, series):
+    """Registrar and lot size from NSE's issue information page for one issue."""
+    if not sym:
+        return {}
+    j = getj(NSE + '/api/ipo-detail?' + urllib.parse.urlencode({'symbol': sym, 'series': series or 'EQ'}),
+             NSE + '/market-data/all-upcoming-issues-ipo')
+    out = {}
+    for x in (((j or {}).get('issueInfo') or {}).get('dataList') or []):
+        t, v = str(x.get('title') or '').strip().lower(), str(x.get('value') or '').strip().strip('"').strip()
+        if not v:
+            continue
+        if t == 'name of the registrar':
+            out['reg'] = v
+        elif t in ('bid lot', 'minimum order quantity') and 'lot' not in out:
+            n = ''.join(ch for ch in v.split('Equity')[0].split('equity')[0] if ch.isdigit())
+            if n:
+                out['lot'] = int(n)
+    return out
 
 
 def ipo_item(r, kind):
@@ -311,7 +348,8 @@ def ipo_item(r, kind):
     name = r.get('companyName') or r.get('symbol')
     if not name or not start or not end:
         return None
-    sme = str(r.get('series', '')).upper() in ('SME', 'ST', 'SM') or 'sme' in str(r.get('isBse', '')).lower()
+    kind_s = (str(r.get('series') or '') + ' ' + str(r.get('securityType') or '')).upper()
+    sme = 'SME' in kind_s.split() or str(r.get('series', '')).upper() in ('ST', 'SM')
     today = NOW.date()
     # SEBI T+3 timetable: allotment on T+1 and listing on T+3 working days after the issue closes.
     allot, listing = add_workdays(end, 1), add_workdays(end, 3)
@@ -328,20 +366,28 @@ def ipo_item(r, kind):
         st = 'listed'
     it = {'id': str(r.get('symbol') or name).lower().replace(' ', '-')[:30], 'n': name, 't': 'SME' if sme else 'MAIN',
           'pr': price_band(r), 'open': short(start), 'close': short(end), 'allot': short(allot), 'list': short(lst),
-          'st': st, 'gmp': None, 'reg': None}
+          'st': st, 'gmp': None, 'reg': None, 'sym': r.get('symbol')}
+    # A past issue's issuePrice is the final issue price once it has been fixed.
+    ip = fnum(str(r.get('issuePrice') or '').strip()) if kind == 'past' else None
+    if ip:
+        it['ip'] = ip
     lot = fnum(r.get('minBidQuantity') or r.get('lotSize') or r.get('marketLot'))
     if lot:
         it['lot'] = int(lot)
-    sub = fnum(r.get('noOfTime') or r.get('noOfTimesSubscribed') or r.get('subscription'))
+    # Times subscribed across NSE and BSE together; noOfTime alone counts NSE bids only.
+    sub = fnum(r.get('noOfTotalMeantcons')) or fnum(r.get('noOfTime') or r.get('noOfTimesSubscribed') or r.get('subscription'))
     if sub is not None:
         it['sub'] = round(sub, 2)
     lp = fnum(r.get('listingPrice'))
     if lp:
         it['lp'] = lp
+    it['_series'] = 'SME' if sme else 'EQ'
     return it
 
 
-def ipos():
+def ipos(old=None):
+    global HOLIDAYS
+    HOLIDAYS = nse_holidays()
     ref = NSE + '/market-data/all-upcoming-issues-ipo'
     rows = []
     for url, kind in ((NSE + '/api/ipo-current-issue', 'cur'),
@@ -350,6 +396,10 @@ def ipos():
         j = getj(url, ref)
         data = j if isinstance(j, list) else (j or {}).get('data', [])
         for r in data or []:
+            # Debt (NCD) and other non-equity issues are not IPOs.
+            stype = str(r.get('securityType') or '').upper()
+            if stype and stype not in ('EQUITY', 'SME'):
+                continue
             if kind == 'past':
                 end = nse_date(r.get('issueEndDate') or r.get('ipoEndDate'))
                 if not end or (NOW.date() - end).days > 10:
@@ -358,12 +408,29 @@ def ipos():
                 r.setdefault('issueEndDate', r.get('ipoEndDate'))
                 r.setdefault('companyName', r.get('company'))
             rows.append((r, kind))
+    prev = {i.get('n'): i for i in (old or [])}
     out, seen = [], set()
     for r, kind in rows:
         it = ipo_item(r, kind)
-        if it and it['n'] not in seen:
-            seen.add(it['n'])
-            out.append(it)
+        if not it or it['n'] in seen:
+            continue
+        seen.add(it['n'])
+        series = it.pop('_series')
+        p = prev.get(it['n']) or {}
+        # Registrar and lot come from each issue's own page; reuse what we already have.
+        if p.get('reg'):
+            it['reg'] = p['reg']
+        if p.get('lot') and not it.get('lot'):
+            it['lot'] = p['lot']
+        if not it.get('reg') or not it.get('lot'):
+            d = ipo_detail(it.get('sym'), series)
+            it['reg'] = it.get('reg') or d.get('reg')
+            if d.get('lot') and not it.get('lot'):
+                it['lot'] = d['lot']
+            time.sleep(0.3)
+        if p.get('sub') and it.get('sub') is None and it['st'] != 'upcoming':
+            it['sub'] = p['sub']
+        out.append(it)
     return out
 
 
@@ -485,7 +552,7 @@ def main():
         print('day ranges failed', e)
     res = results_due()
     data['fno'] = fno_list(res, data['stocks']) or old.get('fno', [])
-    data['ipos'] = ipos() or old.get('ipos', [])
+    data['ipos'] = ipos(old.get('ipos')) or old.get('ipos', [])
     data['gold'] = dp_rates() or old.get('gold')
     tw = tomorrow_watch(data['stocks'], res, old.get('tw'))
     if tw:
