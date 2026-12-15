@@ -135,6 +135,29 @@ def equity_names():
     return out
 
 
+DAY = {}
+
+
+def day_ranges():
+    """Open, day high/low, previous close, volume for the stocks in NSE's broad indices."""
+    ref = NSE + '/market-data/live-equity-market'
+    for ix in ('NIFTY TOTAL MARKET', 'SECURITIES IN F&O', 'NIFTY MICROCAP 250'):
+        j = getj(NSE + '/api/equity-stockIndices?index=' + urllib.parse.quote(ix), ref)
+        for r in (j or {}).get('data') or []:
+            sym = r.get('symbol')
+            if not sym or r.get('priority') == 1:
+                continue
+            d = DAY.setdefault(sym, {})
+            for k, src in (('o', 'open'), ('h', 'dayHigh'), ('l', 'dayLow'), ('pc', 'previousClose'), ('v', 'totalTradedVolume'), ('val', 'totalTradedValue')):
+                x = fnum(r.get(src))
+                if x is not None:
+                    d[k] = x
+    out = {k: v for k, v in DAY.items() if any(x is not None for x in v.values())}
+    json.dump({'t': dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'), 'd': out},
+              open(os.path.join(os.path.dirname(OUT), 'day.json'), 'w'), separators=(',', ':'))
+    print('day ranges', sum(1 for v in out.values() if 'h' in v), 'volumes', sum(1 for v in out.values() if v.get('v')))
+
+
 def nse_stocks():
     ref = NSE + '/market-data/stocks-traded'
     j = getj(NSE + '/api/live-analysis-stocksTraded', ref)
@@ -145,6 +168,10 @@ def nse_stocks():
     print('equity names:', len(names))
     out = {}
     for r in rows:
+        try:
+            DAY.setdefault(r['symbol'], {}).update({'v': fnum(r.get('totalTradedVolume')), 'val': fnum(r.get('totalTradedValue'))})
+        except Exception:
+            pass
         if r.get('series') not in ('EQ', 'BE', 'BZ', 'SM', 'ST'):
             continue
         try:
@@ -434,6 +461,10 @@ def main():
     data['sectors'] = pct_list(SECT) or old.get('sectors', [])
     st = nse_stocks()
     data['stocks'] = st if len(st) > 200 else old.get('stocks', [])
+    try:
+        day_ranges()
+    except Exception as e:
+        print('day ranges failed', e)
     res = results_due()
     data['fno'] = fno_list(res, data['stocks']) or old.get('fno', [])
     data['ipos'] = ipos() or old.get('ipos', [])
