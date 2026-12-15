@@ -14,7 +14,7 @@
 <meta property="og:image" content="https://marketvedapro.com/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#0c0d10">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev https://stockpilot.vanapalli-veerasankar-927.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev https://stockpilot.vanapalli-veerasankar-927.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-64.png">
@@ -181,12 +181,19 @@ html.light .ht[data-k=stocks]{--k:#9a5a2a}html.light .ht[data-k=tomorrow]{--k:#1
 @media(max-width:380px){.kf{grid-template-columns:1fr}}
 /* bottom bar */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:50;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--ln);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
-.dock nav{max-width:760px;margin:0 auto;display:flex}
-.dock a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;text-decoration:none;color:var(--mut);font-size:10.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.dock nav{max-width:860px;margin:0 auto;display:flex;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dock nav::-webkit-scrollbar{display:none}
+.dock a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;text-decoration:none;color:var(--mut);font-size:10.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
 .dock a i{width:44px;height:28px;border-radius:14px;display:grid;place-items:center;transition:background .2s}
 .dock a svg{width:20px;height:20px}
 .dock a.on{color:var(--k);font-weight:700}.dock a.on i{background:color-mix(in srgb,var(--k) 18%,transparent)}
 .dock a[data-k=today]{--k:#a99bff}.dock a[data-k=tomorrow]{--k:#4cb9e6}.dock a[data-k=fno]{--k:#e85aa3}.dock a[data-k=markets]{--k:#b7d14f}.dock a[data-k=stocks]{--k:#d99a66}.dock a[data-k=ipos]{--k:#f3a03f}.dock a[data-k=allot]{--k:#bdb8a6}.dock a[data-k=gold]{--k:#e7c350}.dock a[data-k=watch]{--k:#e58a8a}
+.dock a[data-k=more]{--k:#8fc7b5}
+@media (max-width:620px){.dock a.xw{display:none}}
+[data-sec=more],[data-sec=news],[data-sec=subs],[data-sec=charges],[data-sec=apps],[data-sec=learn]{--c:#8fc7b5}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mgrid a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:14px;background:var(--sf);border:1px solid var(--ln);text-decoration:none;color:var(--ink);font-size:13px;font-weight:600;text-align:center}.mgrid a i{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--k,#8fc7b5) 18%,transparent);color:var(--k,#8fc7b5)}.mgrid svg{width:22px;height:22px}
+.nw{display:block;padding:12px 2px;border-bottom:1px solid var(--ln);text-decoration:none;color:var(--ink)}.nw b{display:block;font-size:15px;line-height:1.35;font-weight:600}.nw small{color:var(--mut);font-size:12px}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-bottom:10px}.fld input,.fld select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--ln);background:var(--sf2);color:var(--ink)}
+.tb{width:100%;border-collapse:collapse;font-size:14px}.tb td,.tb th{padding:9px 4px;border-bottom:1px solid var(--ln);text-align:right}.tb td:first-child,.tb th:first-child{text-align:left}.tb th{font-size:12px;color:var(--mut);font-weight:500}
 html.light .dock a.on{--k:var(--c)}
 .page{display:none}.page.on{display:block;animation:fi .3s cubic-bezier(.22,1,.36,1)}
 @keyframes fi{from{opacity:.4;transform:translateY(4px)}}
@@ -226,6 +233,12 @@ html.light .dock a.on{--k:var(--c)}
   <section class="page" id="p-watch"></section>
   <section class="page" id="p-faq"></section>
   <section class="page" id="p-stock"></section>
+  <section class="page" id="p-more"></section>
+  <section class="page" id="p-news"></section>
+  <section class="page" id="p-subs"></section>
+  <section class="page" id="p-charges"></section>
+  <section class="page" id="p-apps"></section>
+  <section class="page" id="p-learn"></section>
   <p class="disc"><a href="welcome.html">Watch intro</a> · <a href="#faq">FAQ</a> · Market information and research signals for learning only. Not buy or sell advice.</p>
 </main>
 
@@ -242,7 +255,7 @@ try{if(!localStorage.getItem('mvp.intro')&&!location.hash){location.replace('wel
 const $=s=>document.querySelector(s);
 const num=v=>{const n=Number(v);return Number.isFinite(n)?n:0};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const IC={
+const IC={more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',news:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/>',subs:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',charges:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>',apps:'<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="m9 14 2 2 4-4"/>',learn:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M7 9v5c0 1.5 2.5 3 5 3s5-1.5 5-3V9"/>',
  today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
  tomorrow:'<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
  fno:'<path d="M5 3v18M5 7h4v8H5M15 3v18M15 9h4v6h-4"/>',
@@ -254,10 +267,12 @@ const IC={
  watch:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
  faq:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>'};
 const PAGES=[['today','Today','today brief nifty sensex market mood'],['tomorrow','Tomorrow','tomorrow watch next day may rise fall'],['fno','F&O','futures options f&o lots calls puts'],['markets','Markets','indices sectors nifty bank vix'],['stocks','Stocks','top gainers losers movers all-time high low value stocks pe pb roe roce checklist'],['ipos','IPOs','ipo gmp subscription mainboard sme'],['allot','Allotment','allotment status pan registrar'],['gold','Gold','gold silver rate dp gold'],['watch','Watchlist','watchlist saved stocks']];
-const XPAGES=[['faq','FAQ','faq help questions pan safe install']];
+const XPAGES=[['faq','FAQ','faq help questions pan safe install'],['news','News','news market headlines ipo stocks'],['subs','IPO subscription','ipo subscription status times subscribed gmp board'],['charges','Charges calculator','brokerage stt stamp duty charges calculator profit'],['apps','My applications','my ipo applications tracker money blocked'],['learn','IPO guides','learn ipo guide how to apply asba lot'],['more','More','more menu tools']];
+const MORE_OF=new Set(['more','news','subs','charges','apps','learn','faq']);
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const arr=p=>`<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${p>=0?'M6 2l4 6H2z':'M6 10l4-6H2z'}" fill="currentColor"/></svg>`;
-$('#dock').innerHTML=PAGES.map(([k,t])=>`<a href="#${k}" data-k="${k}"><i>${svg(k)}</i>${t}</a>`).join('');
+const DOCK_MAIN=new Set(['today','tomorrow','fno','stocks','ipos','more']);
+$('#dock').innerHTML=[...PAGES,['more','More']].map(([k,t])=>`<a href="#${k}" data-k="${k}" class="${DOCK_MAIN.has(k)?'':'xw'}"><i>${svg(k)}</i>${t}</a>`).join('');
 
 let D=null;
 const f2=n=>n==null||isNaN(n)?'–':Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -282,8 +297,10 @@ const lv=()=>{const o=marketOpen(),f=fresh();return `<span class="dot ${o&&f?'li
 
 const absCh=s=>s.ch!=null?s.ch:s.c-s.c/(1+s.p/100);
 const badge=s=>{const a=absCh(s);return `<span class="bdg ${cls(s.p)}">${a>=0?'+':'−'}${f2(Math.abs(a))} <small>(${pc(s.p)})</small></span>`};
-const logo=s=>{const ini=(s.n||s.s).replace(/[^A-Za-z ]/g,'').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase()||String(s.s).slice(0,2);
- return `<div class="lg">${/^https:\/\//.test(s.logo||'')?`<img src="${esc(s.logo)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span>${esc(ini)}</span></div>`};
+const DOMSEED={RELIANCE:'ril.com',BHARTIARTL:'airtel.in',HDFCBANK:'hdfcbank.com',ICICIBANK:'icicibank.com',TCS:'tcs.com',SBIN:'sbi.co.in',BAJFINANCE:'bajajfinserv.in',LT:'larsentoubro.com',INFY:'infosys.com',KOTAKBANK:'kotak.com',HINDUNILVR:'hul.co.in',ADANIPORTS:'adaniports.com',SUNPHARMA:'sunpharma.com',TITAN:'titancompany.in',AXISBANK:'axisbank.com',HCLTECH:'hcltech.com',MARUTI:'marutisuzuki.com',MM:'mahindra.com',ADANIENT:'adanienterprises.com',ITC:'itcportal.com',ULTRACEMCO:'ultratechcement.com',ETERNAL:'zomato.com',JSWSTEEL:'jsw.in',NTPC:'ntpc.co.in','BAJAJ-AUTO':'bajajauto.com',jio:'jio.com'};let DOM={...DOMSEED};
+const logo=s=>{const ini=(s.n||s.s).replace(/[^A-Za-z ]/g,'').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').slice(0,2).toUpperCase()||String(s.s).slice(0,2),d=DOM[s.s];
+ return `<div class="lg" data-lg="${esc(s.s)}">${d?`<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=128" alt="" loading="lazy" decoding="async" onload="if(this.naturalWidth<32)this.remove()" onerror="this.remove()">`:''}<span>${esc(ini)}</span></div>`};
+function loadDom(){return fetch(HR+'dom.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;DOM={...j,...DOMSEED};document.querySelectorAll('.lg[data-lg]').forEach(e=>{if(!e.querySelector('img')&&DOM[e.dataset.lg]){const t=document.createElement('div');t.innerHTML=logo({s:e.dataset.lg,n:e.textContent});const im=t.querySelector('img');if(im)e.prepend(im)}})}).catch(()=>{})}
 const vs=s=>{if(!F||!F.f||!F.f[s.s])return'';const f=F.f[s.s],n=VR.filter(r=>okR(f,r)).length;return `<span class="vs ${n>=7?'hi':n>=5?'mid':''}" title="Value checklist: ${n} of 8 met">${n}/8</span>`};
 const stockRow=s=>`<div class="row" data-sym="${esc(s.s)}">${logo(s)}<div><div class="nm">${esc(s.n||s.s)}</div><div class="sub">${vs(s)}${esc(s.s)}${s.sec?' · '+esc(s.sec):''}</div></div><div class="rt"><div class="px">₹${f2(s.c)}</div>${badge(s)}</div></div>`;
 const moverCol=s=>`<div class="mv" data-sym="${esc(s.s)}">${logo(s)}<div><div class="nm">${esc(s.n||s.s)}</div><div class="sub">${vs(s)}₹${f2(s.c)}</div></div>${badge(s)}</div>`;
@@ -317,8 +334,26 @@ function homeTiles(){
 /* ---------- one stock: full page with chart and key figures ---------- */
 const DS='https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev';
 const RG=[['1d','1D'],['5d','5D'],['1mo','1M'],['6mo','6M'],['1y','1Y'],['5y','5Y'],['max','All']];
+const HR='https://raw.githubusercontent.com/vanapalliveerasankar427/marketvedapro/hist/';
 const dsCache={};
-function dsGet(path){if(dsCache[path])return dsCache[path];const p=fetch(DS+path).then(r=>r.ok?r.json():null).catch(()=>null);dsCache[path]=p;p.then(v=>{if(!v)delete dsCache[path]});return p}
+function jget(url){if(dsCache[url])return dsCache[url];const p=fetch(url,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);dsCache[url]=p;p.then(v=>{if(!v)delete dsCache[url]});return p}
+function dsGet(path){return jget(DS+path)}
+const hGet=(k,sym)=>jget(HR+k+'/'+encodeURIComponent(sym)+'.json'+(k==='i'?'?m='+Math.floor(Date.now()/3e5):''));
+const istDay=ts=>new Date((ts+19800)*1000).toISOString().slice(0,10);
+/* chart series for a range, from the hist branch (built by Actions from Yahoo Finance); the data service is the fallback */
+async function series(sym,r){let o=null;
+ if(r==='1d'||r==='5d'){const i=await hGet('i',sym);if(i&&i.t&&i.t.length>1){let t=i.t,c=i.c,prev=null;
+   if(r==='1d'){const day=istDay(t[t.length-1]),k=t.findIndex(x=>istDay(x)===day);if(k>0)prev=c[k-1];t=t.slice(k);c=c.slice(k)}
+   const s=findStock(sym);if(s&&s.c&&D&&D.t){const lt=Math.floor(Date.parse(D.t)/1000);if(lt>t[t.length-1]&&istDay(lt)===istDay(t[t.length-1])){t=[...t,lt];c=[...c,s.c]}}
+   if(r==='1d'&&prev==null&&s&&s.c&&s.p!=null)prev=s.c/(1+s.p/100);
+   if(t.length<2&&r==='1d'){t=i.t;c=i.c}
+   o={t,c,prev}}}
+ else{const d=await hGet('d',sym);if(d){const src=r==='5y'?d.w:r==='max'?d.m:d.y;if(src&&src.t.length>1){let t=src.t,c=src.c;
+   if(r==='1mo'||r==='6mo'){const cut=t[t.length-1]-(r==='1mo'?31:183)*86400,k=t.findIndex(x=>x>=cut);t=t.slice(k);c=c.slice(k)}
+   o={t,c}}}}
+ if(!o){const w=await dsGet(`/chart?s=${encodeURIComponent(sym)}.NS&r=${r}`);if(w&&w.c&&w.c.length>1)o=w}
+ return o}
+async function infoOf(sym){const f=await hGet('f',sym);if(f)return f;return dsGet(`/info?s=${encodeURIComponent(sym)}.NS`)}
 function openStock(s){location.hash='stock-'+encodeURIComponent(s.s)}
 const crore=v=>v==null?'–':v>=1e12?'₹'+(v/1e12).toLocaleString('en-IN',{maximumFractionDigits:2})+' lakh Cr':'₹'+Math.round(v/1e7).toLocaleString('en-IN')+' Cr';
 const big=v=>v==null?'–':v>=1e7?(v/1e7).toFixed(2)+' Cr':v>=1e5?(v/1e5).toFixed(2)+' L':Math.round(v).toLocaleString('en-IN');
@@ -341,7 +376,7 @@ function renderStockPage(sym){spSym=sym;const el=$('#p-stock'),s=findStock(sym)|
  $('#wBtn').onclick=()=>{let w=getW();w=w.includes(sym)?w.filter(x=>x!==sym):[...w,sym];store.set('mvp.watch',w);const b=$('#wBtn'),o=w.includes(sym);b.textContent=o?'Saved':'Save';b.classList.toggle('pri',o);renderWatch()};
  $('#rgs').onclick=e=>{const b=e.target.closest('button');if(!b)return;spRange=b.dataset.r;[...$('#rgs').children].forEach(x=>x.classList.toggle('on',x===b));drawChart(sym)};
  drawChart(sym);fillInfo(sym,s)}
-async function drawChart(sym){const box=$('#cb'),r=spRange,d=await dsGet(`/chart?s=${encodeURIComponent(sym)}.NS&r=${r}`);if(spSym!==sym||spRange!==r||!box)return;
+async function drawChart(sym){const box=$('#cb'),r=spRange,d=await series(sym,r);if(spSym!==sym||spRange!==r||!box)return;
  if(!d||!d.c||d.c.length<2){box.innerHTML='<div class="empty" style="position:absolute;inset:38% 0 auto;text-align:center;background:none">Chart not available right now.</div>';$('#spRg').textContent='';return}
  const W=box.clientWidth||340,H=box.clientHeight||230,c=d.c,t=d.t,mn=Math.min(...c),mx=Math.max(...c),pad=(mx-mn)*.08||1,lo=mn-pad,hi=mx+pad,base=r==='1d'&&d.prev?d.prev:c[0],last=c[c.length-1],up=last>=base,col=up?'var(--up)':'var(--dn)';
  const X=i=>i/(c.length-1)*W,Y=v=>8+(1-(v-lo)/(hi-lo))*(H-28);
@@ -357,11 +392,11 @@ async function drawChart(sym){const box=$('#cb'),r=spRange,d=await dsGet(`/chart
  const leave=()=>{['#cx','#cd'].forEach(q=>$(q)&&$(q).setAttribute('opacity',0));const tp=$('#ctip');if(tp)tp.style.display='none'};
  box.onpointermove=move;box.ontouchmove=move;box.onpointerleave=leave;box.ontouchend=leave;
  if(r==='max')rangeFill(sym,null,d)}
-async function fillInfo(sym,s){const [i,mx]=await Promise.all([dsGet(`/info?s=${encodeURIComponent(sym)}.NS`),dsGet(`/chart?s=${encodeURIComponent(sym)}.NS&r=max`)]);if(spSym!==sym)return;
- if(i){if(i.name&&!s.n||s.n===sym)$('#spN').textContent=i.name;if(i.price!=null&&s.c==null){$('#spP').textContent='₹'+f2(i.price);$('#spC').innerHTML=badge({c:i.price,p:i.pct})}
+async function fillInfo(sym,s){let [i,mx]=await Promise.all([infoOf(sym),series(sym,'max')]);if(spSym!==sym)return;
+ if(i){const L=findStock(sym);if(L&&L.c!=null){i={...i,price:L.c,prev:i.prev??(L.p!=null?L.c/(1+L.p/100):null)}}if(i.name&&!s.n||s.n===sym)$('#spN').textContent=i.name;if(i.price!=null&&s.c==null){$('#spP').textContent='₹'+f2(i.price);$('#spC').innerHTML=badge({c:i.price,p:i.pct})}
   if(i.sector)$('#spSub').textContent=`NSE: ${sym} · ${i.sector}${i.industry?' · '+i.industry:''}`;
   const K=[['Open','₹'+f2(i.open)],['Previous close','₹'+f2(i.prev)],['Day high','₹'+f2(i.high)],['Day low','₹'+f2(i.low)],['Volume',big(i.vol)],['Avg volume (3M)',big(i.avgVol)],['Market cap',crore(i.mcap)],['P/E',x2(i.pe)],['Forward P/E',x2(i.fpe)],['P/B',x2(i.pb)],['EPS (TTM)','₹'+x2(i.eps)],['Book value','₹'+x2(i.bv)],['Dividend yield',x2(i.dy,'%')],['ROE',x2(i.roe,'%')],['Debt / equity',x2(i.de)],['Beta',x2(i.beta)],['Revenue (TTM)',crore(i.rev)],['Profit margin',x2(i.profitM,'%')],['Revenue growth',x2(i.revG,'%')],['Earnings growth',x2(i.earnG,'%')]].filter(([,v])=>v&&!/^₹?–/.test(v));
-  $('#spKF').innerHTML=`<div class="kf">${K.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div><p class="note">Company figures: Yahoo Finance. Prices: NSE.</p>`;
+  $('#spKF').innerHTML=`<div class="kf">${K.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div><p class="note">Company figures: Yahoo Finance${i.at?', updated '+new Date(i.at*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}. Prices: NSE.</p>`;
   if(i.about){$('#spAb').hidden=false;$('#spAbB').innerHTML=`<div class="kf" style="margin-bottom:10px">${[['Sector',i.sector],['Industry',i.industry],['Employees',i.staff?Number(i.staff).toLocaleString('en-IN'):null],['Head office',i.city]].filter(x=>x[1]).map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div><p class="about" id="abT">${esc(i.about)}</p><button class="btn" id="abM">Read more</button>${i.web?` <a class="btn" href="${esc(i.web)}" target="_blank" rel="noopener" style="text-decoration:none">Website ↗</a>`:''}`;$('#abM').onclick=()=>{$('#abT').classList.toggle('open');$('#abM').textContent=$('#abT').classList.contains('open')?'Show less':'Read more'}}}
  else $('#spKF').innerHTML='<div class="empty">Company figures aren\'t available right now. Price and chart still update.</div>';
  rangeFill(sym,i,mx)}
@@ -370,6 +405,57 @@ function rangeFill(sym,i,mx){const el=$('#spRange');if(!el||spSym!==sym)return;i
  if(i)rows.push(bar(i.lo52,i.hi52,'52 weeks'));
  if(mx&&mx.c&&mx.c.length>2){const hi=Math.max(...mx.c,p||0),lo=Math.min(...mx.c,p||Infinity);rows.push(bar(lo,hi,'All time (monthly closes since listing)'));if(p&&hi&&p>=hi*.98)rows.push('<span class="tag">At an all-time high</span>');if(p&&lo&&p<=lo*1.02)rows.push('<span class="tag">At an all-time low</span>')}
  el.innerHTML=rows.join('')||'<div class="empty">Range not available right now.</div>'}
+const GUIDES=[
+ {t:'How IPO allotment works',m:'4 min',b:['In a mainboard IPO, 35% of shares are usually reserved for retail investors (bids up to ₹2 lakh). If retail demand is more than the shares available, allotment is by computerised lottery.','Every valid retail application gets an equal chance of one lot, no matter how many lots it bid for. That is why families apply from several PANs instead of bidding more lots from one.','HNI (NII) allotment works on draws within the small-HNI (₹2–10 lakh) and big-HNI (above ₹10 lakh) pools. QIB shares go proportionately to institutions.']},
+ {t:'GMP explained',m:'3 min',b:['Grey market premium is what unofficial dealers are willing to pay above the issue price before a stock lists. It is not regulated, and no exchange publishes it.','A GMP of ₹30 on a ₹300 issue suggests a 10% listing gain, but it is only a sentiment signal. It changes by the hour and often falls by listing day.','On MarketVedaPro every GMP shows its source and time, and the GMP board compares past GMPs with real listing prices.']},
+ {t:'The T+3 IPO timeline',m:'2 min',b:['SEBI moved IPOs to a T+3 timeline: listing happens three working days after the issue closes (T).','T+1: basis of allotment is finalised. T+2: refunds start and allotted shares reach demat accounts. T+3: shares list on NSE and BSE.','UPI mandates must be approved by 4 PM on closing day for retail bids to count.']},
+ {t:'Mainboard vs SME IPOs',m:'3 min',b:['Mainboard IPOs list on the main NSE and BSE platforms and are usually larger, more liquid companies.','SME IPOs list on NSE Emerge or BSE SME. Individuals must apply for a minimum of 2 lots, which is often ₹2 lakh or more, and the shares trade in large lots with lower liquidity.','SME issues can see big swings in both directions. Read the RHP carefully and size positions accordingly.']},
+ {t:'UPI vs ASBA: two ways to pay',m:'2 min',b:['With UPI, you bid in your broker app and approve a mandate in your UPI app. The amount is blocked in your bank account, up to ₹5 lakh per bid.','With ASBA, you apply from your bank’s net banking IPO section. The bank blocks the money directly, and there is no ₹5 lakh UPI limit.','In both cases money is only debited if you get shares; otherwise the block is released.']},
+ {t:'How to read subscription numbers',m:'3 min',b:['“10×” means investors bid for 10 times the shares on offer in that category.','QIB demand often arrives on the final day, so day-1 numbers can look weak even for popular issues.','For retail investors the key number is retail subscription: the higher it is, the lower your chance of getting an allotment.']},
+];
+/* ---------- More: every section and tool in one place ---------- */
+const DOCKC={today:'#a99bff',tomorrow:'#4cb9e6',fno:'#e85aa3',markets:'#b7d14f',stocks:'#d99a66',ipos:'#f3a03f',allot:'#bdb8a6',gold:'#e7c350',watch:'#e58a8a'};
+function renderMore(){$('#p-more').innerHTML=band({title:'Everything in MarketVedaPro',p:'All sections and tools.',seed:11})+
+ `<div class="mgrid">${[...PAGES.map(p=>[p[0],p[1]]),['news','News'],['subs','IPO subscription'],['charges','Charges calculator'],['apps','My applications'],['learn','IPO guides'],['faq','FAQ']].map(([k,t])=>`<a href="#${k}" style="--k:${DOCKC[k]||'#8fc7b5'}"><i>${svg(k)}</i>${t}</a>`).join('')}<a href="welcome.html"><i>${svg('today')}</i>Watch intro</a></div>`;
+ renderNews();renderSubs();renderCharges();renderApps();renderLearn()}
+/* ---------- News (Google News, refreshed every 15 minutes in market hours) ---------- */
+let newsTag='All';
+function renderNews(){const L=(X2&&X2.news)||[],tags=['All',...new Set(L.map(n=>n.tag).filter(Boolean))];const el=$('#p-news');
+ el.innerHTML=band({title:'Market news',p:L.length?'Latest headlines'+(X2.updated?' · updated '+ago(X2.updated):''):'Headlines load during market hours.',seed:12})+
+ (L.length?segs('nTabs',tags.map(t=>[t,t]),newsTag)+`<div class="card">${L.filter(n=>newsTag==='All'||n.tag===newsTag).map(n=>`<a class="nw" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(n.t)}</b><small>${esc(n.s||'')}${n.d?' · '+esc(n.d):''}</small></a>`).join('')}</div><p class="note">Headlines via Google News; tap to read on the publisher's site.</p>`:'<div class="card empty">No headlines right now.</div>');
+ const t=$('#nTabs');if(t)t.onclick=e=>{const b=e.target.closest('button');if(b){newsTag=b.dataset.k;renderNews()}}}
+/* ---------- IPO subscription board (live) ---------- */
+function renderSubs(){const L=(D&&D.ipos||[]).filter(i=>i.sub!=null||i.st==='open').sort((a,b)=>(b.sub||0)-(a.sub||0));
+ $('#p-subs').innerHTML=band({title:'IPO subscription',p:'How many times each IPO is subscribed'+(D?' · updated '+ago(D.t):''),seed:13})+
+ `<div class="card"><table class="tb"><tr><th>IPO</th><th>Price</th><th>Subscribed</th><th>Closes</th></tr>${L.map(i=>`<tr><td><b>${esc(i.n.replace(/ Limited$| Ltd\.?$/,''))}</b><br><small class="mut">${i.t==='SME'?'SME':'Mainboard'} · ${esc(i.st)}</small></td><td>${esc(i.pr||'–')}</td><td><b>${i.sub!=null?num(i.sub).toFixed(2)+'×':'–'}</b></td><td>${esc(i.close||'–')}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">No IPO is open right now.</td></tr>'}</table>
+ <p class="note">Subscription is total across categories, from exchange data. Grey-market premium is unofficial and shown on IPO cards only when a source has it.</p></div>`}
+/* ---------- Charges calculator ---------- */
+const RATES={delivery:{stb:0.1,sts:0.1,stamp:0.015,dp:15.93},intraday:{stb:0,sts:0.025,stamp:0.003,dp:0}};
+function charges(buy,sell,kind,bk){const r=RATES[kind],brk=(buy>0?bk:0)+(sell>0?bk:0),stt=buy*r.stb/100+sell*r.sts/100,ex=(buy+sell)*0.00297/100,sebi=(buy+sell)*0.0001/100,stamp=buy*r.stamp/100,gst=(brk+ex+sebi)*0.18,dp=sell>0?r.dp:0;return {brk,stt,ex,sebi,stamp,gst,dp,total:brk+stt+ex+sebi+stamp+gst+dp}}
+let ckind='delivery';
+function renderCharges(){if($('#cbuy'))return;$('#p-charges').innerHTML=band({title:'Charges calculator',p:'Profit after brokerage, STT, stamp duty, GST and fees.',seed:14})+
+ `<div class="card">${segs('cTabs',[['delivery','Delivery'],['intraday','Intraday']],ckind)}
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="fld">Buy price ₹<input id="cbuy" type="number" inputmode="decimal" min="0" step="0.05" value="100"></label><label class="fld">Sell price ₹<input id="csell" type="number" inputmode="decimal" min="0" step="0.05" value="110"></label></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="fld">Quantity<input id="cqty" type="number" inputmode="numeric" min="1" step="1" value="100"></label><label class="fld">Brokerage per order ₹<input id="cbrk" type="number" inputmode="decimal" min="0" step="1" value="0"></label></div>
+ <div id="cout"></div></div>`;
+ const calc=()=>{const bp=+$('#cbuy').value||0,sp=+$('#csell').value||0,q=Math.max(0,Math.floor(+$('#cqty').value||0)),c=charges(bp*q,sp*q,ckind,Math.max(0,+$('#cbrk').value||0)),g=(sp-bp)*q,n=g-c.total,R=(k,v)=>`<tr><td>${k}</td><td>₹${f2(v)}</td></tr>`;
+  $('#cout').innerHTML=`<div class="sub">Net profit after charges</div><div style="font-size:30px;font-weight:700" class="${cls(n)}">${n>=0?'+':'−'}₹${f2(Math.abs(n))}</div><p class="sub">Gross ${g>=0?'+':'−'}₹${f2(Math.abs(g))} · Charges ₹${f2(c.total)} · Break-even ₹${f2(q?c.total/q:0)} a share</p>
+  <table class="tb">${R('Brokerage',c.brk)}${R('STT',c.stt)}${R('Exchange fee (NSE)',c.ex)}${R('SEBI fee',c.sebi)}${R('Stamp duty',c.stamp)}${R('GST (18%)',c.gst)}${R('DP charge',c.dp)}<tr><td><b>Total</b></td><td><b>₹${f2(c.total)}</b></td></tr></table><p class="note">DP charge varies by broker (₹13–20 per stock sold).</p>`};
+ ['cbuy','csell','cqty','cbrk'].forEach(id=>$('#'+id).addEventListener('input',calc));
+ $('#cTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;ckind=b.dataset.k;[...$('#cTabs').children].forEach(x=>x.classList.toggle('on',x===b));$('#cbrk').value=ckind==='intraday'?20:0;calc()};calc()}
+/* ---------- My applications (kept only on this device; no PAN asked or stored) ---------- */
+const getApps=()=>store.get('mvp.apps',[]);
+function renderApps(){const A=getApps(),I=(D&&D.ipos)||[],byId=Object.fromEntries(I.map(i=>[i.id,i])),blocked=A.filter(a=>a.r==='pending').reduce((s,a)=>s+(+a.amt||0),0);
+ $('#p-apps').innerHTML=band({title:'My applications',p:'Track the IPOs you applied for. Saved only on this phone.',seed:15})+
+ `<div class="card"><div class="kf"><div><span>Applications</span><b>${A.length}</b></div><div><span>Money blocked</span><b>${inr(blocked)}</b></div><div><span>Allotted</span><b>${A.filter(a=>a.r==='yes').length}</b></div><div><span>Not allotted</span><b>${A.filter(a=>a.r==='no').length}</b></div></div></div>
+ <div class="card"><h2>Add an application</h2><label class="fld">IPO<select id="aIpo">${I.map(i=>`<option value="${esc(i.id)}">${esc(i.n)} (${esc(i.st)})</option>`).join('')}</select></label>
+ <label class="fld">Amount blocked ₹<input id="aAmt" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 14986"></label><button class="btn pri" id="aAdd">Add</button></div>
+ ${A.length?`<div class="card"><h2>Your applications</h2>${A.map((a,k)=>{const i=byId[a.id];return `<div style="padding:10px 0;border-bottom:1px solid var(--ln)"><b>${esc(a.n)}</b><div class="sub">${inr(+a.amt||0)}${i?` · allotment ${esc(i.allot||'–')} · listing ${esc(i.list||'–')}`:''}</div>
+  <div class="seg" style="margin:8px 0 0" data-k="${k}">${[['pending','Waiting'],['yes','Allotted'],['no','Not allotted']].map(([v,t])=>`<button data-v="${v}" class="${a.r===v?'on':''}">${t}</button>`).join('')}<button data-v="del">Remove</button></div></div>`}).join('')}<p class="note">Check allotment on the <a href="#allot">Allotment</a> page.</p></div>`:''}`;
+ $('#aAdd').onclick=()=>{const id=$('#aIpo').value,i=byId[id];if(!i)return;const A2=getApps();A2.push({id,n:i.n,amt:Math.max(0,+$('#aAmt').value||0),r:'pending',at:Date.now()});store.set('mvp.apps',A2);renderApps()};
+ document.querySelectorAll('#p-apps .seg[data-k]').forEach(sg=>sg.onclick=e=>{const b=e.target.closest('button');if(!b)return;const A2=getApps(),k=+sg.dataset.k;if(b.dataset.v==='del')A2.splice(k,1);else A2[k].r=b.dataset.v;store.set('mvp.apps',A2);renderApps()})}
+/* ---------- IPO guides ---------- */
+function renderLearn(){$('#p-learn').innerHTML=band({title:'IPO guides',p:'Short reads on how IPOs work in India.',seed:16})+`<div class="card">${GUIDES.map((g,k)=>`<details class="fq" ${k?'':'open'}><summary>${g.t} <small class="mut">· ${g.m} read</small></summary>${g.b.map(x=>`<p>${x}</p>`).join('')}</details>`).join('')}</div>`}
 /* ---------- Today ---------- */
 let todTab='up',todSig='up';
 function sigCard(s){return `<div class="sc ${s.p>=0?'su':'sd'}" data-sym="${esc(s.s)}"><div class="row">${logo(s)}<div><div class="nm">${esc(s.n||s.s)}</div><div class="sub">${vs(s)}${esc(s.s)}${s.lot?' · lot '+num(s.lot).toLocaleString('en-IN'):s.sec?' · '+esc(s.sec):''}</div></div><div class="rt"><div class="px">₹${f2(s.c)}</div>${badge(s)}</div></div>
@@ -553,12 +639,12 @@ function renderTicker(){if(!D)return;const N={NIFTY:'NIFTY',SENSEX:'SENSEX',BANK
  const it=Object.entries(D.idx||{}).filter(([k])=>N[k]).map(([k,v])=>`<span><b>${N[k]}</b>${f2(v.c)} <span class="${cls(v.p)}">${pc(v.p)}</span></span>`).join('');$('#tick').innerHTML=it+it}
 function show(){const k=location.hash.slice(1)||'today';if(k.startsWith('stock-')){$('#sov').classList.remove('on');closeSheet();const sym=decodeURIComponent(k.slice(6));document.documentElement.dataset.sec='stocks';document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-stock'));document.querySelectorAll('#dock a').forEach(a=>a.classList.toggle('on',a.dataset.k==='stocks'));scrollTo(0,0);if(D)renderStockPage(sym);else show.pend=sym;return}
  const ok=[...PAGES,...XPAGES].some(p=>p[0]===k)?k:'today';document.documentElement.dataset.sec=ok;
- document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+ok));document.querySelectorAll('#dock a').forEach(a=>{const on=a.dataset.k===ok;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0)}
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+ok));document.querySelectorAll('#dock a').forEach(a=>{const nar=matchMedia('(max-width:620px)').matches,tgt=MORE_OF.has(ok)||(nar&&!DOCK_MAIN.has(ok))?'more':ok,on=a.dataset.k===tgt;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0)}
 addEventListener('hashchange',show);
-function renderAll(){renderTicker();renderToday();renderTomorrow();renderFno();renderMarkets();renderStocks();renderIpos();renderAllot();renderGold();renderWatch();renderFaq()}
+function renderAll(){renderTicker();renderToday();renderTomorrow();renderFno();renderMarkets();renderStocks();renderIpos();renderAllot();renderGold();renderWatch();renderFaq();renderMore()}
 let X2=null;
 function loadX(){return fetch('data/legacy.json?'+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.updated)X2=j}).catch(()=>{})}
-async function load(){await loadX();try{const r=await fetch('data/live.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j!=='object'||!j.idx||!j.idx.NIFTY||j.sample)throw 0;D=j}catch(e){if(!D){$('#p-today').innerHTML='<div class="err">Couldn\'t load live prices. Check your connection; we\'ll try again in a minute.</div>';return}}
+async function load(){await loadX();if(!load.dm){load.dm=1;loadDom()}try{const r=await fetch('data/live.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j!=='object'||!j.idx||!j.idx.NIFTY||j.sample)throw 0;D=j}catch(e){if(!D){$('#p-today').innerHTML='<div class="err">Couldn\'t load live prices. Check your connection; we\'ll try again in a minute.</div>';return}}
  renderAll();if(show.pend){renderStockPage(show.pend);show.pend=null}if(!F)loadFund().then(()=>{if(F)renderAll()})}
 if(store.get('mvp.theme','dark')==='light')document.documentElement.classList.add('light');
 $('#tBtn').onclick=()=>{const l=document.documentElement.classList.toggle('light');store.set('mvp.theme',l?'light':'dark')};
