@@ -39,6 +39,8 @@ jobs:
           python-version: '3.12'
       - name: Live prices, F&O, IPOs, gold
         run: python3 scripts/update.py
+      - name: Data for the original page (indices, global, news, search)
+        run: python3 scripts/legacy.py
       - name: Save data
         run: |
           git config user.name "marketvedapro-bot"
