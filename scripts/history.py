@@ -393,6 +393,15 @@ def logos(S, budget=float(os.environ.get('LOGO_BUDGET', '1500'))):
         if g:
             GDEF.add(hashlib.md5(g).hexdigest())
     print('default icon hashes', len(GDEF))
+    # Brand sites whose icon is easier to get than the listed company's own site
+    BRAND = {'NAUKRI': 'naukri.com', 'POLICYBZR': 'policybazaar.com', 'TRENT': 'westside.com', 'NIFTYBEES': 'nipponindiaim.com',
+             'GOLDBEES': 'nipponindiaim.com', 'NAM-INDIA': 'nipponindiaim.com', 'BHARTIHEXA': 'airtel.in', 'JSWINFRA': 'jsw.in', 'JSWSTEEL': 'jsw.in'}
+    for s in S:
+        if s.startswith('ADANI') or s in ('ATGL', 'AMBUJACEM', 'ACC', 'NDTV'):
+            BRAND.setdefault(s, 'adani.com')
+    for s, d in BRAND.items():
+        if s in S and s not in L:
+            dom[s] = d
     for s in S:
         if s not in dom:
             d = amc_domain(s)
