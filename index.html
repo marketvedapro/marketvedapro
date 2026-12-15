@@ -345,7 +345,7 @@ async function series(sym,r){let o=null;
  if(r==='1d'||r==='5d'){const i=await hGet('i',sym);if(i&&i.t&&i.t.length>1){let t=i.t,c=i.c,prev=null;
    if(r==='1d'){const day=istDay(t[t.length-1]),k=t.findIndex(x=>istDay(x)===day);if(k>0)prev=c[k-1];t=t.slice(k);c=c.slice(k)}
    const s=findStock(sym);if(s&&s.c&&D&&D.t){const lt=Math.floor(Date.parse(D.t)/1000);if(lt>t[t.length-1]&&istDay(lt)===istDay(t[t.length-1])){t=[...t,lt];c=[...c,s.c]}}
-   if(r==='1d'&&prev==null&&s&&s.c&&s.p!=null)prev=s.c/(1+s.p/100);
+   if(r==='1d'&&s&&s.c&&s.p!=null&&istDay(t[t.length-1])===istDay(Math.floor(Date.parse(D?.t||0)/1000)))prev=s.c/(1+s.p/100);
    if(t.length<2&&r==='1d'){t=i.t;c=i.c}
    o={t,c,prev}}}
  else{const d=await hGet('d',sym);if(d){const src=r==='5y'?d.w:r==='max'?d.m:d.y;if(src&&src.t.length>1){let t=src.t,c=src.c;
