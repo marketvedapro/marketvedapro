@@ -74,17 +74,19 @@
 
   /* ---------- install ---------- */
   let bar = null;
-  function hideBar(remember){ if (bar){ bar.classList.remove("on"); const b = bar; bar = null; setTimeout(() => b.remove(), 500); } if (remember) LS.set("hideUntil", Date.now() + 14 * 864e5); }
+  const AUTHY = () => /^#(signup|login|register|reset|forgot)/i.test(location.hash);
+  function hideBar(remember){ if (bar){ bar.classList.remove("on"); const b = bar; bar = null; setTimeout(() => b.remove(), 500); } document.body && document.body.style.removeProperty("padding-bottom"); if (remember) LS.set("hideUntil", Date.now() + 14 * 864e5); }
   function showBar(){
     if (bar || STANDALONE() || (LS.get("hideUntil", 0) > Date.now())) return;
     if (!EVT && !IS_IOS) return;
+    if (AUTHY()) return; // never cover a sign-up or log-in form
     bar = document.createElement("div"); bar.className = "pwa-x pwa-bar"; bar.setAttribute("role", "dialog"); bar.setAttribute("aria-label", "Install " + NAME);
     { const o = bottomOffset(); bar.style.setProperty("--pwa-off", o ? o + "px" : "env(safe-area-inset-bottom)"); }
     const sub = EVT ? "Opens full screen, like an app" : IOS_INAPP ? "Open this page in Safari first" : `Tap Share ${SHARE} then Add to Home Screen`;
     bar.innerHTML = `<img class="pwa-ic" src="${esc(icon())}" alt=""><div class="pwa-tx"><b>Install ${esc(NAME)}</b><span>${sub}</span></div><button class="pwa-btn" type="button">${EVT ? "Install" : "How?"}</button><button class="pwa-cl" type="button" aria-label="Not now">×</button>`;
     bar.querySelector(".pwa-btn").onclick = () => install();
     bar.querySelector(".pwa-cl").onclick = () => hideBar(true);
-    document.body.appendChild(bar); requestAnimationFrame(() => requestAnimationFrame(() => bar && bar.classList.add("on")));
+    document.body.appendChild(bar); requestAnimationFrame(() => requestAnimationFrame(() => { if (!bar) return; bar.classList.add("on"); document.body.style.paddingBottom = (bar.offsetHeight + 28) + "px"; }));
   }
   function iosSteps(){
     if (IOS_INAPP) return [`This page is open inside another app. Tap <b>⋯</b> or the compass icon and choose <b>Open in Safari</b>.`, `In Safari, follow these steps again.`];
@@ -110,6 +112,7 @@
     if (IS_IOS) return guide();
     toast("Install from the browser menu", "Tap ⋮, then Install app or Add to Home screen");
   }
+  addEventListener("hashchange", () => { if (AUTHY()) hideBar(false); else if (EVT && !bar) setTimeout(showBar, 800); });
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); EVT = e; hideBar(false); setTimeout(showBar, 2500); });
   addEventListener("appinstalled", () => { EVT = null; hideBar(false); LS.set("hideUntil", Date.now() + 3650 * 864e5); toast(NAME + " is installed", "Open it from your home screen"); });
   if (IS_IOS) setTimeout(showBar, 4000);

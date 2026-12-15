@@ -354,16 +354,31 @@ def dp_rates():
 
 
 # ---------------- Tomorrow's watch + track record ----------------
+def closed_session():
+    """Date of the last finished trading session, or None while the market is open.
+    GitHub can start a scheduled run hours late (even after midnight), so the check is not
+    "is it after 3:30 PM today" but "which session's closing prices does NSE show right now"."""
+    d, hm = NOW.date(), (NOW.hour, NOW.minute)
+    if NOW.weekday() < 5 and (9, 15) <= hm < (15, 30):
+        return None                      # session running
+    if NOW.weekday() < 5 and hm >= (15, 30):
+        return d                         # today's session has closed
+    d -= dt.timedelta(days=1)            # before the open, or a weekend: the previous weekday
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return d
+
+
 def tomorrow_watch(stocks, res, old_tw):
-    """After the close: today's biggest real moves among companies worth ₹1,000 Cr or more."""
-    after_close = NOW.weekday() < 5 and (NOW.hour, NOW.minute) >= (15, 30)
-    if not after_close or len(stocks) < 200:
+    """After the close: the last session's biggest real moves among companies worth ₹1,000 Cr or more."""
+    sess = closed_session()
+    if not sess or len(stocks) < 200:
         return old_tw
     big = [s for s in stocks if (s.get('mc') or 0) >= 1000]
 
     def item(s):
         r = res.get(s['s'])
-        why = f"{'Up' if s['p'] >= 0 else 'Down'} {abs(s['p']):.2f}% at today's close"
+        why = f"{'Up' if s['p'] >= 0 else 'Down'} {abs(s['p']):.2f}% at the {sess.day} {sess:%b} close"
         if r:
             why += f"; results on {short(r)}"
         it = {'s': s['s'], 'n': s['n'], 'c': s['c'], 'p': s['p'], 'why': why,
@@ -374,7 +389,7 @@ def tomorrow_watch(stocks, res, old_tw):
 
     up = [item(s) for s in sorted([s for s in big if s['p'] >= 4], key=lambda x: -x['p'])[:15]]
     dn = [item(s) for s in sorted([s for s in big if s['p'] <= -4], key=lambda x: x['p'])[:15]]
-    return {'t': NOW.astimezone(dt.timezone.utc).isoformat(timespec='seconds'), 'd': NOW.date().isoformat(),
+    return {'t': NOW.astimezone(dt.timezone.utc).isoformat(timespec='seconds'), 'd': sess.isoformat(),
             'up': up, 'dn': dn}
 
 
@@ -384,8 +399,9 @@ def track_record(stocks, tw):
         tr = json.load(open(TRACK))
     except Exception:
         tr = {'hit': 0, 'tot': 0, 'scored': [], 'pending': None}
-    after_close = NOW.weekday() < 5 and (NOW.hour, NOW.minute) >= (15, 30)
-    today = NOW.date().isoformat()
+    sess = closed_session()
+    after_close = sess is not None
+    today = sess.isoformat() if sess else NOW.date().isoformat()
     pend = tr.get('pending')
     if after_close and pend and pend.get('d') != today and pend['d'] not in tr['scored'] and len(stocks) > 200:
         px = {s['s']: s['p'] for s in stocks}

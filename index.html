@@ -260,7 +260,8 @@ function spark(h,p){if(!h||h.length<2)return'';const mn=Math.min(...h),mx=Math.m
  const d=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');const c=p>=0?'var(--up)':'var(--dn)';
  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Today's movement"><path d="${d}L${W} ${H}L0 ${H}Z" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`}
 function band({lbl,title,big,bigCls,p,seal,h,hp,seed}){return `<div class="band">${guil(seed||1)}${seal?`<span class="seal">${seal}</span>`:''}<div class="lbl">${lbl||''}</div>${title?`<h1>${title}</h1>`:''}${big?`<div class="big ${bigCls||''}">${big}</div>`:''}${p?`<p>${p}</p>`:''}${h?spark(h,hp):''}</div>`}
-const lv=()=>{const o=marketOpen();return `<span class="dot ${o?'live':''}"></span>${o?'Live · market open':'Market closed · updated '+(D?ago(D.t):'')}`};
+const fresh=()=>!!(D&&D.t&&Date.now()-Date.parse(D.t)<40*6e4); /* prices count as live only if fetched in the last 40 min */
+const lv=()=>{const o=marketOpen(),f=fresh();return `<span class="dot ${o&&f?'live':''}"></span>${o&&f?'Live · market open':o?'Market open · prices from '+(D?ago(D.t):'')+' (delayed)':'Market closed · updated '+(D?ago(D.t):'')}`};
 
 const absCh=s=>s.ch!=null?s.ch:s.c-s.c/(1+s.p/100);
 const badge=s=>{const a=absCh(s);return `<span class="bdg ${cls(s.p)}">${a>=0?'+':'−'}${f2(Math.abs(a))} <small>(${pc(s.p)})</small></span>`};
@@ -298,9 +299,9 @@ function sigCard(s){return `<div class="sc ${s.p>=0?'su':'sd'}" data-sym="${esc(
  ${s.lot?`<a class="oc" href="https://www.nseindia.com/get-quotes/derivatives?symbol=${encodeURIComponent(s.s)}" target="_blank" rel="noopener noreferrer">Option chain on NSE ↗</a>`:''}</div>`}
 function renderToday(){const el=$('#p-today');
  if(!D){el.innerHTML='<div class="card"><p class="mut">Loading live prices…</p></div>';return}
- const n=D.idx?.NIFTY||{},open=marketOpen(),w=D.tw||{up:[],dn:[]},ix=k=>D.idx?.[k]?.p;
+ const n=D.idx?.NIFTY||{},open=marketOpen()&&fresh(),w=D.tw||{up:[],dn:[]},ix=k=>D.idx?.[k]?.p;
  const fno=D.fno||[],fu=fno.filter(x=>x.p>=0).sort((a,b)=>b.p-a.p),fd=fno.filter(x=>x.p<0).sort((a,b)=>a.p-b.p);
- el.innerHTML=band({lbl:lv(),title:`Nifty ${n.p>=0?(open?'is up':'gained'):(open?'is down':'slipped')} ${open?'right now':'today'}`,big:`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${pc(n.p)}</span>`,h:n.h,hp:n.p,seal:'₹100',seed:1})+homeTiles()+`
+ el.innerHTML=band({lbl:lv(),title:`Nifty ${n.p>=0?(open?'is up':'gained'):(open?'is down':'slipped')} ${open?'right now':(D.t&&new Date(D.t).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})===new Date().toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})?'today':'last session')}`,big:`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${pc(n.p)}</span>`,h:n.h,hp:n.p,seal:'₹100',seed:1})+homeTiles()+`
  <div class="card"><h2>Today's brief</h2><ul class="brief">
   <li>Sensex <b class="${cls(ix('SENSEX'))}">${pc(ix('SENSEX'))}</b>, Bank Nifty <b class="${cls(ix('BANKNIFTY'))}">${pc(ix('BANKNIFTY'))}</b>.</li>
   <li>Midcaps <b class="${cls(ix('MIDCAP'))}">${pc(ix('MIDCAP'))}</b>, smallcaps <b class="${cls(ix('SMALLCAP'))}">${pc(ix('SMALLCAP'))}</b>. India VIX at <b>${f2(D.idx?.VIX?.c)}</b>.</li>
