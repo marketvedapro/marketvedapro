@@ -141,13 +141,13 @@ def raw(x):
 
 
 def info_one(sym, cr):
-    mods = 'price,summaryDetail,defaultKeyStatistics,financialData,assetProfile'
+    mods = 'price,summaryDetail,defaultKeyStatistics,financialData,assetProfile,majorHoldersBreakdown,calendarEvents'
     j = getj(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(sym)}.NS?modules={mods}&crumb={urllib.parse.quote(cr)}')
     try:
         r = j['quoteSummary']['result'][0]
     except Exception:
         return None
-    pr, sd, ks, fd, ap = (r.get(k) or {} for k in ('price', 'summaryDetail', 'defaultKeyStatistics', 'financialData', 'assetProfile'))
+    pr, sd, ks, fd, ap, mh, ce = (r.get(k) or {} for k in ('price', 'summaryDetail', 'defaultKeyStatistics', 'financialData', 'assetProfile', 'majorHoldersBreakdown', 'calendarEvents'))
     pct = lambda v: round(v * 100, 2) if isinstance(v, (int, float)) else None
     o = {
         'name': pr.get('longName') or pr.get('shortName'),
@@ -161,8 +161,39 @@ def info_one(sym, cr):
         'avgVol': raw(sd.get('averageVolume')),
         'sector': ap.get('sector'), 'industry': ap.get('industry'), 'about': (ap.get('longBusinessSummary') or '')[:1500],
         'web': ap.get('website'), 'staff': ap.get('fullTimeEmployees'), 'city': ap.get('city'), 'at': int(time.time()),
+        'ins': pct(raw(mh.get('insidersPercentHeld'))), 'inst': pct(raw(mh.get('institutionsPercentHeld'))),
+        'earn': [raw(x) for x in ((ce.get('earnings') or {}).get('earningsDate') or [])][:1] or None,
+        'exDiv': raw(ce.get('exDividendDate')), 'divD': raw(ce.get('dividendDate')),
     }
+    o['fin'] = fin(sym)
+    o['news'] = news(sym)
     return {k: (round(v, 2) if isinstance(v, float) else v) for k, v in o.items() if v not in (None, '')}
+
+
+def fin(sym):
+    """Revenue and net profit: last 4 years and last 5 quarters (Yahoo fundamentals timeseries)."""
+    now = int(time.time())
+    types = 'annualTotalRevenue,annualNetIncome,quarterlyTotalRevenue,quarterlyNetIncome'
+    j = getj(f'https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{urllib.parse.quote(sym)}.NS'
+             f'?type={types}&period1={now - 5 * 365 * 86400}&period2={now}')
+    out = {}
+    for r in ((j or {}).get('timeseries') or {}).get('result') or []:
+        t = (r.get('meta') or {}).get('type', [None])[0]
+        vals = [v for v in (r.get(t) or []) if v and v.get('reportedValue')]
+        if t and vals:
+            out[t] = [[v['asOfDate'], v['reportedValue'].get('raw')] for v in vals][-5:]
+    if not out:
+        return None
+    return {'yr': out.get('annualTotalRevenue'), 'yp': out.get('annualNetIncome'), 'qr': out.get('quarterlyTotalRevenue'), 'qp': out.get('quarterlyNetIncome')}
+
+
+def news(sym):
+    j = getj(f'https://query2.finance.yahoo.com/v1/finance/search?q={urllib.parse.quote(sym)}.NS&quotesCount=0&newsCount=8')
+    out = []
+    for n in (j or {}).get('news') or []:
+        if n.get('title') and n.get('link'):
+            out.append({'t': n['title'][:200], 's': n.get('publisher'), 'u': n['link'], 'at': n.get('providerPublishTime')})
+    return out or None
 
 
 def domain(url):
@@ -200,6 +231,20 @@ def info(S, budget=float(os.environ.get('INFO_BUDGET', '1500'))):
                 if d:
                     dom[s] = d
     save(dom_path, dict(sorted(dom.items())))
+    ind = {}
+    for f in os.listdir(f'{OUT}/f'):
+        try:
+            o = json.load(open(f'{OUT}/f/{f}'))
+        except Exception:
+            continue
+        if o.get('industry'):
+            ind.setdefault(o['industry'], []).append([f[:-5], o.get('mcap') or 0, o.get('pe')])
+    peers = {}
+    for k, v in ind.items():
+        v.sort(key=lambda x: -x[1])
+        pes = sorted(x[2] for x in v if isinstance(x[2], (int, float)) and 0 < x[2] < 500)
+        peers[k] = {'s': [x[0] for x in v[:12]], 'pe': round(pes[len(pes) // 2], 2) if pes else None}
+    save(f'{OUT}/ind.json', peers)
     print('info', n, 'refreshed; domains', len(dom))
 
 

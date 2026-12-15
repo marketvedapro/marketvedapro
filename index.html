@@ -370,10 +370,15 @@ function renderStockPage(sym){spSym=sym;const el=$('#p-stock'),s=findStock(sym)|
   <div class="rgs" id="rgs">${RG.map(([k,t])=>`<button data-r="${k}" class="${k===spRange?'on':''}">${t}</button>`).join('')}</div><div class="note" id="spRg"></div></div>
  ${tw?`<div class="card"><h2>Tomorrow's watch</h2><span class="tag">${esc(tw.tag||'Signal')}</span><div class="why">${esc(tw.why||'')}</div><p class="note">Research signal, not advice.</p></div>`:''}
  <div class="card"><h2>Key figures</h2><div id="spKF"><div class="empty">Loading company figures…</div></div></div>
+ <div class="card" id="spFin" hidden><h2>Financials</h2><div id="spFinB"></div></div>
+ <div class="card" id="spSh" hidden><h2>Shareholding</h2><div id="spShB"></div></div>
+ <div class="card" id="spEv" hidden><h2>Events</h2><div id="spEvB"></div></div>
  <div class="card"><h2>52-week and all-time range</h2><div id="spRange"><div class="empty">Loading…</div></div></div>
  ${fo?`<div class="card"><h2>F&amp;O</h2><div class="kf"><div><span>Lot size</span><b>${fo.lot}</b></div><div><span>1 lot costs</span><b>${inr(fo.fp*fo.lot)}</b></div><div><span>Open interest</span><b class="${cls(fo.oi)}">${pc(fo.oi)}</b></div><div><span>Results</span><b>${esc(fo.res||'–')}</b></div></div><a class="oc" href="https://www.nseindia.com/get-quotes/derivatives?symbol=${encodeURIComponent(sym)}" target="_blank" rel="noopener">Option chain on NSE ↗</a><p class="note">9 out of 10 individual F&amp;O traders lose money (SEBI study).</p></div>`:''}
  ${f?`<div class="card"><h2>Value checklist ${vs(s)}</h2><div class="vm" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">${VR.map(r=>{const x=f[r[0]];return `<span class="${okR(f,r)?'ok':''}">${r[1]} ${typeof x==='number'?esc(num(x).toLocaleString('en-IN',{maximumFractionDigits:1}))+r[4]:'–'}</span>`}).join('')}</div><p class="note">Long-term company health, not a signal for tomorrow.</p></div>`:''}
  <div class="card" id="spAb" hidden><h2>About the company</h2><div id="spAbB"></div></div>
+ <div class="card" id="spPeer" hidden><h2>Similar stocks</h2><div id="spPeerB"></div></div>
+ <div class="card" id="spNews" hidden><h2>News</h2><div id="spNewsB"></div></div>
  <a class="btn" href="https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(sym)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">NSE quote ↗</a>`;
  $('#wBtn').onclick=()=>{let w=getW();w=w.includes(sym)?w.filter(x=>x!==sym):[...w,sym];store.set('mvp.watch',w);const b=$('#wBtn'),o=w.includes(sym);b.textContent=o?'Saved':'Save';b.classList.toggle('pri',o);renderWatch()};
  $('#rgs').onclick=e=>{const b=e.target.closest('button');if(!b)return;spRange=b.dataset.r;[...$('#rgs').children].forEach(x=>x.classList.toggle('on',x===b));drawChart(sym)};
@@ -394,14 +399,14 @@ async function drawChart(sym){const box=$('#cb'),r=spRange,d=await series(sym,r)
  const leave=()=>{['#cx','#cd'].forEach(q=>$(q)&&$(q).setAttribute('opacity',0));const tp=$('#ctip');if(tp)tp.style.display='none'};
  box.onpointermove=move;box.ontouchmove=move;box.onpointerleave=leave;box.ontouchend=leave;
  if(r==='max')rangeFill(sym,null,d)}
-async function fillInfo(sym,s){let [i,mx]=await Promise.all([infoOf(sym),series(sym,'max')]);if(spSym!==sym)return;
+async function fillInfo(sym,s){let [i,mx,IND]=await Promise.all([infoOf(sym),series(sym,'max'),jget(HR+'ind.json')]);if(spSym!==sym)return;if(i&&IND&&i.industry&&IND[i.industry])i={...i,ipe:IND[i.industry].pe,peers:IND[i.industry].s};
  if(i){const L=findStock(sym);if(L&&L.c!=null){i={...i,price:L.c,prev:i.prev??(L.p!=null?L.c/(1+L.p/100):null)}}if(i.name&&!s.n||s.n===sym)$('#spN').textContent=i.name;if(i.price!=null&&s.c==null){$('#spP').textContent='₹'+f2(i.price);$('#spC').innerHTML=badge({c:i.price,p:i.pct})}
   if(i.sector)$('#spSub').textContent=`NSE: ${sym} · ${i.sector}${i.industry?' · '+i.industry:''}`;
-  const K=[['Open','₹'+f2(i.open)],['Previous close','₹'+f2(i.prev)],['Day high','₹'+f2(i.high)],['Day low','₹'+f2(i.low)],['Volume',big(i.vol)],['Avg volume (3M)',big(i.avgVol)],['Market cap',crore(i.mcap)],['P/E',x2(i.pe)],['Forward P/E',x2(i.fpe)],['P/B',x2(i.pb)],['EPS (TTM)','₹'+x2(i.eps)],['Book value','₹'+x2(i.bv)],['Dividend yield',x2(i.dy,'%')],['ROE',x2(i.roe,'%')],['Debt / equity',x2(i.de)],['Beta',x2(i.beta)],['Revenue (TTM)',crore(i.rev)],['Profit margin',x2(i.profitM,'%')],['Revenue growth',x2(i.revG,'%')],['Earnings growth',x2(i.earnG,'%')]].filter(([,v])=>v&&!/^₹?–/.test(v));
+  const K=[['Open','₹'+f2(i.open)],['Previous close','₹'+f2(i.prev)],['Day high','₹'+f2(i.high)],['Day low','₹'+f2(i.low)],['Volume',big(i.vol)],['Avg volume (3M)',big(i.avgVol)],['Market cap',crore(i.mcap)],['P/E',x2(i.pe)],['Industry P/E',x2(i.ipe)],['Forward P/E',x2(i.fpe)],['P/B',x2(i.pb)],['EPS (TTM)','₹'+x2(i.eps)],['Book value','₹'+x2(i.bv)],['Dividend yield',x2(i.dy,'%')],['ROE',x2(i.roe,'%')],['Debt / equity',x2(i.de)],['Beta',x2(i.beta)],['Revenue (TTM)',crore(i.rev)],['Profit margin',x2(i.profitM,'%')],['Revenue growth',x2(i.revG,'%')],['Earnings growth',x2(i.earnG,'%')]].filter(([,v])=>v&&!/^₹?–/.test(v));
   $('#spKF').innerHTML=`<div class="kf">${K.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div><p class="note">Company figures: Yahoo Finance${i.at?', updated '+new Date(i.at*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}. Prices: NSE.</p>`;
   if(i.about){$('#spAb').hidden=false;$('#spAbB').innerHTML=`<div class="kf" style="margin-bottom:10px">${[['Sector',i.sector],['Industry',i.industry],['Employees',i.staff?Number(i.staff).toLocaleString('en-IN'):null],['Head office',i.city]].filter(x=>x[1]).map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div><p class="about" id="abT">${esc(i.about)}</p><button class="btn" id="abM">Read more</button>${i.web?` <a class="btn" href="${esc(i.web)}" target="_blank" rel="noopener" style="text-decoration:none">Website ↗</a>`:''}`;$('#abM').onclick=()=>{$('#abT').classList.toggle('open');$('#abM').textContent=$('#abT').classList.contains('open')?'Show less':'Read more'}}}
  else $('#spKF').innerHTML='<div class="empty">Company figures aren\'t available right now. Price and chart still update.</div>';
- rangeFill(sym,i,mx)}
+ rangeFill(sym,i,mx);extras(sym,i)}
 function rangeFill(sym,i,mx){const el=$('#spRange');if(!el||spSym!==sym)return;i=i||rangeFill.i;rangeFill.i=i;const p=(i&&i.price)||findStock(sym)?.c,rows=[];
  const bar=(lo,hi,lab)=>p&&lo&&hi&&hi>lo?`<div style="margin-bottom:14px"><div class="sub">${lab}</div><div class="rbar"><i style="left:${Math.max(0,Math.min(100,(p-lo)/(hi-lo)*100))}%"></i></div><div class="rlab"><span>Low ₹${f2(lo)}</span><span>High ₹${f2(hi)}</span></div></div>`:'';
  if(i)rows.push(bar(i.lo52,i.hi52,'52 weeks'));
@@ -415,6 +420,27 @@ const GUIDES=[
  {t:'UPI vs ASBA: two ways to pay',m:'2 min',b:['With UPI, you bid in your broker app and approve a mandate in your UPI app. The amount is blocked in your bank account, up to ₹5 lakh per bid.','With ASBA, you apply from your bank’s net banking IPO section. The bank blocks the money directly, and there is no ₹5 lakh UPI limit.','In both cases money is only debited if you get shares; otherwise the block is released.']},
  {t:'How to read subscription numbers',m:'3 min',b:['“10×” means investors bid for 10 times the shares on offer in that category.','QIB demand often arrives on the final day, so day-1 numbers can look weak even for popular issues.','For retail investors the key number is retail subscription: the higher it is, the lower your chance of getting an allotment.']},
 ];
+
+/* ---------- stock page: financials, shareholding, events, similar stocks, news ---------- */
+let finMode='q',finKind='r';
+function extras(sym,i){if(!i||spSym!==sym)return;const F2=i.fin;
+ if(F2&&(F2.qr||F2.yr)){$('#spFin').hidden=false;const draw=()=>{const src=finKind==='r'?(finMode==='q'?F2.qr:F2.yr):(finMode==='q'?F2.qp:F2.yp);
+  if(!src||!src.length){$('#finChart').innerHTML='<div class="empty">Not reported.</div>';return}
+  const mx=Math.max(...src.map(x=>Math.abs(x[1])))||1,lab=d=>{const t=new Date(d);return finMode==='q'?t.toLocaleDateString('en-IN',{month:'short',year:'2-digit'}):'FY'+String(t.getFullYear()).slice(2)};
+  $('#finChart').innerHTML=`<div style="display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:18px">${src.map(([d,v])=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px"><small style="font-size:11px" class="${v<0?'dn':''}">${(v/1e7).toLocaleString('en-IN',{maximumFractionDigits:0})}</small><i style="display:block;width:70%;max-width:38px;height:${Math.max(3,Math.abs(v)/mx*100)}%;border-radius:6px 6px 2px 2px;background:${v<0?'var(--dn)':'var(--c)'}"></i></div>`).join('')}</div><div style="display:flex;gap:10px;margin-top:6px">${src.map(([d])=>`<small class="mut" style="flex:1;text-align:center;font-size:11px">${lab(d)}</small>`).join('')}</div><p class="note">₹ crore. Source: company filings via Yahoo Finance.</p>`};
+  $('#spFinB').innerHTML=segs('finK',[['r','Revenue'],['p','Profit']],finKind)+segs('finM',[['q','Quarterly'],['y','Yearly']],finMode)+'<div id="finChart"></div>';
+  $('#finK').onclick=e=>{const b=e.target.closest('button');if(!b)return;finKind=b.dataset.k;[...$('#finK').children].forEach(x=>x.classList.toggle('on',x===b));draw()};
+  $('#finM').onclick=e=>{const b=e.target.closest('button');if(!b)return;finMode=b.dataset.k;[...$('#finM').children].forEach(x=>x.classList.toggle('on',x===b));draw()};draw()}
+ if(i.ins!=null||i.inst!=null){$('#spSh').hidden=false;const a=i.ins||0,b=Math.min(100-a,i.inst||0),c=Math.max(0,100-a-b);
+  $('#spShB').innerHTML=[['Promoters and insiders',a,'var(--c)'],['Institutions (FII, DII, funds)',b,'#4cb9e6'],['Public and others',c,'#bdb8a6']].map(([k,v,col])=>`<div style="margin:8px 0 12px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${k}</span><b>${v.toFixed(2)}%</b></div><div style="height:8px;border-radius:4px;background:var(--sf2);margin-top:6px"><i style="display:block;height:100%;width:${v}%;border-radius:4px;background:${col}"></i></div></div>`).join('')+'<p class="note">Latest reported holding, via Yahoo Finance.</p>'}
+ const dt=t=>new Date(t*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}),ev=[];
+ if(i.earn&&i.earn[0])ev.push([i.earn[0]*1000>=Date.now()-864e5?'Next results':'Last results',dt(i.earn[0])]);if(i.exDiv)ev.push(['Ex-dividend date',dt(i.exDiv)]);if(i.divD)ev.push(['Dividend payment',dt(i.divD)]);
+ if(ev.length){$('#spEv').hidden=false;$('#spEvB').innerHTML=`<div class="kf">${ev.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`}
+ const pe=(i.peers||[]).filter(x=>x!==sym).map(x=>findStock(x)).filter(Boolean).slice(0,6);
+ if(pe.length){$('#spPeer').hidden=false;$('#spPeerB').innerHTML=pe.map(stockRow).join('')+`<p class="note">Same industry: ${esc(i.industry)}${i.ipe?' · industry P/E '+x2(i.ipe):''}.</p>`;$('#spPeerB').onclick=e=>{const r=e.target.closest('[data-sym]');if(r)openStock({s:r.dataset.sym})}}
+ const nm=(i.name||'').replace(/ (Limited|Ltd\.?)$/i,'').toLowerCase(),gen=((X2&&X2.news)||[]).filter(n=>nm.length>3&&n.t.toLowerCase().includes(nm.split(' ').slice(0,2).join(' '))).map(n=>({t:n.t,s:n.s,u:n.u,d:n.d}));
+ const N=[...gen,...(i.news||[]).map(n=>({t:n.t,s:n.s,u:n.u,d:n.at?new Date(n.at*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}))].filter((n,k,A)=>A.findIndex(x=>x.t===n.t)===k).slice(0,8);
+ if(N.length){$('#spNews').hidden=false;$('#spNewsB').innerHTML=N.map(n=>`<a class="nw" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(n.t)}</b><small>${esc(n.s||'')}${n.d?' · '+esc(n.d):''}</small></a>`).join('')}}
 /* ---------- More: every section and tool in one place ---------- */
 const DOCKC={today:'#a99bff',tomorrow:'#4cb9e6',fno:'#e85aa3',markets:'#b7d14f',stocks:'#d99a66',ipos:'#f3a03f',allot:'#bdb8a6',gold:'#e7c350',watch:'#e58a8a'};
 function renderMore(){$('#p-more').innerHTML=band({title:'Everything in MarketVedaPro',p:'All sections and tools.',seed:11})+
