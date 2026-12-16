@@ -465,7 +465,7 @@ async function fillInfo(sym,s){let [i,mx,IND]=await Promise.all([infoOf(sym),ser
   $('#spKF').innerHTML=G([['Market Cap',i.mcap!=null?'₹'+Math.round(i.mcap/1e7).toLocaleString('en-IN')+' Cr':L?.mc?'₹'+Math.round(L.mc).toLocaleString('en-IN')+' Cr':null],['Face Value',L?.fv!=null?'₹'+Number(L.fv).toLocaleString('en-IN',{maximumFractionDigits:2}):null],['ROE',i.roe!=null?x2(i.roe,'%'):null],['P/E Ratio (TTM)',i.pe!=null?x2(i.pe):null],['EPS (TTM)',i.eps!=null?x2(i.eps):null],['P/B Ratio',i.pb!=null?x2(i.pb):null],['Dividend Yield',i.dy!=null?x2(i.dy,'%'):null],['Industry P/E',i.ipe!=null?x2(i.ipe):null],['Book Value',i.bv!=null?x2(i.bv):null],['Debt to Equity',de!=null?de.toFixed(2):null],['Beta',i.beta!=null?x2(i.beta):null],['Profit margin',i.profitM!=null?x2(i.profitM,'%'):null],['Forward P/E',i.fpe!=null?x2(i.fpe):null]])+`<p class="note">Company figures: Yahoo Finance${i.at?', updated '+new Date(i.at*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short'}):''}. Prices: NSE.</p>`;
   if(i.about||i.sector){$('#spAb').hidden=false;$('#spAbB').innerHTML=(i.about?`<p class="about" id="abT">${esc(i.about)}</p><button class="btn" id="abM" style="margin:4px 0 10px">Read more</button>`:'')+G([['NSE symbol',sym],['Industry',i.industry||null],['Sector',i.sector||null],['Employees',i.staff?Number(i.staff).toLocaleString('en-IN'):null],['Head office',i.city||null]])+(i.web?`<a class="oc" href="${esc(i.web)}" target="_blank" rel="noopener">Company website ↗</a>`:'');
    const m=$('#abM');if(m)m.onclick=()=>{$('#abT').classList.toggle('open');m.textContent=$('#abT').classList.contains('open')?'Show less':'Read more'}}}
- else $('#spKF').innerHTML='<div class="empty">Company figures aren\'t available for this stock yet.</div>';
+ else $('#spKF').innerHTML=(L?.fv!=null?G([['Face Value','₹'+Number(L.fv).toLocaleString('en-IN',{maximumFractionDigits:2})],['Market Cap',L.mc?'₹'+Math.round(L.mc).toLocaleString('en-IN')+' Cr':null]]):'')+'<div class="empty">More company figures aren\'t available for this stock yet.</div>';
  extras(sym,i||{})}
 function rangeFill(){}
 /* ---------- stock page: financials, shareholding, events, similar stocks, news ---------- */
@@ -650,7 +650,7 @@ const dDiff=s=>{const d=ipD(s);return d?Math.round((d-today0())/864e5):null};
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const dayLbl=s=>{const n=dDiff(s);return n===0?'today':n===1?'tomorrow':n===-1?'yesterday':(n>1&&n<7?WD[ipD(s).getDay()]+' '+s:s)};
 const segName=i=>i.seg==='BSE SME'?'BSE SME':i.seg==='NSE SME'||i.t==='SME'?'NSE SME':'Mainboard';
-const cr=v=>v==null?'–':'₹'+(v>=1000?Math.round(v).toLocaleString('en-IN'):(+v).toLocaleString('en-IN',{maximumFractionDigits:2}))+' Cr';
+const cr=v=>v==null||+v===0?'–':'₹'+(v>=1000?Math.round(v).toLocaleString('en-IN'):(+v).toLocaleString('en-IN',{maximumFractionDigits:2}))+' Cr';
 const ipGroup=i=>i.st==='closed'||i.st==='allot'?'allot':i.st;
 const isSME=i=>i.t==='SME';
 function lotRows(i){const H=hiP(i),L=i.lot;if(!H||!L)return[];const C=H*L,r=[];
@@ -664,15 +664,16 @@ function ipoChip(i){const c=dDiff(i.close),o=dDiff(i.open),a=dDiff(i.allot),l=dD
  if(i.st==='open'){if(c===0)return'<span class="chip hot">Closes today · apply by 5 PM</span>';if(o===0)return'<span class="chip hot">Opens today</span>';return`<span class="chip g">Open · closes ${esc(dayLbl(i.close))}</span>`}
  if(i.st==='upcoming')return`<span class="chip${o===1?' hot':''}">Opens ${esc(dayLbl(i.open))}</span>`;
  if(i.st==='closed')return`<span class="chip${a===0?' hot':''}">Allotment ${esc(dayLbl(i.allot))}</span>`;
- if(i.st==='allot')return`<span class="chip g">Allotment out</span><span class="chip">Lists ${esc(dayLbl(i.list))}</span>`;
+ if(i.st==='allot')return`<span class="chip g">Allotment out</span><span class="chip${dDiff(i.list)===0?' hot':''}">Lists ${esc(dayLbl(i.list))}${dDiff(i.list)===0?' 10 AM':''}</span>`;
  if(i.lp&&(i.ip||hiP(i))){const g=(i.lp/(i.ip||hiP(i))-1)*100;return`<span class="chip ${g>=0?'g':'r'}">Listed ${g>=0?'+':''}${g.toFixed(1)}%</span>`}
  return`<span class="chip">Listed ${esc(i.list||'')}</span>`}
 function ipoCard(i){const g=ipGroup(i),mi=minInv(i);
- const m3=g==='listed'?[['Issue price',i.ip?'₹'+fN(i.ip):(i.pr||'–')],['Listed at',i.lp?'₹'+f2(i.lp):'–'],['Listing day',i.list||'–']]
+ const base=i.ip||hiP(i),now=(D.stocks||[]).find(x=>x.s===i.sym),gp=(v)=>base&&v?` <small class="${v>=base?'up':'dn'}">${v>=base?'+':''}${((v/base-1)*100).toFixed(1)}%</small>`:'';
+ const m3=g==='listed'?[['Issue price',base?'₹'+fN(base):(i.pr||'–')],['Listed at',i.lp?'₹'+f2(i.lp)+gp(i.lp):'–'],['Price now',now?'₹'+f2(now.c)+gp(now.c):'–']]
   :[['Price',i.pr||'TBA'],['Min. investment',mi?inr(mi):'–'],['Issue size',cr(i.size)]];
- const sub=i.sub!=null&&i.st!=='upcoming'?`<span>Subscribed <b>${fN(i.sub)}×</b></span>`:i.st==='upcoming'?`<span class="sub">${esc(i.open)} – ${esc(i.close)}</span>`:'<span></span>';
+ const sub=i.sub!=null&&i.st!=='upcoming'?(+i.sub>0?`<span>Subscribed <b>${fN(i.sub)}×</b></span>`:'<span class="sub">No bids yet</span>'):i.st==='upcoming'?`<span class="sub">${esc(i.open)} – ${esc(i.close)}</span>`:'<span></span>';
  return `<div class="ipc" data-ipo="${esc(i.id)}" role="button" tabindex="0"><div class="hd">${logo({n:i.n,s:i.id})}<div><div class="nm">${esc(i.n.replace(/ Limited$| Ltd\.?$/i,''))}</div><div style="margin-top:4px"><span class="ty">${segName(i)==='Mainboard'?'MAIN':esc(segName(i))}</span>${ipoChip(i)}</div></div></div>
- <div class="ipm">${m3.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join('')}</div>
+ <div class="ipm">${m3.map(([k,v])=>`<div><span>${k}</span><b>${String(v).includes('<small')?v:esc(v)}</b></div>`).join('')}</div>
  <div class="gm">${sub}<span>${i.gmp!=null?'GMP '+gmpLine(i):''}</span></div>
  ${g==='allot'?`<div class="act"><a class="btn ${i.st==='allot'?'pri':''}" href="#allot" data-allot="${esc(i.id)}" style="text-decoration:none;display:block;text-align:center">${i.st==='allot'?'Check allotment for my family':'Allotment '+esc(dayLbl(i.allot))+' · set up my PANs'}</a></div>`:''}</div>`}
 let ipoT='A',ipoS=null;

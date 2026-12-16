@@ -372,7 +372,7 @@ def ipo_item(r, kind):
     elif today <= allot:
         # The basis of allotment is finalised late on the allotment day, so it is "out" only after that day.
         st = 'closed'
-    elif today < lst:
+    elif today < lst or (today == lst and NOW.hour < 10):  # trading starts 10 AM on listing day
         st = 'allot'
     else:
         st = 'listed'
@@ -473,7 +473,7 @@ def ipo_status(start, end, allot, lst):
         return 'open'
     if today <= allot:
         return 'closed'
-    if lst and today < lst:
+    if lst and (today < lst or (today == lst and NOW.hour < 10)):
         return 'allot'
     return 'listed'
 
