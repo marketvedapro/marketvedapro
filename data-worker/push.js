@@ -85,6 +85,16 @@ export async function pushApi(req, env, path) {
     if (body.hello) await send(env, body.sub, { t: "Notifications are on", b: "Market updates at 9:20 AM, 1 PM and 3:45 PM, gold & silver rates, and IPO alerts.", u: SITE, tag: "hello" }).catch(() => 0);
     return [{ ok: true, types }];
   }
+  if (path === "/push/test") { // a test alert to this phone only, at most once a minute
+    const rec = await env.PUSH.get(id, "json");
+    if (!rec) return [{ error: "not subscribed" }, 404];
+    if (rec.tt && Date.now() - rec.tt < 60e3) return [{ error: "wait a minute" }, 429];
+    rec.tt = Date.now(); await env.PUSH.put(id, JSON.stringify(rec));
+    let L = {}; try { L = await (await fetch(LIVE + "?n=" + Date.now())).json(); } catch {}
+    const n = (L.idx || {}).NIFTY, s = (L.idx || {}).SENSEX;
+    const code = await send(env, rec.sub, { t: "Test alert from MarketVedaPro ✅", b: n && s ? `Notifications work. Nifty ${fx0(n.c)} (${pc(n.p)}) · Sensex ${fx0(s.c)} (${pc(s.p)})` : "Notifications work on this phone.", u: SITE, tag: "test" }).catch(() => 0);
+    return [{ ok: code >= 200 && code < 300, code }];
+  }
   if (path === "/push/unsubscribe") { await env.PUSH.delete(id); return [{ ok: true }]; }
   return [{ error: "not found" }, 404];
 }
@@ -160,6 +170,8 @@ function ipoEvents(L, now) {
     const sub = i.sub != null ? ` · ${(+i.sub).toFixed(2)}x subscribed` : "", pr = i.pr || "";
     if (i.open === td && i.st === "open") out.push({ id: `op-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO opens today`, b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr} · closes ${i.close}`, u: SITE + "#ipos" });
     if (i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${i.id}-${td}`, type: "ipo", t: `Last day to apply: ${short(i.n)}`, b: `Bidding closes today. Approve the UPI mandate before 5 PM.${sub}`, u: SITE + "#ipos" });
+    const tmr = dmy(new Date(now.getTime() + 864e5));
+    if (i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO opens tomorrow`, b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
     const ad = daysSince(i.allot, now);
     if (i.st === "allot" && ad != null && ad >= 1 && ad <= 3) out.push({ id: `al-${i.id}`, type: "ipo", t: `${short(i.n)} allotment is out`, b: "Tap to check allotment for everyone in your family.", u: SITE + "#allot" });
     if (i.list === td && m < 11 * 60) out.push({ id: `ls-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} lists today`, b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
