@@ -1,5 +1,6 @@
 # Deploys the data service (charts, company details and phone notifications) to Cloudflare when its code changes.
-# Needs two repository secrets: CLOUDFLARE_API_TOKEN (Workers and Workers KV edit permission) and CLOUDFLARE_ACCOUNT_ID.
+# Needs the repository secret CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template). CLOUDFLARE_ACCOUNT_ID is optional:
+# without it the token's own account is used.
 name: Deploy data service
 on:
   push:
@@ -18,7 +19,11 @@ jobs:
           CF_ACCT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           [ -n "$CF_TOKEN" ] || { echo "::error::Repository secret CLOUDFLARE_API_TOKEN is not set"; exit 1; }
-          [ -n "$CF_ACCT" ] || { echo "::error::Repository secret CLOUDFLARE_ACCOUNT_ID is not set"; exit 1; }
+          if [ -z "$CF_ACCT" ]; then
+            CF_ACCT=$(curl -s -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts" | jq -r '.result[0].id // empty')
+            [ -n "$CF_ACCT" ] || { echo "::error::Could not find the Cloudflare account for this token"; exit 1; }
+          fi
+          echo "CF_ACCT_ID=$CF_ACCT" >> "$GITHUB_ENV"
           api="https://api.cloudflare.com/client/v4/accounts/$CF_ACCT/storage/kv/namespaces"
           list=$(curl -s -H "Authorization: Bearer $CF_TOKEN" "$api?per_page=100")
           id=$(echo "$list" | jq -r '.result[]? | select(.title=="marketvedapro-push") | .id' | head -1)
@@ -32,5 +37,5 @@ jobs:
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          accountId: ${{ env.CF_ACCT_ID }}
           workingDirectory: data-worker
