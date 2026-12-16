@@ -1,3 +1,4 @@
+# Phone notifications live: KV + cron.
 # Deploys the data service (charts, company details and phone notifications) to Cloudflare when its code changes.
 # Needs the repository secret CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template). CLOUDFLARE_ACCOUNT_ID is optional:
 # without it the token's own account is used.
