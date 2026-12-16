@@ -410,7 +410,7 @@ function renderStockPage(sym){spSym=sym;const el=$('#p-stock'),s=findStock(sym)|
  const tabs=[['ov','Overview'],['nw','News'],['ev','Events'],...(fo?[['fo','F&O']]:[])];if(!tabs.some(t=>t[0]===spTab))spTab='ov';
  el.innerHTML=`<a class="back" href="javascript:history.back()">← Back</a>
  <div class="sp-head">${logo(s)}<div style="min-width:0;flex:1"><h1 id="spN">${esc(s.n||sym)}</h1><div class="sub" id="spSub">${esc(sym)} · NSE${s.z?' · '+({L:'Large cap',M:'Mid cap',S:'Small cap'}[s.z]):''}</div></div><button class="btn ${on?'pri':''}" id="wBtn" style="margin:0">${on?'Saved':'Save'}</button></div>
- <div class="sp-px"><b id="spP">${s.c!=null?'₹'+f2(s.c):'–'}</b></div><div id="spC" style="margin:2px 0 2px">${s.p!=null?`<b class="${cls(s.p)}" style="font-size:15px">${absCh(s)>=0?'+':'−'}${f2(Math.abs(absCh(s)))} (${Math.abs(s.p).toFixed(2)}%)</b> <span class="mut" style="font-size:13px">1D</span>`:''}</div><div class="sub" id="spT">${lv().replace(/<[^>]+>/g,'')}</div>
+ <div class="sp-px"><b id="spP">${s.c!=null?'₹'+f2(s.c):'–'}</b></div><div id="spC" style="margin:2px 0 2px">${s.p!=null?`<b class="${cls(s.p)}" style="font-size:15px">${absCh(s)>=0?'+':'−'}${f2(Math.abs(absCh(s)))} (${s.p>=0?'+':'−'}${Math.abs(s.p).toFixed(2)}%)</b> <span class="mut" style="font-size:13px">1D</span>`:''}</div><div class="sub" id="spT">${lv().replace(/<[^>]+>/g,'')}</div>
  <div class="card" style="margin-top:12px"><div class="chartbox" id="cb"><div class="empty" style="position:absolute;inset:40% 0 auto;text-align:center;background:none">Loading chart…</div></div>
   <div class="rgs" id="rgs">${RG.map(([k,t])=>`<button data-r="${k}" class="${k===spRange?'on':''}">${t}</button>`).join('')}</div><div class="note" id="spRg"></div></div>
  <div class="sptabs" id="spTabs">${tabs.map(([k,t])=>`<button data-t="${k}" class="${k===spTab?'on':''}">${t}</button>`).join('')}</div>
@@ -436,7 +436,7 @@ function renderStockPage(sym){spSym=sym;const el=$('#p-stock'),s=findStock(sym)|
  drawChart(sym);fillInfo(sym,s)}
 async function drawChart(sym){const box=$('#cb'),r=spRange,d=await series(sym,r);if(spSym!==sym||spRange!==r||!box)return;
  if(!d||!d.c||d.c.length<2){box.innerHTML='<div class="empty" style="position:absolute;inset:38% 0 auto;text-align:center;background:none">Chart not available right now.</div>';$('#spRg').textContent='';return}
- const W=box.clientWidth||340,H=box.clientHeight||230,c=d.c,t=d.t,mn=Math.min(...c),mx=Math.max(...c),pad=(mx-mn)*.08||1,lo=mn-pad,hi=mx+pad,base=r==='1d'&&d.prev?d.prev:c[0],last=c[c.length-1],up=last>=base,col=up?'var(--up)':'var(--dn)';
+ const W=box.clientWidth||340,H=box.clientHeight||230,c=d.c,t=d.t,mn=Math.min(...c),mx=Math.max(...c),pad=(mx-mn)*.08||1,lo=mn-pad,hi=mx+pad,base=r==='1d'?(d.prev||(()=>{const L=findStock(sym);return L&&L.c&&L.p!=null?L.c/(1+L.p/100):c[0]})()):c[0],last=c[c.length-1],up=last>=base,col=up?'var(--up)':'var(--dn)';
  const X=i=>i/(c.length-1)*W,Y=v=>8+(1-(v-lo)/(hi-lo))*(H-28);
  const path=c.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
  const fmt=ts=>{const dd=new Date(ts*1000);return r==='1d'?dd.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}):r==='5d'?dd.toLocaleString('en-IN',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}):dd.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:(r==='5y'||r==='3y'||r==='max'||r==='1y')?'2-digit':undefined,timeZone:'Asia/Kolkata'})};
