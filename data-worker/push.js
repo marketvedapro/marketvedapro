@@ -210,12 +210,12 @@ function ipoEvents(L, now) {
   const td = dmy(now), out = [];
   for (const i of L.ipos || []) {
     const sub = i.sub != null ? ` · ${(+i.sub).toFixed(2)}x subscribed` : "", pr = i.pr || "";
-    if (i.open === td && i.st === "open") out.push({ id: `op-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO opens today`, b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr} · closes ${i.close}`, u: SITE + "#ipos" });
-    if (i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${i.id}-${td}`, type: "ipo", t: `Last day to apply: ${short(i.n)}`, b: `Bidding closes today. Approve the UPI mandate before 5 PM.${sub}`, u: SITE + "#ipos" });
+    if (i.open === td && i.st === "open") out.push({ id: `op-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO opens today`, b: `${i.seg || (i.t === "SME" ? "SME" : "Mainboard")} · ${pr}${i.gmp != null ? ` · GMP ₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
+    if (i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO closes today: apply now`, b: `Last day to bid. Approve the UPI mandate in your bank app before 5 PM.${sub}`, u: SITE + "#ipos" });
     const tmr = dmy(new Date(now.getTime() + 864e5));
     if (i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO opens tomorrow`, b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
     const ad = daysSince(i.allot, now);
-    if (i.st === "allot" && ad != null && ad >= 1 && ad <= 3) out.push({ id: `al-${i.id}`, type: "ipo", t: `${short(i.n)} allotment is out`, b: "Tap to check allotment for everyone in your family.", u: SITE + "#allot" });
+    if (i.st === "allot" && ad != null && ad >= 1 && ad <= 3) out.push({ id: `al-${i.id}`, type: "ipo", t: `${short(i.n)} allotment is out`, b: `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot" });
     if (i.list === td && m < 11 * 60) out.push({ id: `ls-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} lists today`, b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
   }
   return out;

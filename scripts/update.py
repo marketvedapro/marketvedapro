@@ -452,7 +452,7 @@ def ipos(old=None):
         it['seg'] = 'NSE SME' if it['t'] == 'SME' else 'MAIN'
         if it['t'] == 'SME':
             it['ex'] = 'NSE SME'
-        for k in ('size', 'fresh', 'ofs', 'retail', 'ex', 'refund', 'demat', 'slug', 'gmp', 'gmpU', 'wsub'):
+        for k in ('size', 'fresh', 'ofs', 'retail', 'ex', 'slug', 'gmp', 'gmpU', 'lp', 'ip'):
             if p.get(k) is not None and it.get(k) is None:
                 it[k] = p[k]
         if p.get('sub') and it.get('sub') is None and it['st'] != 'upcoming':
@@ -498,18 +498,34 @@ def watch_merge(out, prev):
         it['slug'] = x['slug']
         if x['gmp'] is not None:
             it['gmp'], it['gmpU'] = x['gmp'], x['upd']
-        if fetched < 8 and it.get('size') is None and it['st'] != 'listed':
+        if fetched < 10 and (it.get('size') is None or not it.get('lot')) and it['st'] != 'listed':
             d = IX.watch_detail(get, x['slug'], today)
             fetched += 1
-            for k in ('size', 'fresh', 'ofs', 'retail', 'refund', 'demat'):
-                if d.get(k) is not None:
-                    it[k] = short(d[k]) if isinstance(d[k], dt.date) else d[k]
+            for k in ('size', 'fresh', 'ofs', 'retail', 'lot'):
+                if d.get(k) is not None and (k != 'lot' or not it.get('lot')):
+                    it[k] = d[k]
             if it['t'] == 'MAIN':
                 it['ex'] = 'NSE & BSE'
             for k in ('fv', 'lm', 'itype'):
                 if it.get(k) is None and d.get(k) is not None:
                     it[k] = d[k]
             time.sleep(0.4)
+    L = getattr(IX.gmp_list, 'listed', {})
+    for it in out:
+        if it.get('close') and not it.get('refund'):
+            cd = IX.ddmon(it['close'], today)
+            if cd:
+                it['refund'] = it['demat'] = short(add_workdays(cd, 2))
+        lp = L.get(IX.key(it['n']))
+        if lp and it['st'] == 'listed':
+            if lp['lp'] and not it.get('lp'):
+                it['lp'] = lp['lp']
+            if lp['ip'] and not it.get('ip'):
+                it['ip'] = lp['ip']
+        if it.get('cat') and not any(it['cat'].values()):
+            it.pop('cat', None); it.pop('catT', None)
+        if it.get('lot') == 0:
+            it.pop('lot')
     seen = {IX.key(i['n']) for i in out}
     added = 0
     for x in g:
@@ -519,11 +535,11 @@ def watch_merge(out, prev):
             continue
         p = prev.get(x['n']) or {}
         d = {}
-        if fetched < 14 and (not p.get('lot') or x['close'] >= today):
+        if fetched < 22 and (not p.get('lot') or x['open'] <= today <= x['close']):
             d = IX.watch_detail(get, x['slug'], today)
             fetched += 1
             time.sleep(0.4)
-        allot = d.get('allot') if d.get('allot') and d['allot'] > x['close'] else add_workdays(x['close'], 1)
+        allot = add_workdays(x['close'], 1)  # SEBI T+1 / T+2 / T+3
         lst = d.get('list') if d.get('list') and d['list'] > allot else add_workdays(x['close'], 3)
         pb = d.get('pb') or ([x['hi'], x['hi']] if x['hi'] else None)
         it = {'id': x['slug'][:30], 'n': x['n'], 't': 'MAIN' if x['seg'] == 'MAIN' else 'SME', 'seg': x['seg'],
@@ -536,11 +552,7 @@ def watch_merge(out, prev):
             v = d.get(k) if d.get(k) is not None else p.get(k)
             if v is not None:
                 it[k] = v
-        for k in ('refund', 'demat'):
-            if d.get(k):
-                it[k] = short(d[k])
-            elif p.get(k):
-                it[k] = p[k]
+        it['refund'] = it['demat'] = short(add_workdays(x['close'], 2))
         sub = d.get('sub') if d.get('sub') is not None else p.get('sub')
         if sub is not None and it['st'] != 'upcoming':
             it['sub'] = sub

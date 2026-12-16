@@ -85,7 +85,18 @@ def gmp_list(get, today):
         out.append({'n': c.group('n').strip(), 'key': key(c.group('n')), 'slug': slug, 'seg': seg,
                     'open': ddmon(c.group('o'), today), 'close': ddmon(c.group('c'), today),
                     'gmp': gmp, 'hi': num(c.group('p')) or None, 'upd': c.group('u')})
-    return out, ('ok' if out else 'parsed 0 cards; page %d chars' % len(page))
+    listed = {}
+    for m in re.finditer(r'(?is)<tr\b[^>]*>(.*?)</tr>', page):
+        t = text(m.group(1))
+        r = re.match(r'^(.+?)\s+List Date\s+(\d{1,2} [A-Z][a-z]{2} \d{4})\s+Issue Price\s+₹\s*([\d.,]+)\s+List Price\s+₹\s*([\d.,]+)', t)
+        if r:
+            n = r.group(1).strip()
+            h = len(n) // 2
+            if len(n) % 2 == 1 and n[:h] == n[h + 1:]:
+                n = n[:h]
+            listed[key(n)] = {'ld': ddmon(r.group(2), today), 'ip': num(r.group(3)), 'lp': num(r.group(4))}
+    gmp_list.listed = listed
+    return out, ('ok' if out else 'parsed 0 cards; page %d chars' % len(page)) + f'; {len(listed)} listing prices'
 
 
 def _rows(page):
@@ -134,10 +145,9 @@ def watch_detail(get, slug, today):
     ex = kv.get('listing at')
     if ex:
         out['ex'] = ex.replace(',', ' &').strip()
-    for lbl, k in (('basis of allotment', 'allot'), ('refunds', 'refund'), ('demat credit', 'demat'), ('listing', 'list')):
-        m = re.search(r'\b' + lbl + r'\b\s+(?:DONE|ACTIVE|PENDING|UPCOMING)?\s*(\d{1,2} [A-Z][a-z]{2} \d{4})', full, re.I)
-        if m:
-            out[k] = ddmon(m.group(1), today)
+    ld = ddmon(kv.get('listing date', ''), today)
+    if ld:
+        out['list'] = ld
     m = re.search(r'Subscription\s+([\d.]+)\s*x\b', full)
     if m:
         out['sub'] = num(m.group(1))
@@ -147,7 +157,7 @@ def watch_detail(get, slug, today):
     m = re.search(r'Lead Managers?\s+(.{3,120}?(?:Limited|Ltd\.?|LLP))', full)
     if m:
         out['lm'] = m.group(1).strip()
-    return {k: v for k, v in out.items() if v not in (None, '')}
+    return {k: v for k, v in out.items() if v not in (None, '', 0, 0.0)}
 
 
 CAT = [('q', r'^Qualified Institutional Buyers'), ('n', r'^Non Institutional Investors$'),
