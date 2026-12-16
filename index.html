@@ -684,11 +684,36 @@ $('#nBtn').onclick=()=>{if(!D){openSheet('<h2 style="font-size:20px">Alerts</h2>
   ip.filter(i=>i.list===td).forEach(i=>it.push(['Lists today',i.n,i.pr||'','#ipos']));
   const W=store.get('mvp.watch',[]),bySym={};(D.stocks||[]).forEach(s=>bySym[s.s]=s);
   W.map(w=>bySym[w.s||w]).filter(s=>s&&Math.abs(s.p)>=3).sort((a,b)=>Math.abs(b.p)-Math.abs(a.p)).forEach(s=>it.push([s.p>=0?'Watchlist: big rise':'Watchlist: big fall',s.n||s.s,pc(s.p)+' · ₹'+f2(s.c),'#watch']));
-  openSheet(`<h2 style="font-size:20px">Alerts</h2><p class="mut" style="font-size:13px;margin:-4px 0 10px">${lv()}</p>${it.length?it.map(a=>`<a class="row" href="${a[3]}" data-close style="text-decoration:none;display:block;padding:10px 0;border-bottom:1px solid var(--ln)"><div class="sub" style="color:var(--c)">${esc(a[0])}</div><b>${esc(a[1])}</b><div class="mut" style="font-size:13px">${esc(a[2])}</div></a>`).join(''):'<p class="mut">Nothing new today. IPO openings, last days, allotments, listings and big moves in your watchlist show up here.</p>'}<p class="note" style="margin-top:12px">Phone notifications when the app is closed are coming soon.</p><button type="button" class="btn" data-close>Close</button>`)};
+  openSheet(`<h2 style="font-size:20px">Alerts</h2><p class="mut" style="font-size:13px;margin:-4px 0 10px">${lv()}</p>${it.length?it.map(a=>`<a class="row" href="${a[3]}" data-close style="text-decoration:none;display:block;padding:10px 0;border-bottom:1px solid var(--ln)"><div class="sub" style="color:var(--c)">${esc(a[0])}</div><b>${esc(a[1])}</b><div class="mut" style="font-size:13px">${esc(a[2])}</div></a>`).join(''):'<p class="mut">Nothing new today. IPO openings, last days, allotments, listings and big moves in your watchlist show up here.</p>'}<div id="pushBox" style="margin-top:14px;padding:12px;border-radius:14px;background:var(--sf2)"></div><button type="button" class="btn" data-close>Close</button>`);pushUI()};
  $('#sIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=$('#sRes .row, #sRes a, #sRes [data-s]');if(f)f.click()}});
 $('#sRes').addEventListener('click',e=>{if(e.target.closest('a'))$('#sov').classList.remove('on')});
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sov').classList.remove('on');closeSheet()}});
 
+/* ---------- phone notifications (Web Push via the data service) ---------- */
+const PUSH_TYPES=[['mkt','Market updates (9:20 AM, 1 PM, 3:45 PM)'],['metal','Gold &amp; silver rates'],['ipo','IPO opens, last day, allotment, listing']];
+function b64k(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function pushReg(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return null;return navigator.serviceWorker.ready}
+async function pushSave(sub,hello){const ty={};PUSH_TYPES.forEach(([k])=>{ty[k]=store.get('mvp.push.'+k,1)?1:0});
+ const r=await fetch(DS+'/push/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),types:ty,hello})});if(!r.ok)throw new Error('server '+r.status)}
+async function pushUI(){const box=$('#pushBox');if(!box)return;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const reg=await pushReg().catch(()=>null);
+ if(!reg){box.innerHTML=ios&&!inst?'<b>Phone notifications</b><p class="mut" style="font-size:13px;margin:4px 0 0">On iPhone, first add MarketVedaPro to your Home Screen (Share → Add to Home Screen), then open it from there and turn notifications on here.</p>':'<b>Phone notifications</b><p class="mut" style="font-size:13px;margin:4px 0 0">This browser can\'t show notifications. Open marketvedapro.com in Chrome.</p>';return}
+ const sub=await reg.pushManager.getSubscription(),perm=Notification.permission;
+ if(sub&&perm==='granted'){box.innerHTML=`<b>Phone notifications are on</b><div style="margin:8px 0">${PUSH_TYPES.map(([k,l])=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px"><input type="checkbox" data-pt="${k}" ${store.get('mvp.push.'+k,1)?'checked':''}> ${l}</label>`).join('')}</div><button type="button" class="btn" id="pushOff">Turn off</button>`;
+  box.querySelectorAll('[data-pt]').forEach(c=>c.onchange=async()=>{store.set('mvp.push.'+c.dataset.pt,c.checked?1:0);try{await pushSave(sub,false)}catch(e){}});
+  $('#pushOff').onclick=async()=>{try{await fetch(DS+'/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub.toJSON()})})}catch(e){}await sub.unsubscribe().catch(()=>{});pushUI()};return}
+ if(perm==='denied'){box.innerHTML='<b>Phone notifications are blocked</b><p class="mut" style="font-size:13px;margin:4px 0 0">Allow notifications for marketvedapro.com in your browser or phone settings, then come back here.</p>';return}
+ box.innerHTML='<b>Get alerts on your phone</b><p class="mut" style="font-size:13px;margin:4px 0 8px">Nifty, Sensex and top movers at 9:20 AM, 1 PM and 3:45 PM, gold &amp; silver rates, and IPO alerts, even when the app is closed.</p><button type="button" class="btn pri" id="pushOn">Turn on notifications</button><p class="note" id="pushErr" style="margin-top:6px"></p>';
+ $('#pushOn').onclick=async()=>{const b=$('#pushOn');b.disabled=true;b.textContent='Turning on…';
+  try{if(await Notification.requestPermission()!=='granted'){pushUI();return}
+   const k=await (await fetch(DS+'/push/key')).json();if(!k.key)throw new Error(k.error||'no key');
+   let s=await reg.pushManager.getSubscription();
+   if(s&&s.options&&s.options.applicationServerKey){const a=new Uint8Array(s.options.applicationServerKey),bk=b64k(k.key);if(a.length!==bk.length||a.some((x,i)=>x!==bk[i])){await s.unsubscribe();s=null}}
+   if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64k(k.key)});
+   await pushSave(s,true);pushUI()}catch(e){b.disabled=false;b.textContent='Turn on notifications';$('#pushErr').textContent='Could not turn on: '+(e.message||e)+'. Please try again.'}}}
+/* keep the server's copy fresh (browsers sometimes renew the push address) */
+setTimeout(async()=>{try{const r=await pushReg();const s=r&&await r.pushManager.getSubscription();if(s&&Notification.permission==='granted'&&Date.now()-store.get('mvp.push.at',0)>3*864e5){await pushSave(s,false);store.set('mvp.push.at',Date.now())}}catch(e){}},8000);
 /* ---------- shell ---------- */
 function renderTicker(){if(!D)return;const N={NIFTY:'NIFTY',SENSEX:'SENSEX',BANKNIFTY:'BANK NIFTY',MIDCAP:'MIDCAP',SMALLCAP:'SMALLCAP',VIX:'VIX'};
  const it=Object.entries(D.idx||{}).filter(([k])=>N[k]).map(([k,v])=>`<span><b>${N[k]}</b>${f2(v.c)} <span class="${cls(v.p)}">${pc(v.p)}</span></span>`).join('');$('#tick').innerHTML=it+it}

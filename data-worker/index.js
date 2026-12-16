@@ -1,7 +1,10 @@
 // MarketVedaPro data service (Cloudflare Worker): price history and company details for any NSE/BSE stock.
-// Read-only, no personal data. Answers are cached at the edge so Yahoo Finance is asked rarely.
+// Also runs phone notifications (push.js): stores push subscriptions (no personal data) and sends market, gold/silver and IPO alerts.
+// Chart and company data are read-only, no personal data. Answers are cached at the edge so Yahoo Finance is asked rarely.
 //   GET /chart?s=RELIANCE.NS&r=1d|5d|1mo|6mo|1y|5y|max   -> {s, r, t:[unix], c:[close], prev, cur}
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
+
+import { pushApi, pushCron } from "./push.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -10,7 +13,7 @@ const SYM = /^[A-Za-z0-9^._&=-]{1,30}$/;
 
 function cors(req) {
   const o = req.headers.get("Origin") || "";
-  return { "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0], "Access-Control-Allow-Methods": "GET,OPTIONS", "Vary": "Origin" };
+  return { "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0], "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Vary": "Origin" };
 }
 const out = (req, body, status = 200, maxAge = 0) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": maxAge ? `public, max-age=${maxAge}` : "no-store", ...cors(req) } });
@@ -65,6 +68,7 @@ export default {
     const url = new URL(req.url), s = (url.searchParams.get("s") || "").trim();
     try {
       if (url.pathname === "/") return out(req, { ok: true, service: "MarketVedaPro data" }, 200, 300);
+      if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (!SYM.test(s)) return out(req, { error: "bad symbol" }, 400);
       const key = new Request(`https://mvp.cache${url.pathname}?s=${s}&r=${url.searchParams.get("r") || ""}`);
       const cache = caches.default, hit = await cache.match(key);
@@ -84,5 +88,8 @@ export default {
     } catch (e) {
       return out(req, { error: String(e.message || e).slice(0, 120) }, 502);
     }
+  },
+  async scheduled(ev, env, ctx) {
+    ctx.waitUntil(pushCron(env));
   },
 };

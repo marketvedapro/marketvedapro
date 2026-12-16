@@ -2,3 +2,13 @@ name = "marketvedapro-data"
 main = "index.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
+
+# Phone notifications: subscriptions and VAPID keys. The deploy workflow creates the namespace if needed
+# and fills in its id.
+[[kv_namespaces]]
+binding = "PUSH"
+id = "__PUSH_KV_ID__"
+
+# Every 10 minutes, 08:30-22:00 IST. The code decides what is due (9:20 AM, 1 PM, 3:45 PM updates; IPO alerts).
+[triggers]
+crons = ["*/10 3-16 * * *"]

@@ -1,0 +1,203 @@
+// MarketVedaPro phone notifications (Web Push).
+// Stores browser push subscriptions in KV and sends, on market days:
+//   - 9:20 AM open, 1:00 PM midday, 3:45 PM close: one Nifty/Sensex/stocks update and one gold/silver update
+//   - IPO alerts: opens today, last day to apply, allotment out, lists today
+// VAPID (RFC 8292) and aes128gcm payload encryption (RFC 8291) with WebCrypto only.
+// A subscription holds no personal data: just the browser's push address and which alert types are on.
+
+const LIVE = "https://marketvedapro.com/data/live.json";
+const SITE = "https://marketvedapro.com/";
+const PER_RUN = 40; // stays under the free plan's subrequest limit; the rest go out on the next run
+const TYPES = ["mkt", "metal", "ipo"];
+const HOLIDAYS = ["2026-12-25"]; // NSE weekday trading holidays still ahead (add next year's list)
+
+const te = new TextEncoder();
+const b64u = buf => { let s = ""; new Uint8Array(buf).forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const cat = (...a) => { const n = a.reduce((x, y) => x + y.length, 0), o = new Uint8Array(n); let p = 0; a.forEach(x => { o.set(x, p); p += x.length; }); return o; };
+const sha = async s => b64u(await crypto.subtle.digest("SHA-256", te.encode(s))).slice(0, 22);
+const IST = () => new Date(Date.now() + 330 * 60000);
+const ymd = d => d.toISOString().slice(0, 10);
+
+// ---------- VAPID keys (made once, kept in KV; the private key never leaves the worker) ----------
+async function vapid(env) {
+  let k = await env.PUSH.get("vapid", "json");
+  if (!k) {
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    k = { priv: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: b64u(await crypto.subtle.exportKey("raw", kp.publicKey)) };
+    await env.PUSH.put("vapid", JSON.stringify(k));
+  }
+  return k;
+}
+async function vapidHeader(env, endpoint) {
+  const k = await vapid(env), aud = new URL(endpoint).origin;
+  const h = b64u(te.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const p = b64u(te.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:support.proapps@gmail.com" })));
+  const key = await crypto.subtle.importKey("jwk", k.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, te.encode(h + "." + p));
+  return `vapid t=${h}.${p}.${b64u(sig)}, k=${k.pub}`;
+}
+
+// ---------- RFC 8291 payload encryption ----------
+async function hkdf(salt, ikm, info, bits) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, bits));
+}
+async function encrypt(sub, text) {
+  const uaPub = unb64u(sub.keys.p256dh), auth = unb64u(sub.keys.auth);
+  const as = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", as.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, as.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(te.encode("WebPush: info\0"), uaPub, asPub), 256);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, te.encode("Content-Encoding: aes128gcm\0"), 128);
+  const nonce = await hkdf(salt, ikm, te.encode("Content-Encoding: nonce\0"), 96);
+  const key = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, cat(te.encode(text), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
+}
+async function send(env, sub, msg) {
+  const body = await encrypt(sub, JSON.stringify(msg));
+  const r = await fetch(sub.endpoint, { method: "POST", body, headers: {
+    Authorization: await vapidHeader(env, sub.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
+    TTL: "21600", Urgency: "high", Topic: String(msg.tag || "mvp").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) } });
+  return r.status;
+}
+
+// ---------- subscriptions (called from the worker's fetch handler) ----------
+const okSub = s => s && typeof s.endpoint === "string" && /^https:\/\//.test(s.endpoint) && s.endpoint.length < 1000 && s.keys && typeof s.keys.p256dh === "string" && typeof s.keys.auth === "string";
+export async function pushApi(req, env, path) {
+  if (!env.PUSH) return [{ error: "push storage not set up" }, 503];
+  if (path === "/push/key") return [{ key: (await vapid(env)).pub }];
+  if (path === "/push/status") { // delivery counts for today (no personal data)
+    const day = ymd(IST()), o = {};
+    for (const s of ["am", "mid", "pm"]) for (const t of ["mkt", "metal"]) { const e = await env.PUSH.get(`ev:${t}-${s}-${day}`, "json"); if (e) o[`${t}-${s}`] = { done: !!e.done, sent: e.sent, codes: e.codes }; }
+    return [{ day, sent: o, now: IST().toISOString() }];
+  }
+  if (req.method !== "POST") return [{ error: "use POST" }, 405];
+  const body = await req.json().catch(() => ({}));
+  if (!okSub(body.sub)) return [{ error: "bad subscription" }, 400];
+  const id = "s:" + await sha(body.sub.endpoint);
+  if (path === "/push/subscribe") {
+    const types = TYPES.filter(t => !body.types || body.types[t] !== 0);
+    await env.PUSH.put(id, JSON.stringify({ sub: { endpoint: body.sub.endpoint, keys: { p256dh: body.sub.keys.p256dh, auth: body.sub.keys.auth } }, types, t: Date.now() }));
+    if (body.hello) await send(env, body.sub, { t: "Notifications are on", b: "Market updates at 9:20 AM, 1 PM and 3:45 PM, gold & silver rates, and IPO alerts.", u: SITE, tag: "hello" }).catch(() => 0);
+    return [{ ok: true, types }];
+  }
+  if (path === "/push/unsubscribe") { await env.PUSH.delete(id); return [{ ok: true }]; }
+  return [{ error: "not found" }, 404];
+}
+
+// ---------- what to send ----------
+const inr = v => "₹" + Math.round(+v).toLocaleString("en-IN");
+const fx0 = v => (+v).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+const pc = v => (v >= 0 ? "+" : "−") + Math.abs(+v).toFixed(2) + "%";
+const short = n => String(n).replace(/ (Ltd|Limited)\.?$/i, "");
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dmy = d => d.getUTCDate() + " " + MON[d.getUTCMonth()]; // "16 Dec", as the data file writes IPO dates
+function daysSince(dm, now) { // "18 Dec" -> whole days from that date to today (IST), picking the nearest year
+  const [d, m] = String(dm || "").split(" "), mi = MON.indexOf(m);
+  if (!(+d) || mi < 0) return null;
+  let best = null;
+  for (const y of [now.getUTCFullYear() - 1, now.getUTCFullYear(), now.getUTCFullYear() + 1]) {
+    const n = Math.round((Date.parse(ymd(now)) - Date.UTC(y, mi, +d)) / 864e5);
+    if (best === null || Math.abs(n) < Math.abs(best)) best = n;
+  }
+  return best;
+}
+
+const SLOTS = [ // [slot, from (IST minutes), to, data must be at least this fresh (IST minutes)]
+  ["am", 9 * 60 + 20, 10 * 60 + 45, 9 * 60 + 15],
+  ["mid", 13 * 60, 14 * 60 + 30, 12 * 60 + 45],
+  ["pm", 15 * 60 + 45, 17 * 60 + 30, 15 * 60 + 30],
+];
+const TITLE = { am: "Market open", mid: "Midday", pm: "Market closed" };
+
+async function marketEvents(env, L, now) {
+  const day = ymd(now), m = now.getUTCHours() * 60 + now.getUTCMinutes(), dow = now.getUTCDay();
+  if (dow === 0 || dow === 6 || HOLIDAYS.includes(day)) return [];
+  const S = SLOTS.find(([, a, b]) => m >= a && m < b);
+  if (!S || !L.t) return [];
+  const [slot, , , fresh] = S;
+  const dt = new Date(Date.parse(L.t) + 330 * 60000); // data time in IST
+  if (ymd(dt) !== day || dt.getUTCHours() * 60 + dt.getUTCMinutes() < fresh) return []; // wait for today's prices
+  const I = L.idx || {}, n = I.NIFTY, s = I.SENSEX, bk = I.BANKNIFTY;
+  if (!n || !s) return [];
+  // an unexpected holiday: prices exactly as at the last close we reported
+  const last = await env.PUSH.get("lastClose", "json");
+  if (slot === "am" && last && last.day !== day && last.c === n.c && last.p === n.p) return [];
+  if (slot === "pm") await env.PUSH.put("lastClose", JSON.stringify({ day, c: n.c, p: n.p }));
+  const st = (L.stocks || []).filter(x => x && isFinite(x.p) && x.c > 0);
+  let g = null, l = null; for (const x of st) { if (!g || x.p > g.p) g = x; if (!l || x.p < l.p) l = x; }
+  const mv = x => `${String(x.n || x.s).replace(/ (Ltd|Limited)\.?$/i, "").slice(0, 26)} ${pc(x.p)}`;
+  const out = [{
+    id: `mkt-${slot}-${day}`, type: "mkt",
+    t: `${TITLE[slot]}: Nifty ${fx0(n.c)} (${pc(n.p)})`,
+    b: [`Sensex ${fx0(s.c)} (${pc(s.p)})`, bk ? `Bank Nifty ${pc(bk.p)}` : "", g ? "Top gainer " + mv(g) : "", l ? "Top loser " + mv(l) : ""].filter(Boolean).join(" · "),
+    u: SITE + "#markets",
+  }];
+  const G = L.gold;
+  if (G && G.g24) {
+    const prev = await env.PUSH.get("metalPrev", "json"), ch = (a, b) => b ? (a >= b ? " ▲ " : " ▼ ") + inr(Math.abs(a - b)) : "";
+    const since = prev && prev.day === day ? ` since ${prev.slot === "am" ? "morning" : "midday"}` : "";
+    out.push({
+      id: `metal-${slot}-${day}`, type: "metal",
+      t: `${{ am: "Morning", mid: "Midday", pm: "Evening" }[slot]} gold & silver rates`,
+      b: [`Gold 24K ${inr(G.g24 / 10)}/g (${inr(G.g24)} per 10 g)${prev && prev.day === day ? ch(G.g24, prev.g) + since : ""}`, G.s ? `Silver ${inr(G.s)}/kg${prev && prev.day === day && prev.s ? ch(G.s, prev.s) + since : ""}` : ""].filter(Boolean).join(" · "),
+      u: SITE + "#gold",
+      after: () => env.PUSH.put("metalPrev", JSON.stringify({ day, slot, g: G.g24, s: G.s })),
+    });
+  }
+  return out;
+}
+
+function ipoEvents(L, now) {
+  const m = now.getUTCHours() * 60 + now.getUTCMinutes();
+  if (m < 8 * 60 + 30 || m >= 21 * 60) return []; // no IPO alerts at night
+  const td = dmy(now), out = [];
+  for (const i of L.ipos || []) {
+    const sub = i.sub != null ? ` · ${(+i.sub).toFixed(2)}x subscribed` : "", pr = i.pr || "";
+    if (i.open === td && i.st === "open") out.push({ id: `op-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO opens today`, b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr} · closes ${i.close}`, u: SITE + "#ipos" });
+    if (i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${i.id}-${td}`, type: "ipo", t: `Last day to apply: ${short(i.n)}`, b: `Bidding closes today. Approve the UPI mandate before 5 PM.${sub}`, u: SITE + "#ipos" });
+    const ad = daysSince(i.allot, now);
+    if (i.st === "allot" && ad != null && ad >= 1 && ad <= 3) out.push({ id: `al-${i.id}`, type: "ipo", t: `${short(i.n)} allotment is out`, b: "Tap to check allotment for everyone in your family.", u: SITE + "#allot" });
+    if (i.list === td && m < 11 * 60) out.push({ id: `ls-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} lists today`, b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
+  }
+  return out;
+}
+
+// ---------- sending ----------
+const okCode = c => c >= 200 && c < 300, goneCode = c => c === 404 || c === 410;
+async function broadcast(env, ev, budget) {
+  const key = "ev:" + ev.id, st = await env.PUSH.get(key, "json") || {};
+  if (st.done) return budget;
+  const msg = { t: ev.t, b: ev.b, u: ev.u, tag: ev.id };
+  let cursor = st.cursor, sent = st.sent || 0; const codes = st.codes || {};
+  while (budget > 0) {
+    const page = await env.PUSH.list({ prefix: "s:", cursor, limit: Math.min(budget, 1000) });
+    for (const k of page.keys) {
+      const rec = await env.PUSH.get(k.name, "json"); budget--;
+      if (!rec || !(rec.types || TYPES).includes(ev.type)) continue;
+      const code = await send(env, rec.sub, msg).catch(() => 0);
+      codes[code] = (codes[code] || 0) + 1;
+      if (okCode(code)) sent++; else if (goneCode(code)) await env.PUSH.delete(k.name);
+    }
+    if (page.list_complete) {
+      await env.PUSH.put(key, JSON.stringify({ done: true, sent, codes, at: Date.now() }), { expirationTtl: 20 * 86400 });
+      if (ev.after) await ev.after();
+      break;
+    }
+    cursor = page.cursor;
+    if (budget <= 0) await env.PUSH.put(key, JSON.stringify({ cursor, sent, codes }), { expirationTtl: 3 * 86400 });
+  }
+  return budget;
+}
+
+export async function pushCron(env) {
+  if (!env.PUSH) return;
+  let L; try { L = await (await fetch(LIVE + "?n=" + Date.now(), { cf: { cacheTtl: 0 } })).json(); } catch { return; }
+  const now = IST();
+  let budget = PER_RUN;
+  for (const ev of [...await marketEvents(env, L, now), ...ipoEvents(L, now)]) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
+}
