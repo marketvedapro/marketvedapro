@@ -4,7 +4,7 @@
 //   GET /chart?s=RELIANCE.NS&r=1d|5d|1mo|6mo|1y|5y|max   -> {s, r, t:[unix], c:[close], prev, cur}
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
 
-import { pushApi, pushCron } from "./push.js";
+import { pushApi, pushCron, dataKick } from "./push.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -90,6 +90,6 @@ export default {
     }
   },
   async scheduled(ev, env, ctx) {
-    ctx.waitUntil(pushCron(env));
+    ctx.waitUntil(Promise.all([dataKick(env).catch(() => 0), pushCron(env)]));
   },
 };

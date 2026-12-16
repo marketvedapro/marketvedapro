@@ -1,5 +1,6 @@
-# Phone notifications live: KV + cron.
 # Deploys the data service (charts, company details and phone notifications) to Cloudflare when its code changes.
+# Optional secret DISPATCH_TOKEN (GitHub fine-grained token, this repo, Actions: read and write) lets the
+# data service start the market-data updates itself, since GitHub skips many scheduled runs.
 # Needs the repository secret CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template). CLOUDFLARE_ACCOUNT_ID is optional:
 # without it the token's own account is used.
 name: Deploy data service
@@ -40,3 +41,11 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CF_ACCT_ID }}
           workingDirectory: data-worker
+      - name: Key for starting data updates
+        env:
+          T: ${{ secrets.DISPATCH_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ env.CF_ACCT_ID }}
+        run: |
+          if [ -z "$T" ]; then echo "::warning::DISPATCH_TOKEN not set: data updates rely on GitHub's own schedule"; exit 0; fi
+          cd data-worker && echo "$T" | npx -y wrangler@4 secret put GH_DISPATCH

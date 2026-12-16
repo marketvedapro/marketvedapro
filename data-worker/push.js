@@ -73,7 +73,8 @@ export async function pushApi(req, env, path) {
   if (path === "/push/status") { // delivery counts for today (no personal data)
     const day = ymd(IST()), o = {};
     for (const s of ["am", "mid", "pm"]) for (const t of ["mkt", "metal"]) { const e = await env.PUSH.get(`ev:${t}-${s}-${day}`, "json"); if (e) o[`${t}-${s}`] = { done: !!e.done, sent: e.sent, codes: e.codes }; }
-    return [{ day, sent: o, now: IST().toISOString() }];
+    const k = await env.PUSH.get("kick", "json");
+    return [{ day, sent: o, now: IST().toISOString(), dataKick: k ? { on: !!env.GH_DISPATCH, last: k.data && new Date(k.data).toISOString(), code: k.dataCode, histCode: k.histCode } : { on: !!env.GH_DISPATCH } }];
   }
   if (req.method !== "POST") return [{ error: "use POST" }, 405];
   const body = await req.json().catch(() => ({}));
@@ -124,6 +125,44 @@ const SLOTS = [ // [slot, from (IST minutes), to, data must be at least this fre
 ];
 const TITLE = { am: "Market open", mid: "Midday", pm: "Market closed" };
 
+async function yIdx() {
+  const out = {};
+  for (const [k, sym] of [["NIFTY", "^NSEI"], ["SENSEX", "^BSESN"], ["BANKNIFTY", "^NSEBANK"]]) {
+    try {
+      const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=5m`, { headers: { "User-Agent": "Mozilla/5.0" } })).json();
+      const m = j.chart.result[0].meta, c = m.regularMarketPrice, pv = m.chartPreviousClose ?? m.previousClose;
+      if (!c || !pv) continue;
+      const today = ymd(new Date((m.regularMarketTime + 330 * 60) * 1000)) === ymd(IST());
+      out[k] = { c: +c.toFixed(2), p: +((c / pv - 1) * 100).toFixed(2), today };
+    } catch {}
+  }
+  return out;
+}
+
+// ---------- start the GitHub data updates on time (GitHub's own schedule skips many runs) ----------
+async function dispatch(env, wf, inputs) {
+  const r = await fetch(`https://api.github.com/repos/marketvedapro/marketvedapro/actions/workflows/${wf}/dispatches`, {
+    method: "POST", body: JSON.stringify({ ref: "main", inputs }),
+    headers: { Authorization: "Bearer " + env.GH_DISPATCH, Accept: "application/vnd.github+json", "User-Agent": "marketvedapro-data", "Content-Type": "application/json" } });
+  return r.status;
+}
+export async function dataKick(env) {
+  if (!env.GH_DISPATCH || !env.PUSH) return;
+  const now = IST(), day = ymd(now), m = now.getUTCHours() * 60 + now.getUTCMinutes(), dow = now.getUTCDay();
+  if (dow === 0 || dow === 6 || HOLIDAYS.includes(day)) return;
+  const st = await env.PUSH.get("kick", "json") || {};
+  const due = (k, gap) => !st[k] || Date.now() - st[k] >= gap * 60e3 - 30e3;
+  let changed = false;
+  // market data every 15 minutes, 09:05–16:10 IST
+  if (m >= 9 * 60 + 5 && m <= 16 * 60 + 10 && due("data", 15)) { st.data = Date.now(); st.dataCode = await dispatch(env, "data.yml", {}).catch(() => 0); changed = true; }
+  // chart history every 15 minutes in market hours; the full daily history once after the close
+  if (m >= 9 * 60 + 10 && m <= 15 * 60 + 55 && due("hist", 15)) { st.hist = Date.now(); st.histCode = await dispatch(env, "history.yml", { mode: "intra" }).catch(() => 0); changed = true; }
+  if (m >= 16 * 60 + 15 && m <= 17 * 60 && st.histDay !== day) { st.histDay = day; st.histDayCode = await dispatch(env, "history.yml", { mode: "intra,daily" }).catch(() => 0); changed = true; }
+  // evening: company figures, logos and fundamentals once a day
+  if (m >= 19 * 60 + 5 && m <= 20 * 60 && st.eveDay !== day) { st.eveDay = day; st.eveCode = [await dispatch(env, "data.yml", { fundamentals: "true" }).catch(() => 0), await dispatch(env, "history.yml", { mode: "info,logos" }).catch(() => 0)]; changed = true; }
+  if (changed) await env.PUSH.put("kick", JSON.stringify(st));
+}
+
 async function marketEvents(env, L, now) {
   const day = ymd(now), m = now.getUTCHours() * 60 + now.getUTCMinutes(), dow = now.getUTCDay();
   if (dow === 0 || dow === 6 || HOLIDAYS.includes(day)) return [];
@@ -131,14 +170,17 @@ async function marketEvents(env, L, now) {
   if (!S || !L.t) return [];
   const [slot, , , fresh] = S;
   const dt = new Date(Date.parse(L.t) + 330 * 60000); // data time in IST
-  if (ymd(dt) !== day || dt.getUTCHours() * 60 + dt.getUTCMinutes() < fresh) return []; // wait for today's prices
-  const I = L.idx || {}, n = I.NIFTY, s = I.SENSEX, bk = I.BANKNIFTY;
+  const late = ymd(dt) !== day || dt.getUTCHours() * 60 + dt.getUTCMinutes() < fresh;
+  // Site data late (GitHub skipped runs): take the indices straight from the exchange feed instead.
+  let I = L.idx || {};
+  if (late) { I = await yIdx(); if (!I || !I.NIFTY || !I.NIFTY.today) return []; }
+  const n = I.NIFTY, s = I.SENSEX, bk = I.BANKNIFTY;
   if (!n || !s) return [];
   // an unexpected holiday: prices exactly as at the last close we reported
   const last = await env.PUSH.get("lastClose", "json");
   if (slot === "am" && last && last.day !== day && last.c === n.c && last.p === n.p) return [];
   if (slot === "pm") await env.PUSH.put("lastClose", JSON.stringify({ day, c: n.c, p: n.p }));
-  const st = (L.stocks || []).filter(x => x && isFinite(x.p) && x.c > 0);
+  const st = (late ? [] : L.stocks || []).filter(x => x && isFinite(x.p) && x.c > 0);
   let g = null, l = null; for (const x of st) { if (!g || x.p > g.p) g = x; if (!l || x.p < l.p) l = x; }
   const mv = x => `${String(x.n || x.s).replace(/ (Ltd|Limited)\.?$/i, "").slice(0, 26)} ${pc(x.p)}`;
   const out = [{
@@ -147,7 +189,7 @@ async function marketEvents(env, L, now) {
     b: [`Sensex ${fx0(s.c)} (${pc(s.p)})`, bk ? `Bank Nifty ${pc(bk.p)}` : "", g ? "Top gainer " + mv(g) : "", l ? "Top loser " + mv(l) : ""].filter(Boolean).join(" · "),
     u: SITE + "#markets",
   }];
-  const G = L.gold;
+  const G = late && ymd(dt) !== day ? null : L.gold;
   if (G && G.g24) {
     const prev = await env.PUSH.get("metalPrev", "json"), ch = (a, b) => b ? (a >= b ? " ▲ " : " ▼ ") + inr(Math.abs(a - b)) : "";
     const since = prev && prev.day === day ? ` since ${prev.slot === "am" ? "morning" : "midday"}` : "";

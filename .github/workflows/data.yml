@@ -5,14 +5,15 @@ name: Update market data
 
 on:
   schedule:
-    # Every 15 minutes, 09:00–15:45 IST (03:30–10:15 UTC), Monday to Friday
-    - cron: '30,45 3 * * 1-5'
-    - cron: '0,15,30,45 4-9 * * 1-5'
-    - cron: '0,15 10 * * 1-5'
-    # After the close, for tomorrow's watch: 16:00 IST
-    - cron: '30 10 * * 1-5'
-    # Company figures once a day: 19:00 IST
-    - cron: '30 13 * * 1-5'
+    # Every 15 minutes, 09:07–15:52 IST, Monday to Friday. Odd minutes: GitHub drops many runs
+    # scheduled on :00/:15/:30/:45. The data service (Cloudflare) also starts this every 15 minutes.
+    - cron: '37,52 3 * * 1-5'
+    - cron: '7,22,37,52 4-9 * * 1-5'
+    - cron: '7,22 10 * * 1-5'
+    # After the close, for tomorrow's watch: 16:07 IST
+    - cron: '37 10 * * 1-5'
+    # Company figures once a day: 19:03 IST
+    - cron: '33 13 * * 1-5'
   workflow_dispatch:
     inputs:
       fundamentals:
@@ -29,7 +30,7 @@ permissions:
 
 jobs:
   live:
-    if: github.event.schedule != '30 13 * * 1-5'
+    if: github.event.schedule != '33 13 * * 1-5'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -52,7 +53,7 @@ jobs:
           git push
 
   fundamentals:
-    if: always() && (github.event.schedule == '30 13 * * 1-5' || inputs.fundamentals)
+    if: always() && (github.event.schedule == '33 13 * * 1-5' || inputs.fundamentals)
     needs: [live]
     runs-on: ubuntu-latest
     timeout-minutes: 50
