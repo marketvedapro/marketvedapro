@@ -14,6 +14,10 @@ on:
     - cron: '37 10 * * 1-5'
     # Company figures once a day: 19:03 IST
     - cron: '33 13 * * 1-5'
+  # Also right after the data code changes, so a fix shows up without waiting for the schedule.
+  push:
+    branches: [main]
+    paths: ['scripts/update.py', 'scripts/ipo_extra.py']
   workflow_dispatch:
     inputs:
       fundamentals:

@@ -8,7 +8,9 @@ Sources
   stocks              NSE "stocks traded" list (every traded NSE stock)
   fno                 NSE "securities in F&O" index + NSE lot-size file + NSE OI spurts
   results dates       NSE event calendar
-  ipos                NSE current, upcoming and past issues
+  ipos                NSE current, upcoming and past issues (official: dates, price, lot, registrar,
+                      subscription by category); ipowatch.in for GMP (unofficial, labelled so),
+                      issue size and the BSE SME issues NSE does not list
   gold / silver       dP Gold live rate broadcast
   tw (tomorrow watch) built from today's real closing moves after 3:30 PM IST,
                       with a track record checked against the next session's close
@@ -16,7 +18,8 @@ Sources
 Runs on a schedule during Indian market hours only (see .github/workflows/data.yml).
 It never loops or restarts itself.
 """
-import csv, io, json, os, time, datetime as dt, urllib.request, urllib.parse, http.cookiejar
+import csv, io, json, os, re, time, datetime as dt, urllib.request, urllib.parse, http.cookiejar
+import ipo_extra as IX
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'data', 'live.json')
@@ -132,7 +135,13 @@ def equity_names():
         row = {k.strip(): (v or '').strip() for k, v in row.items() if k}
         if row.get('SYMBOL') and row.get('NAME OF COMPANY'):
             out[row['SYMBOL']] = row['NAME OF COMPANY']
+            fv = fnum(row.get('FACE VALUE'))
+            if fv:
+                FV[row['SYMBOL']] = fv
     return out
+
+
+FV = {}  # symbol -> face value (₹), from the same NSE equity list
 
 
 DAY = {}
@@ -202,6 +211,8 @@ def nse_stocks():
             sym = r['symbol']
             out[sym] = {'s': sym, 'n': names.get(sym) or sym, 'c': c, 'p': round(float(r['pchange']), 2),
                         'mc': mc, 'z': size(mc)}
+            if FV.get(sym):
+                out[sym]['fv'] = FV[sym]
         except Exception:
             pass
     return list(out.values())
@@ -329,7 +340,7 @@ def ipo_detail(sym, series):
         return {}
     j = getj(NSE + '/api/ipo-detail?' + urllib.parse.urlencode({'symbol': sym, 'series': series or 'EQ'}),
              NSE + '/market-data/all-upcoming-issues-ipo')
-    out = {}
+    out = {k: v for k, v in IX.nse_extra(j).items() if v is not None}
     for x in (((j or {}).get('issueInfo') or {}).get('dataList') or []):
         t, v = str(x.get('title') or '').strip().lower(), str(x.get('value') or '').strip().strip('"').strip()
         if not v:
@@ -423,16 +434,119 @@ def ipos(old=None):
             it['reg'] = p['reg']
         if p.get('lot') and not it.get('lot'):
             it['lot'] = p['lot']
-        if not it.get('reg') or not it.get('lot'):
+        for k in ('fv', 'lm', 'itype', 'rhp', 'rmax', 'cat', 'catT'):
+            if p.get(k) is not None:
+                it[k] = p[k]
+        # Official detail: every run while bidding is on (subscription by category moves), once otherwise.
+        if it['st'] in ('open',) or not it.get('reg') or not it.get('lot') or 'fv' not in p:
             d = ipo_detail(it.get('sym'), series)
             it['reg'] = it.get('reg') or d.get('reg')
             if d.get('lot') and not it.get('lot'):
                 it['lot'] = d['lot']
+            for k in ('fv', 'lm', 'itype', 'rhp', 'rmax', 'cat', 'catT'):
+                if d.get(k) is not None:
+                    it[k] = d[k]
             time.sleep(0.3)
+        if it['st'] == 'upcoming':
+            it.pop('cat', None); it.pop('catT', None)
+        it['seg'] = 'NSE SME' if it['t'] == 'SME' else 'MAIN'
+        if it['t'] == 'SME':
+            it['ex'] = 'NSE SME'
+        for k in ('size', 'fresh', 'ofs', 'retail', 'ex', 'refund', 'demat', 'slug', 'gmp', 'gmpU', 'wsub'):
+            if p.get(k) is not None and it.get(k) is None:
+                it[k] = p[k]
         if p.get('sub') and it.get('sub') is None and it['st'] != 'upcoming':
             it['sub'] = p['sub']
         out.append(it)
+    try:
+        watch_merge(out, prev)
+    except Exception as e:
+        print('::warning::IPO extras failed:', str(e)[:200])
     return out
+
+
+def ipo_status(start, end, allot, lst):
+    today = NOW.date()
+    if today < start:
+        return 'upcoming'
+    if today <= end:
+        return 'open'
+    if today <= allot:
+        return 'closed'
+    if lst and today < lst:
+        return 'allot'
+    return 'listed'
+
+
+def watch_merge(out, prev):
+    """GMP for every issue; issue size etc. once per issue; BSE SME issues that NSE does not list."""
+    today = NOW.date()
+    g, how = IX.gmp_list(get, today)
+    print(f'::notice::IPO GMP page: {how}, {len(g)} issues')
+    byk = {}
+    for x in g:
+        byk.setdefault(x['key'], x)
+    used, fetched = set(), 0
+    for it in out:
+        x = byk.get(IX.key(it['n']))
+        if not x:  # same first word, same opening day
+            fw = IX.key(it['n']).split(' ')[0]
+            x = next((y for y in g if y['key'].split(' ')[0] == fw and short(y['open']) == it.get('open')), None)
+        if not x:
+            continue
+        used.add(x['slug'])
+        it['slug'] = x['slug']
+        if x['gmp'] is not None:
+            it['gmp'], it['gmpU'] = x['gmp'], x['upd']
+        if fetched < 8 and it.get('size') is None and it['st'] != 'listed':
+            d = IX.watch_detail(get, x['slug'], today)
+            fetched += 1
+            for k in ('size', 'fresh', 'ofs', 'retail', 'refund', 'demat'):
+                if d.get(k) is not None:
+                    it[k] = short(d[k]) if isinstance(d[k], dt.date) else d[k]
+            if it['t'] == 'MAIN':
+                it['ex'] = 'NSE & BSE'
+            for k in ('fv', 'lm', 'itype'):
+                if it.get(k) is None and d.get(k) is not None:
+                    it[k] = d[k]
+            time.sleep(0.4)
+    seen = {IX.key(i['n']) for i in out}
+    added = 0
+    for x in g:
+        if x['slug'] in used or x['key'] in seen or not x['open'] or not x['close']:
+            continue
+        if (today - x['close']).days > 10:
+            continue
+        p = prev.get(x['n']) or {}
+        d = {}
+        if fetched < 14 and (not p.get('lot') or x['close'] >= today):
+            d = IX.watch_detail(get, x['slug'], today)
+            fetched += 1
+            time.sleep(0.4)
+        allot = d.get('allot') if d.get('allot') and d['allot'] > x['close'] else add_workdays(x['close'], 1)
+        lst = d.get('list') if d.get('list') and d['list'] > allot else add_workdays(x['close'], 3)
+        pb = d.get('pb') or ([x['hi'], x['hi']] if x['hi'] else None)
+        it = {'id': x['slug'][:30], 'n': x['n'], 't': 'MAIN' if x['seg'] == 'MAIN' else 'SME', 'seg': x['seg'],
+              'pr': (f"₹{pb[0]:g}" if pb[0] == pb[1] else f"₹{pb[0]:g}–{pb[1]:g}") if pb and pb[1] else None,
+              'open': short(x['open']), 'close': short(x['close']), 'allot': short(allot), 'list': short(lst),
+              'st': ipo_status(x['open'], x['close'], allot, lst), 'gmp': x['gmp'], 'gmpU': x['upd'],
+              'reg': d.get('reg') or p.get('reg'), 'slug': x['slug'], 'src': 'w',
+              'ex': d.get('ex') or ('BSE SME' if x['seg'] == 'BSE SME' else 'NSE SME' if x['seg'] == 'NSE SME' else None)}
+        for k in ('lot', 'size', 'fresh', 'ofs', 'fv', 'lm', 'itype', 'retail'):
+            v = d.get(k) if d.get(k) is not None else p.get(k)
+            if v is not None:
+                it[k] = v
+        for k in ('refund', 'demat'):
+            if d.get(k):
+                it[k] = short(d[k])
+            elif p.get(k):
+                it[k] = p[k]
+        sub = d.get('sub') if d.get('sub') is not None else p.get('sub')
+        if sub is not None and it['st'] != 'upcoming':
+            it['sub'] = sub
+        out.append({k: v for k, v in it.items() if v is not None})
+        added += 1
+    print(f'::notice::IPO extras: {sum(1 for i in out if i.get("gmp") is not None)} with GMP, {added} added from GMP list, {fetched} detail pages')
 
 
 # ---------------- Gold / silver ----------------
