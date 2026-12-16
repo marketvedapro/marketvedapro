@@ -88,13 +88,13 @@ def gmp_list(get, today):
     listed = {}
     for m in re.finditer(r'(?is)<tr\b[^>]*>(.*?)</tr>', page):
         t = text(m.group(1))
-        r = re.match(r'^(.+?)\s+List Date\s+(\d{1,2} [A-Z][a-z]{2} \d{4})\s+Issue Price\s+₹\s*([\d.,]+)\s+List Price\s+₹\s*([\d.,]+)', t)
+        r = re.match(r'^(.+?)\s+(?:List(?:ing)? Date\s*:?\s+)?(\d{1,2} [A-Z][a-z]{2},? \d{4})\s+(?:Issue Price\s*:?\s+)?₹\s*([\d.,]+)\s+(?:List(?:ing)? Price\s*:?\s+)?₹\s*([\d.,]+)', t)
         if r:
             n = r.group(1).strip()
             h = len(n) // 2
             if len(n) % 2 == 1 and n[:h] == n[h + 1:]:
                 n = n[:h]
-            listed[key(n)] = {'ld': ddmon(r.group(2), today), 'ip': num(r.group(3)), 'lp': num(r.group(4))}
+            listed[key(n)] = {'ld': ddmon(r.group(2).replace(',', ''), today), 'ip': num(r.group(3)), 'lp': num(r.group(4))}
     gmp_list.listed = listed
     return out, ('ok' if out else 'parsed 0 cards; page %d chars' % len(page)) + f'; {len(listed)} listing prices'
 

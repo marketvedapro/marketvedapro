@@ -550,7 +550,7 @@ def watch_merge(out, prev):
               'ex': d.get('ex') or ('BSE SME' if x['seg'] == 'BSE SME' else 'NSE SME' if x['seg'] == 'NSE SME' else None)}
         for k in ('lot', 'size', 'fresh', 'ofs', 'fv', 'lm', 'itype', 'retail'):
             v = d.get(k) if d.get(k) is not None else p.get(k)
-            if v is not None:
+            if v not in (None, 0, 0.0):
                 it[k] = v
         it['refund'] = it['demat'] = short(add_workdays(x['close'], 2))
         sub = d.get('sub') if d.get('sub') is not None else p.get('sub')
