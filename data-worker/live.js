@@ -109,6 +109,23 @@ export async function liveApi(ctx) {
 
 // GET /tick?s=RELIANCE -> one stock's last price from NSE, at most 2 seconds old
 // GET /tick?s=INDICES  -> the index strip
+let TR = null, TRP = null;
+async function tradedRow(sym, cookie) {
+  if (!TR || Date.now() - TR.at > 3000) {
+    if (!TRP) TRP = nseJson("/api/live-analysis-stocksTraded", "/market-data/stocks-traded", cookie)
+      .then(st => { const m = new Map(); for (const r of st?.total?.data || []) if (SERIES.has(r.series)) m.set(r.symbol, r); if (m.size > 500) TR = { at: Date.now(), m }; })
+      .catch(() => {}).finally(() => { TRP = null; });
+    await TRP;
+  }
+  return TR?.m.get(sym) || null;
+}
+async function yahooTick(sym) {
+  const r = await fetch("https://query1.finance.yahoo.com/v8/finance/chart/" + encodeURIComponent(sym) + ".NS?range=1d&interval=1m", { headers: { "User-Agent": "Mozilla/5.0" } });
+  const m = r.ok ? (await r.json())?.chart?.result?.[0]?.meta : null;
+  if (!m || m.regularMarketPrice == null) throw new Error("no quote");
+  const c = m.regularMarketPrice, pc = m.chartPreviousClose ?? m.previousClose;
+  return { s: sym, t: new Date().toISOString(), at: null, open: marketOpen(), c, ch: pc ? +(c - pc).toFixed(2) : null, p: pc ? +((c / pc - 1) * 100).toFixed(2) : null, pc, src: "yahoo" };
+}
 export async function tickApi(ctx, s) {
   const sym = String(s || "").toUpperCase().replace(/\.NS$/, "");
   if (!/^[A-Z0-9&\-]{1,20}$/.test(sym)) return [{ error: "bad symbol" }, 400];
@@ -125,9 +142,14 @@ export async function tickApi(ctx, s) {
       Object.assign(idx, await yahooIdx(["SENSEX"]));
       return { t: new Date().toISOString(), open: marketOpen(), idx };
     }
-    const j = await nseJson("/api/quote-equity?symbol=" + encodeURIComponent(sym), "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie);
+    // NSE's per-stock quote page refuses Cloudflare (403), so read the whole live list (one NSE call every 3 s shared by everyone)
+    const r = await tradedRow(sym, cookie);
+    if (r) { const c = num(r.lastPrice), pc = num(r.previousClose) ?? (c != null && num(r.change) != null ? c - num(r.change) : null);
+      return { s: sym, t: new Date().toISOString(), at: null, open: marketOpen(), c, ch: num(r.change) ?? (pc != null ? +(c - pc).toFixed(2) : null),
+        p: +num(r.pchange).toFixed(2), pc, src: "nse" }; }
+    const j = await nseJson("/api/quote-equity?symbol=" + encodeURIComponent(sym), "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie).catch(() => null);
     const p = j?.priceInfo;
-    if (!p || num(p.lastPrice) == null) throw new Error("no quote");
+    if (!p || num(p.lastPrice) == null) return await yahooTick(sym);
     return { s: sym, t: new Date().toISOString(), at: j?.metadata?.lastUpdateTime || null, open: marketOpen(),
       c: num(p.lastPrice), ch: num(p.change), p: +num(p.pChange).toFixed(2), pc: num(p.previousClose), o: num(p.open),
       h: num(p.intraDayHighLow?.max), l: num(p.intraDayHighLow?.min) };
