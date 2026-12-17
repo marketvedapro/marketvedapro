@@ -672,7 +672,7 @@ function renderToday(){const el=$('#p-today');
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>Today's outlook</h2><button class="btn" id="shr" style="margin:0">Share</button></div>
   <p class="mut" style="font-size:14px">Signals from the last session's closing moves and upcoming results dates, with global cues. Updated ${when(w.t||D.t)}.</p>
   <div class="chips">${(D.cues||[]).map(c=>chip(c[0],c[1])).join('')}</div>
-  ${segs('todT',[['up',`Likely up<i>${w.up.length}</i>`],['dn',`Likely down<i>${w.dn.length}</i>`],['fo','F&amp;O']],todTab)}
+  ${segs('todT',[['up',`Bullish<i>${w.up.length}</i>`],['dn',`Bearish<i>${w.dn.length}</i>`],['fo','F&amp;O']],todTab)}
   <div id="todL"></div></div>`+newsCard();
  const draw=()=>{if(todTab==='fo'){$('#todL').innerHTML=`<div class="warn"><b>9 out of 10 individual F&amp;O traders lose money</b> (SEBI study). These are research signals from news, price and volume, not buy or sell calls or option tips. MarketVedaPro is not SEBI-registered.</div>
    ${segs('todS',[['up',`Up signals<i>${fu.length}</i>`],['dn',`Down signals<i>${fd.length}</i>`]],todSig)}
@@ -680,7 +680,7 @@ function renderToday(){const el=$('#p-today');
    ${(todSig==='up'?fu:fd).map(sigCard).join('')||'<div class="empty">No signals right now.</div>'}`;onSeg('todS',k=>{todSig=k;draw()});return}
   const a=[...w[todTab]].sort((x,y)=>todTab==='up'?y.p-x.p:x.p-y.p);$('#todL').innerHTML=a.map(sigCard).join('')||'<div class="empty">No signals today</div>'};
  onSeg('todT',k=>{todTab=k;draw()});draw();
- $('#shr').onclick=()=>{const tx=`Today's outlook on MarketVedaPro: ${w.up.length} likely up, ${w.dn.length} likely down. ${location.href.split('#')[0]}`;if(navigator.share)navigator.share({text:tx}).catch(()=>{});else navigator.clipboard?.writeText(tx).then(()=>{$('#shr').textContent='Copied'}).catch(()=>{})};
+ $('#shr').onclick=()=>{const tx=`Today's outlook on MarketVedaPro: ${w.up.length} bullish and ${w.dn.length} bearish signals. ${location.href.split('#')[0]}`;if(navigator.share)navigator.share({text:tx}).catch(()=>{});else navigator.clipboard?.writeText(tx).then(()=>{$('#shr').textContent='Copied'}).catch(()=>{})};
 }
 
 /* ---------- Tomorrow ---------- */
