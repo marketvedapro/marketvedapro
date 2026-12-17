@@ -1121,7 +1121,7 @@ function loadX(){return fetch('data/legacy.json?'+Math.floor(Date.now()/60000),{
 /* Live prices from the data service (NSE, about once a minute in market hours). The GitHub data file
    carries everything else; these numbers are laid over it so prices never wait for GitHub. */
 async function loadLive(){try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);const r=await fetch(DS+'/live',{signal:c.signal});clearTimeout(tm);if(!r.ok)return null;const j=await r.json();return j&&j.t&&(j.idx||j.q)?j:null}catch(e){return null}}
-function mergeLive(L){if(!L||!D||!(Date.parse(L.t)>Date.parse(D.t||0)))return;const q=L.q||{},n=Object.keys(q).length;
+function mergeLive(L){if(!L||!D||!(Date.parse(L.t)>Date.parse(D.t||0)))return;const q=L.q||{},n=D.cl===istDay(Math.floor(Date.now()/1000))?0:Object.keys(q).length;/* after the close, keep NSE's official closing prices */
  if(n){for(const s of D.stocks||[]){const v=q[s.s];if(v){s.c=v[0];s.p=v[1];if(v[2])s.mc=v[2]}}for(const f of D.fno||[]){const v=q[f.s];if(v){f.c=v[0];f.p=v[1];f.fp=v[0]}}}
  for(const[k,v]of Object.entries(L.idx||{})){if(v&&v.c!=null)D.idx[k]={...(D.idx[k]||{}),c:v.c,p:v.p}}
  if(L.gold&&L.gold.g24)D.gold=L.gold;

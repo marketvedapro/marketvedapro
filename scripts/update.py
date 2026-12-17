@@ -236,6 +236,54 @@ def nse_stocks():
     return list(out.values())
 
 
+def official_close(stocks):
+    """After the session, NSE's official close (from the day's bhavcopy) replaces the last traded price.
+    They differ when the last trades swing (SME upper-circuit trades at 15:25 vs a 19.80 close, for example)."""
+    ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    if ist.weekday() > 4 or (ist.hour, ist.minute) < (15, 45):
+        return None
+    got = {}
+    for url in (f'https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{ist:%d%m%Y}.csv',
+                f'https://nsearchives.nseindia.com/archives/sme/bhavcopy/sme{ist:%d%m%y}.csv'):
+        t = get(url, NSE + '/', tries=2)
+        if not t or t.lstrip()[:1] == '<':
+            continue
+        rows = list(csv.reader(io.StringIO(t)))
+        if not rows:
+            continue
+        h = [x.strip().upper() for x in rows[0]]
+        ix = lambda *n: next((h.index(x) for x in n if x in h), None)
+        cs, cr, cc, cp = ix('SYMBOL'), ix('SERIES'), ix('CLOSE_PRICE', 'CLOSE'), ix('PREV_CLOSE', 'PREV_CL_PR', 'PREVCLOSE')
+        if None in (cs, cc):
+            continue
+        for r in rows[1:]:
+            try:
+                if cr is not None and r[cr].strip() not in ('EQ', 'BE', 'BZ', 'SM', 'ST'):
+                    continue
+                c, pc = fnum(r[cc].strip()), fnum(r[cp].strip()) if cp is not None else None
+                if c:
+                    got[r[cs].strip()] = (c, pc)
+            except Exception:
+                pass
+    if len(got) < 500:
+        print('official close: bhavcopy not out yet', len(got))
+        return None
+    n = 0
+    for x in stocks:
+        v = got.get(x['s'])
+        if not v:
+            continue
+        c, pc = v
+        if not pc and x.get('p') is not None and x.get('c'):
+            pc = x['c'] / (1 + x['p'] / 100)
+        x['c'] = c
+        if pc:
+            x['p'] = round((c - pc) / pc * 100, 2)
+        n += 1
+    print('official close applied to', n, 'stocks')
+    return ist.strftime('%Y-%m-%d')
+
+
 def nse_date(s):
     for f in ('%d-%b-%Y', '%d-%B-%Y', '%d %b %Y', '%Y-%m-%d'):
         try:
@@ -719,6 +767,12 @@ def main():
     st = nse_stocks()
     data['stocks'] = st if len(st) > 200 else old.get('stocks', [])
     SYMS[:] = [x['s'] for x in data['stocks']]
+    try:
+        cl = official_close(data['stocks'])
+        if cl:
+            data['cl'] = cl  # prices are NSE's official closing prices for this date
+    except Exception as e:
+        print('official close failed', e)
     try:
         day_ranges()
     except Exception as e:

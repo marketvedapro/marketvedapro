@@ -111,6 +111,85 @@ def intra(S):
         if len(t) > 2:
             save(f'{OUT}/i/{s}.json', {'t': t, 'c': c}); n += 1
     print('intraday', n, 'of', len(S))
+    nse_intra([s for s in S if s not in r or len(r[s][0]) <= 2])
+
+
+# ---- today's chart for stocks Yahoo lacks (SME, new listings): NSE's own intraday prices ----
+def nse_get(url, ref):
+    try:
+        with OPENER.open(urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/json,text/plain,*/*',
+                                                               'Accept-Language': 'en-US,en;q=0.9', 'Referer': ref}), timeout=20) as r:
+            return json.loads(r.read())
+    except Exception:
+        return None
+
+
+def nse_points(sym):
+    """[(unix seconds, price)] for today, trying the series a symbol may trade in."""
+    for ser in ('SM', 'EQ', 'ST', 'BE', 'BZ'):
+        key = urllib.parse.quote(f'{sym}{ser}N')
+        for url in (f'https://www.nseindia.com/api/chart-databyindex?index={key}',
+                    f'https://www.nseindia.com/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolChartData&symbol={key}&days=1D'):
+            j = nse_get(url, f'https://www.nseindia.com/get-quotes/equity?symbol={urllib.parse.quote(sym)}')
+            g = (j or {}).get('grapthData') or ((j or {}).get('data') or {}).get('grapthData') if isinstance(j, dict) else None
+            pts = []
+            for x in g or []:
+                try:
+                    t, c = float(x[0]), float(x[1])
+                    if c > 0:
+                        pts.append((t / 1000 if t > 1e11 else t, c))
+                except Exception:
+                    pass
+            if len(pts) > 1:
+                now = time.time()
+                if pts[-1][0] > now + 3600:  # NSE writes IST clock time as if it were UTC
+                    pts = [(t - 19800, c) for t, c in pts]
+                return pts
+    return []
+
+
+def nse_intra(missing):
+    if not missing:
+        return
+    get('https://www.nseindia.com/')
+    get('https://www.nseindia.com/market-data/live-equity-market')
+    ist = lambda t: datetime.datetime.fromtimestamp(t + 19800, datetime.timezone.utc).date()
+    def one(s):
+        pts = nse_points(s)
+        if not pts:
+            return 0
+        day = ist(pts[-1][0])
+        b = {}
+        for t, c in pts:
+            if ist(t) == day:
+                b[int(t // 900) * 900] = c  # 15-minute closes, like the Yahoo charts
+        last_t = int(pts[-1][0])
+        b[max(b)] = pts[-1][1]
+        today = sorted(b.items())
+        prev = []
+        try:
+            o = json.load(open(f'{OUT}/i/{s}.json'))
+            prev = [(t, c) for t, c in zip(o['t'], o['c']) if ist(t) < day]
+        except Exception:
+            pass
+        if not prev:  # first time: earlier days of the week as their closing prices, from the daily history
+            try:
+                y = json.load(open(f'{OUT}/d/{s}.json'))['y']
+                for t, c in zip(y['t'], y['c']):
+                    if ist(t) < day:
+                        d = ist(t)
+                        prev.append((int(datetime.datetime(d.year, d.month, d.day, 10, 0, tzinfo=datetime.timezone.utc).timestamp()), c))
+            except Exception:
+                pass
+        days = sorted({ist(t) for t, _ in prev})[-4:]
+        rows = [(t, c) for t, c in prev if ist(t) in days] + today
+        if len(rows) < 2:
+            return 0
+        save(f'{OUT}/i/{s}.json', {'src': 'nse', 't': [t for t, _ in rows], 'c': [c for _, c in rows]})
+        return 1
+    with ThreadPoolExecutor(4) as ex:
+        n = sum(ex.map(one, missing))
+    print('NSE intraday', n, 'of', len(missing))
 
 
 def daily(S):
