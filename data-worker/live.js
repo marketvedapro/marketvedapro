@@ -177,3 +177,38 @@ export async function ipoLiveApi(ctx) {
   ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${marketOpen() ? 120 : 900}` } })));
   return [body];
 }
+
+/* Chart from NSE itself, for stocks Yahoo Finance doesn't carry (mostly SME and new listings). */
+const DAYS = { "5d": 7, "5dm": 7, "1mo": 32, "3mo": 95, "6mo": 185, "1y": 370, "2y": 735, "5y": 1830, "max": 1830 };
+const dmy = d => `${String(d.getUTCDate()).padStart(2, "0")}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${d.getUTCFullYear()}`;
+export async function nseChart(sym, r, ohlc) {
+  const cookie = await nseCookie();
+  const r2 = x => Math.round(x * 100) / 100;
+  if (r === "1d" || r === "1dm") {
+    for (const suf of ["EQN", "SMN", "STN", "BEN", "BZN"]) {
+      const j = await nseJson("/api/chart-databyindex?index=" + encodeURIComponent(sym + suf), "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie).catch(() => null);
+      const g = j?.grapthData || j?.graphData;
+      if (!Array.isArray(g) || g.length < 2) continue;
+      const t = g.map(p => Math.floor(p[0] / 1000) - 19800), c = g.map(p => r2(p[1])); // NSE stamps IST as if UTC
+      const row = await tradedRow(sym, cookie).catch(() => null);
+      const prev = row ? (num(row.previousClose) ?? (num(row.lastPrice) - num(row.change))) : c[0];
+      return { s: sym + ".NS", r, t, c, ...(ohlc ? { o: c.slice(), h: c.slice(), l: c.slice(), v: c.map(() => 0) } : {}), cur: c[c.length - 1], prev, src: "NSE" };
+    }
+    return null;
+  }
+  const days = DAYS[r] || 370, to = new Date(), rows = [];
+  for (let back = 0; back < days; back += 365) { // NSE gives at most a year per request
+    const end = new Date(to - back * 864e5), start = new Date(to - Math.min(days, back + 365) * 864e5);
+    const j = await nseJson(`/api/historical/cm/equity?symbol=${encodeURIComponent(sym)}&series=${encodeURIComponent('["EQ","SM","ST","BE","BZ"]')}&from=${dmy(start)}&to=${dmy(end)}`,
+      "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie).catch(() => null);
+    if (!j?.data?.length) break;
+    rows.push(...j.data);
+  }
+  if (rows.length < 2) return null;
+  const seen = new Set(), D = rows.map(x => ({ t: Math.floor(Date.parse(x.CH_TIMESTAMP || x.mTIMESTAMP) / 1000), o: num(x.CH_OPENING_PRICE), h: num(x.CH_TRADE_HIGH_PRICE), l: num(x.CH_TRADE_LOW_PRICE), c: num(x.CH_CLOSING_PRICE), v: num(x.CH_TOT_TRADED_QTY) || 0 }))
+    .filter(x => x.t && x.c != null && !seen.has(x.t) && seen.add(x.t)).sort((a, b) => a.t - b.t);
+  if (D.length < 2) return null;
+  const hi = Math.max(...D.map(x => x.h ?? x.c)), lo = Math.min(...D.map(x => x.l ?? x.c));
+  return { s: sym + ".NS", r, t: D.map(x => x.t), c: D.map(x => r2(x.c)), ...(ohlc ? { o: D.map(x => r2(x.o ?? x.c)), h: D.map(x => r2(x.h ?? x.c)), l: D.map(x => r2(x.l ?? x.c)), v: D.map(x => x.v) } : {}),
+    cur: D[D.length - 1].c, prev: D[0].c, hi52: r === "1y" ? hi : undefined, lo52: r === "1y" ? lo : undefined, ccy: "INR", src: "NSE" };
+}

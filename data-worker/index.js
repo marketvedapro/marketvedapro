@@ -5,7 +5,7 @@
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
 
 import { pushApi, pushCron, dataKick } from "./push.js";
-import { liveApi, tickApi, ipoLiveApi } from "./live.js";
+import { liveApi, tickApi, ipoLiveApi, nseChart } from "./live.js";
 import { companiesApi, checkApi } from "./allot.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
@@ -89,7 +89,9 @@ export default {
       if (url.pathname === "/chart") {
         const r = url.searchParams.get("r") || "1d";
         if (!RANGES[r]) return out(req, { error: "bad range" }, 400);
-        body = await chart(s, r, ohlc); age = RANGES[r][2];
+        body = await chart(s, r, ohlc).catch(() => null);
+        if (!body && /\.NS$/.test(s)) body = await nseChart(s.slice(0, -3), r, ohlc).catch(() => null); // Yahoo has no data: ask NSE
+        age = RANGES[r][2];
       } else if (url.pathname === "/info") {
         body = await info(s); age = 900;
       } else return out(req, { error: "not found" }, 404);
