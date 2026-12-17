@@ -251,6 +251,12 @@ html.light .dock a.on{--k:var(--c)}
 .lt th{font-weight:600;color:var(--mut);font-size:12px}
 .sec{margin-top:16px}
 .sec h3{font-size:15px;margin-bottom:6px}
+
+/* IPO sections: all four fit on small phones */
+#ipS button{flex:1 1 0;min-width:0;padding:9px 4px;font-size:13px}
+#ipS i{margin-left:3px;font-size:11px}
+@media (max-width:380px){#ipS button{font-size:12px;padding:8px 2px}#ipS i{display:block;margin:1px 0 0}
+ .dock a{font-size:10px}.dock a i{width:40px}}
 </style>
 </head>
 <body>
@@ -312,7 +318,7 @@ const XPAGES=[['faq','FAQ','faq help questions pan safe install'],['news','News'
 const MORE_OF=new Set(['more','news','subs','charges','apps','learn','faq']);
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const arr=p=>`<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${p>=0?'M6 2l4 6H2z':'M6 10l4-6H2z'}" fill="currentColor"/></svg>`;
-const DOCK_MAIN=new Set(['today','tomorrow','fno','stocks','ipos','more']);
+const DOCK_MAIN=new Set(['today','tomorrow','fno','stocks','ipos','gold','more']);
 $('#dock').innerHTML=[...PAGES,['more','More']].map(([k,t])=>`<a href="#${k}" data-k="${k}" class="${DOCK_MAIN.has(k)?'':'xw'}"><i>${svg(k)}</i>${t}</a>`).join('');
 
 let D=null;
