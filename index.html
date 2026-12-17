@@ -911,8 +911,8 @@ async function allotCheck(i){if(!i)return;const P=store.get('mvp.pans',[]),rk=(R
  if(i.st!=='allot'&&i.st!=='listed'){openSheet(head+`<p>Allotment for this IPO comes out on <b>${esc(i.allot||'–')}</b>. Check back then; we'll also send an alert.</p>`);return}
  openSheet(head+`<div id="alRes">${P.map(p=>`<div class="pan"><div class="av">${esc(p.name.slice(0,2).toUpperCase())}</div><div><div class="nm">${esc(p.name)}</div><div class="pm">${esc(mask(p.pan))}</div></div><span class="sub al-wait">Checking…</span></div>`).join('')}</div><p class="note" id="alNote">Asking ${esc(regName(i.reg))}. PANs go straight to the registrar and are not stored.</p>`);
  const put=(k,html)=>{const r=$('#alRes')?.children[k];if(r)r.querySelector('span:last-child').outerHTML=html};
- try{const c=await dsGet(`/companies?reg=${rk}`),co=c&&c.companies?pickCo(c.companies,i.n):null;
-  if(!co){P.forEach((_,k)=>put(k,'<span class="sub">Not listed yet</span>'));$('#alNote').innerHTML=`${esc(regName(i.reg))} hasn't put this IPO up yet. Try again in a few hours.`+ext;return}
+ try{const c=await dsGet(`/companies?reg=${rk}`),co=(c&&c.companies?pickCo(c.companies,i.n):null)||(i.rid&&i.rid[0]===rk?{id:i.rid[1]}:null);
+  if(!co){const gone=i.st==='listed';P.forEach((_,k)=>put(k,`<span class="sub">${gone?'Check closed':'Not out yet'}</span>`));$('#alNote').innerHTML=(gone?`${esc(regName(i.reg))} took this IPO off its allotment page after it listed${i.list?' on '+esc(i.list):''}, so it can't be checked any more. Your demat account (or broker app) shows whether shares were credited.`:`${esc(regName(i.reg))} hasn't put this IPO up yet. Try again in a few hours.`)+(gone?'':ext);return}
   const r=await fetch(DS+'/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reg:rk,cid:co.id,pans:P.map(p=>p.pan)})});const j=r.ok?await r.json():null;
   if(!j||!j.results)throw new Error('no answer');let won=0;
   j.results.forEach((x,k)=>{let h;if(x.error)h=`<span class="al-chip al-e">Try again</span>`;else if(!x.found)h=`<span class="al-chip al-n">Not applied</span>`;

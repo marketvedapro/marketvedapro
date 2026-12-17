@@ -286,6 +286,42 @@ def official_close(stocks):
     return ist.strftime('%Y-%m-%d')
 
 
+# ---- registrar company ids, saved while an IPO is on the registrar's allotment page ----
+# Registrars drop an IPO from their list a few days after listing; keeping the id lets the in-app
+# allotment check keep working for as long as the registrar still answers for it.
+WORKER = 'https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev'
+REGK = [(r'kfin|karvy', 'kfin'), (r'mufg|link\s*intime|intime', 'mufg'), (r'bigshare', 'bigshare'), (r'skyline', 'skyline'),
+        (r'purva', 'purva'), (r'maashitla', 'maashitla')]
+
+
+def co_key(n):
+    n = re.sub(r'\(.*?\)', ' ', str(n or '').lower())
+    n = re.sub(r'\b(limited|ltd|ipo|sme|the|india|pvt|private)\b\.?', ' ', n)
+    return re.sub(r'[^a-z0-9]+', ' ', n).strip()
+
+
+def reg_ids(ipos, old):
+    prev = {(x.get('n') or '').lower(): x.get('rid') for x in (old or []) if x.get('rid')}
+    lists = {}
+    for i in ipos:
+        if prev.get((i.get('n') or '').lower()):
+            i['rid'] = prev[(i.get('n') or '').lower()]
+        if i.get('st') not in ('closed', 'allot', 'listed'):
+            continue
+        rk = next((k for r, k in REGK if re.search(r, i.get('reg') or '', re.I)), None)
+        if not rk or (i.get('rid') and i['rid'][0] == rk):
+            continue
+        if rk not in lists:
+            j = getj(WORKER + '/companies?reg=' + rk)
+            lists[rk] = (j or {}).get('companies') or []
+        k = co_key(i.get('n'))
+        c = next((c for c in lists[rk] if co_key(c['name']) == k), None) or \
+            next((c for c in lists[rk] if co_key(c['name']).startswith(k) or k.startswith(co_key(c['name']))), None) if k else None
+        if c:
+            i['rid'] = [rk, str(c['id'])]
+    print('registrar ids:', sum(1 for i in ipos if i.get('rid')))
+
+
 def nse_date(s):
     for f in ('%d-%b-%Y', '%d-%B-%Y', '%d %b %Y', '%Y-%m-%d'):
         try:
@@ -782,6 +818,10 @@ def main():
     res = results_due()
     data['fno'] = fno_list(res, data['stocks']) or old.get('fno', [])
     data['ipos'] = ipos(old.get('ipos')) or old.get('ipos', [])
+    try:
+        reg_ids(data['ipos'], old.get('ipos'))
+    except Exception as e:
+        print('registrar ids failed', e)
     data['gold'] = dp_rates() or old.get('gold')
     tw = tomorrow_watch(data['stocks'], res, old.get('tw'))
     if tw:
