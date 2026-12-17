@@ -360,6 +360,59 @@ def nse_fund(S):
     print('NSE company figures', n, 'of', len(todo))
 
 
+# ---- corporate events (dividends, bonus, splits, rights, results meetings) from NSE, for every stock ----
+def nse_rows(path, frm, to):
+    out = []
+    for idx in ('equities', 'sme'):
+        j = nse_get(f'https://www.nseindia.com/api/{path}?index={idx}&from_date={frm:%d-%m-%Y}&to_date={to:%d-%m-%Y}',
+                    'https://www.nseindia.com/companies-listing/corporate-filings-actions')
+        if isinstance(j, dict):
+            j = j.get('data')
+        out += j if isinstance(j, list) else []
+    return out
+
+
+def ymd(v):
+    for f in ('%d-%b-%Y', '%d-%b-%Y %H:%M:%S'):
+        try:
+            return datetime.datetime.strptime(str(v).strip(), f).strftime('%Y-%m-%d')
+        except Exception:
+            pass
+    return None
+
+
+def events(S):
+    get('https://www.nseindia.com/')
+    get('https://www.nseindia.com/companies-listing/corporate-filings-actions')
+    today = datetime.date.today()
+    A, M = {}, {}
+    for y in range(2008, today.year + 2):
+        for r in nse_rows('corporates-corporateActions', datetime.date(y, 1, 1), datetime.date(y, 12, 31)):
+            d, sub = ymd(r.get('exDate')), re.sub(r'\s+', ' ', str(r.get('subject') or '')).strip()
+            if r.get('symbol') and d and sub:
+                A.setdefault(r['symbol'], {})[(d, sub.lower())] = [d, sub, ymd(r.get('recDate'))]
+        time.sleep(0.3)
+    for y in range(today.year - 4, today.year + 2):
+        for h in ((1, 6), (7, 12)):
+            a = datetime.date(y, h[0], 1)
+            b = datetime.date(y, h[1], 30 if h[1] == 6 else 31)
+            for r in nse_rows('corporate-board-meetings', a, b):
+                d, pu, de = ymd(r.get('bm_date')), str(r.get('bm_purpose') or '').strip(), str(r.get('bm_desc') or '').strip()
+                if len(pu) > 60 and len(de) < 60:
+                    pu, de = de, pu
+                if not (r.get('bm_symbol') and d and pu) or pu.lower() == 'board meeting intimation':
+                    continue
+                M.setdefault(r['bm_symbol'], {})[d] = [d, pu, de[:400]]
+            time.sleep(0.3)
+    n = 0
+    for s in S:
+        a = sorted(A.get(s, {}).values(), reverse=True)
+        m = sorted(M.get(s, {}).values(), reverse=True)
+        if a or m:
+            save(f'{OUT}/ev/{s}.json', {'a': a, 'm': m}); n += 1
+    print('events for', n, 'stocks;', sum(map(len, A.values())), 'actions,', sum(map(len, M.values())), 'meetings')
+
+
 def crumb():
     get('https://fc.yahoo.com/')
     c = get('https://query2.finance.yahoo.com/v1/test/getcrumb')
@@ -707,5 +760,7 @@ if __name__ == '__main__':
         info(S)
     if MODES & {'info', 'daily', 'nsef'}:
         nse_fund(S)
+    if MODES & {'daily', 'ev'}:
+        events(S)
     if 'logos' in MODES:
         logos(S)

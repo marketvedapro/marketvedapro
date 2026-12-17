@@ -335,6 +335,10 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .al-y{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}.al-no{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}
 .al-n{background:var(--sf2);color:var(--mut)}.al-e{background:color-mix(in srgb,#f0a640 18%,transparent);color:#f0a640}
 .al-wait{animation:alw 1s ease-in-out infinite alternate}@keyframes alw{to{opacity:.4}}
+.evf{display:flex;gap:6px;overflow-x:auto;margin:2px 0 6px;scrollbar-width:none}.evf::-webkit-scrollbar{display:none}.evf button{flex:none;border:1px solid var(--ln);background:none;color:var(--mut);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px}.evf button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.evh{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:16px 0 4px;font-weight:600}.evy{font-size:12px;color:var(--mut);margin:12px 0 2px;font-weight:600}
+.evr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}.evd{flex:none;width:46px;text-align:center;border-radius:10px;background:var(--sf2);padding:6px 0;line-height:1.1}.evd b{display:block;font-size:17px}.evd small{font-size:11px;color:var(--mut)}
+.evm{flex:1;min-width:0}.evt{font-weight:600;font-size:14.5px}.evs{font-size:12.5px;color:var(--mut);margin-top:2px}.evc{flex:none;font-size:11px;padding:3px 8px;border-radius:999px;color:var(--k);border:1px solid color-mix(in srgb,var(--k) 45%,transparent)}
 </style>
 </head>
 <body>
@@ -577,6 +581,40 @@ async function fillInfo(sym,s){let [i,mx,IND]=await Promise.all([infoOf(sym),ser
    const m=$('#abM');if(m)m.onclick=()=>{$('#abT').classList.toggle('open');m.textContent=$('#abT').classList.contains('open')?'Show less':'Read more'}}}
  else $('#spKF').innerHTML=(L?.fv!=null?G([['Face Value','₹'+Number(L.fv).toLocaleString('en-IN',{maximumFractionDigits:2})],['Market Cap',L.mc?'₹'+Math.round(L.mc).toLocaleString('en-IN')+' Cr':null]]):'')+'<div class="empty">More company figures aren\'t available for this stock yet.</div>';
  extras(sym,i||{})}
+/* Events tab: NSE corporate actions and board meetings, upcoming first, then the full history by year */
+const EVK={div:['Dividend','var(--up)'],bon:['Bonus','#a98bff'],spl:['Stock split','#4cb9e6'],rig:['Rights issue','#e8a33d'],res:['Results','var(--c)'],buy:['Buyback','#e86a8a'],agm:['AGM','#bdb8a6'],oth:['Corporate action','#bdb8a6']};
+function evParse(sub){const t=sub.replace(/\s+/g,' ').trim(),u=t.toUpperCase();let m;
+ if(/DIVIDEND/.test(u)){const a=(m=u.match(/R[SE]\.?\s*([\d.]+)/))?'₹'+(+m[1]).toLocaleString('en-IN',{maximumFractionDigits:2})+' per share':'';return['div',(/INTERIM/.test(u)?'Interim dividend':/SPECIAL/.test(u)?'Special dividend':/FINAL/.test(u)?'Final dividend':'Dividend'),a]}
+ if(/BONUS/.test(u))return['bon','Bonus shares',(m=u.match(/(\d+)\s*:\s*(\d+)/))?`${m[1]} new for every ${m[2]} held`:''];
+ if(/SPLIT|SUB-?DIVISION/.test(u)){m=u.match(/R[SE]\.?\s*([\d.]+).*?R[SE]\.?\s*([\d.]+)/);return['spl','Stock split',m?`Face value ₹${+m[1]} → ₹${+m[2]}`:'']}
+ if(/RIGHTS/.test(u)){m=u.match(/(\d+)\s*:\s*(\d+)/);const pr=u.match(/PREMIUM\s*R[SE]\.?\s*([\d.]+)/);return['rig','Rights issue',(m?`${m[1]} for every ${m[2]} held`:'')+(pr&&+pr[1]?` · premium ₹${+pr[1]}`:'')]}
+ if(/BUY ?BACK/.test(u))return['buy','Buyback',''];
+ if(/ANNUAL GENERAL MEETING|\bAGM\b/.test(u))return['agm','Annual general meeting',''];
+ return['oth',t.charAt(0)+t.slice(1).toLowerCase(),'']}
+function mtParse(pu,de){const u=(pu+' '+de).toUpperCase();
+ if(/FINANCIAL RESULT|RESULTS/.test(u)){const q=de.match(/(quarter|half year|year|nine months|period)[^.]*?ended\s+([A-Za-z]+\s*\d{0,2},?\s*\d{4})/i);return['res','Results announcement',q?`${q[1][0].toUpperCase()+q[1].slice(1)} ended ${q[2].replace(/\s+/g,' ')}`:pu.replace(/\//g,' · ')]}
+ if(/BONUS/.test(u))return['bon','Board meeting: bonus',''];if(/SPLIT|SUB-?DIVISION/.test(u))return['spl','Board meeting: split',''];if(/DIVIDEND/.test(u))return['div','Board meeting: dividend',''];if(/BUY ?BACK/.test(u))return['buy','Board meeting: buyback',''];if(/FUND RAIS/.test(u))return['oth','Board meeting: fund raising',''];
+ return['oth','Board meeting',pu]}
+let evF='all',evAll=false;
+async function renderEvents(sym,i,fo){const box=$('#spEvB');if(!box)return;const E=await hGet('ev',sym);if(spSym!==sym)return;
+ const today=istDay(Math.floor(Date.now()/1000)),items=[];
+ for(const[d,sub,rec]of(E?.a||[])){const[k,ti,de]=evParse(sub);items.push({d,k,ti,de:de+(rec&&rec!==d?(de?' · ':'')+'record date '+fmtD(rec):''),x:'Ex-date'})}
+ for(const[d,pu,de]of(E?.m||[])){const[k,ti,dd]=mtParse(pu,de||'');if(items.some(y=>y.d===d&&y.k===k&&k!=='res'))continue;items.push({d,k,ti,de:dd,x:'Meeting'})}
+ if(!items.some(y=>y.k==='res'&&y.d>=today)){if(i.earn&&i.earn[0]){const d=istDay(i.earn[0]);if(d>=today)items.push({d,k:'res',ti:'Results announcement',de:'Expected date',x:'Expected'})}else if(fo&&fo.res)items.push({d:null,k:'res',ti:'Results',de:fo.res,x:''})}
+ items.sort((a,b)=>(b.d||'9')>(a.d||'9')?1:-1);
+ const F={all:()=>1,div:y=>y.k==='div',cap:y=>['bon','spl','rig','buy'].includes(y.k),res:y=>y.k==='res'};
+ const draw=()=>{const L=items.filter(F[evF]),up=L.filter(y=>!y.d||y.d>=today).reverse(),past=L.filter(y=>y.d&&y.d<today),P=evAll?past:past.slice(0,12);
+  const row=y=>{const[lab,col]=EVK[y.k];const dt=y.d?new Date(y.d+'T00:00:00'):null;return`<div class="evr"><div class="evd">${dt?`<b>${dt.getDate()}</b><small>${dt.toLocaleDateString('en-IN',{month:'short'})} ${String(dt.getFullYear()).slice(2)}</small>`:'<b>–</b>'}</div><div class="evm"><div class="evt">${esc(y.ti)}</div>${y.de?`<div class="evs">${esc(y.de)}</div>`:''}</div><span class="evc" style="--k:${col}">${y.x||lab}</span></div>`};
+  let h='',yr='';for(const y of P){const Y=y.d.slice(0,4);if(Y!==yr){yr=Y;h+=`<div class="evy">${Y}</div>`}h+=row(y)}
+  box.innerHTML=`<div class="evf">${[['all','All'],['div','Dividends'],['cap','Bonus, splits & rights'],['res','Results']].map(([k,t])=>`<button data-f="${k}" class="${evF===k?'on':''}">${t}</button>`).join('')}</div>`+
+   (up.length?`<h3 class="evh">Upcoming</h3>${up.map(row).join('')}`:'')+(P.length?`<h3 class="evh">Past events</h3>${h}`:'')+
+   (!up.length&&!P.length?'<div class="empty">No events of this kind on record with NSE for this stock.</div>':'')+
+   (past.length>P.length?`<button class="btn" id="evMore" style="width:100%;margin-top:10px">Show all ${past.length} past events</button>`:'')+
+   '<p class="note">Source: NSE corporate actions and board meetings. Dividends, bonus, splits and rights are listed on their ex-date.</p>';
+  box.querySelector('.evf').onclick=e=>{const b=e.target.closest('button');if(!b)return;evF=b.dataset.f;evAll=false;draw()};
+  const mo=$('#evMore');if(mo)mo.onclick=()=>{evAll=true;draw()}};
+ evF='all';evAll=false;draw()}
+const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 function rangeFill(){}
 /* ---------- stock page: financials, shareholding, events, similar stocks, news ---------- */
 let finMode='q',finKind='r';
@@ -593,9 +631,7 @@ async function extras(sym,i){if(spSym!==sym)return;const F2=i.fin,cr0=v=>'₹'+M
   $('#finM').onclick=e=>{const b=e.target.closest('button');if(!b)return;finMode=b.dataset.k;[...$('#finM').children].forEach(x=>x.classList.toggle('on',x===b));draw()};draw()}
  if(i.ins!=null||i.inst!=null){$('#spSh').hidden=false;const a=i.ins||0,b=Math.min(100-a,i.inst||0),c=Math.max(0,100-a-b);
   $('#spShB').innerHTML=[['Promoters',a,'var(--c)'],['Institutions (FII + DII + funds)',b,'#4cb9e6'],['Public and others',c,'#bdb8a6']].map(([k,v,col])=>`<div style="margin:8px 0 12px"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${k}</span><b>${v.toFixed(2)}%</b></div><div style="height:8px;border-radius:4px;background:var(--sf2);margin-top:6px"><i style="display:block;height:100%;width:${v}%;border-radius:4px;background:${col}"></i></div></div>`).join('')+'<p class="note">Latest reported holding, via Yahoo Finance.</p>'}
- const dt=t=>new Date(t*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}),ev=[],fo=(D?.fno||[]).find(x=>x.s===sym);
- if(i.earn&&i.earn[0])ev.push([i.earn[0]*1000>=Date.now()-864e5?'Next results':'Last results',dt(i.earn[0])]);else if(fo&&fo.res)ev.push(['Results',fo.res]);if(i.exDiv)ev.push(['Ex-dividend date',dt(i.exDiv)]);if(i.divD)ev.push(['Dividend payment',dt(i.divD)]);
- $('#spEvB').innerHTML=ev.length?`<div class="g2">${ev.map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`:'<div class="empty">No upcoming events reported.</div>';
+ const fo=(D?.fno||[]).find(x=>x.s===sym);renderEvents(sym,i,fo);
  const nm=(i.name||findStock(sym)?.n||'').replace(/ (Limited|Ltd\.?)$/i,'').toLowerCase(),gen=((X2&&X2.news)||[]).filter(n=>nm.length>3&&n.t.toLowerCase().includes(nm.split(' ').slice(0,2).join(' '))).map(n=>({t:n.t,s:n.s,u:n.u,d:n.d}));
  const N=[...(i.news||[]).sort((a,b)=>(b.at||0)-(a.at||0)).map(n=>({t:n.t,s:n.s,u:n.u,d:n.at?ago(n.at*1000):''})),...gen].filter((n,k,A)=>A.findIndex(x=>x.t===n.t)===k).slice(0,10);
  $('#spNewsB').innerHTML=N.length?N.map(n=>`<a class="nw" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(n.t)}</b><small>${esc(n.s||'')}${n.d?' · '+esc(n.d):''}</small></a>`).join(''):'<div class="empty">No recent news for this company.</div>';
