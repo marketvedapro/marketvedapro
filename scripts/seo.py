@@ -186,7 +186,7 @@ for s in top:
          [crumbs(('Home', ''), ('Stocks', 'share-market-today/'), (s['n'], path))], '0.6')
 
 # ---------- sitemap ----------
-seen, urls = set(), [('', '1.0'), ('welcome.html', '0.5')] + PAGES
+seen, urls = set(), [('', '1.0'), ('welcome.html', '0.5'), ('privacy/', '0.3')] + PAGES
 xml = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
 for p, pr in urls:
     if p in seen:
