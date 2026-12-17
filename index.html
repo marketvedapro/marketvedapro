@@ -329,6 +329,11 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .gk-s{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.35}
 .gk-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:auto}.ksv .gk-s{min-height:0}
 .gk-kg{text-align:right}.gk-kg span{display:block;font-size:12px;color:var(--mut)}.gk-kg b{font-size:17px}
+
+.al-chip{flex:none;font:700 12px Hind,sans-serif;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.al-y{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}.al-no{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}
+.al-n{background:var(--sf2);color:var(--mut)}.al-e{background:color-mix(in srgb,#f0a640 18%,transparent);color:#f0a640}
+.al-wait{animation:alw 1s ease-in-out infinite alternate}@keyframes alw{to{opacity:.4}}
 </style>
 </head>
 <body>
@@ -853,17 +858,42 @@ const regUrl=r=>(regOf(r)||[])[2]||'https://www.bseindia.com/investors/appli_che
 const regName=r=>r?((regOf(r)||[])[1]||String(r).replace(/\s+(Private|Pvt\.?)\s+(Limited|Ltd\.?)$/i,'').replace(/\s+(Limited|Ltd\.?)$/i,'')):'';
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const mask=p=>p.slice(0,2)+'•••'+p.slice(5,7)+'••'+p.slice(9);
+
+/* in-app allotment check: the registrar's answer for every saved PAN, shown here */
+const REGK=[[/kfin|karvy/i,'kfin'],[/mufg|link\s*intime|intime/i,'mufg'],[/bigshare/i,'bigshare'],[/skyline/i,'skyline'],[/purva/i,'purva'],[/maashitla/i,'maashitla']];
+const coKey=n=>String(n||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/\b(limited|ltd|ipo|sme|the|india|pvt|private)\b\.?/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+function pickCo(list,name){const k=coKey(name),w=k.split(' ');let c=list.find(x=>coKey(x.name)===k);if(c)return c;
+ c=list.find(x=>{const q=coKey(x.name);return q.startsWith(k)||k.startsWith(q)});if(c)return c;
+ return list.find(x=>{const q=coKey(x.name).split(' ');return q[0]===w[0]&&(w.length<2||q[1]===w[1])})||null}
+async function allotCheck(i){if(!i)return;const P=store.get('mvp.pans',[]),rk=(REGK.find(([r])=>r.test(i.reg||''))||[])[1];
+ const ext=`<a class="btn" style="text-decoration:none;display:block;text-align:center" href="${esc(regUrl(i.reg))}" target="_blank" rel="noopener noreferrer">Open the registrar's site</a>`;
+ const head=`<h2 style="font-size:20px;margin:0 0 2px">${esc(i.n.replace(/ Limited$| Ltd\.?$/i,''))}</h2><p class="mut" style="font-size:13px;margin:0 0 12px">Allotment${i.reg?' · '+esc(regName(i.reg)):''}</p>`;
+ if(!P.length){openSheet(head+`<p>Add your family's PANs first, then check everyone here in one tap.</p><button type="button" class="btn pri" data-close onclick="setTimeout(()=>$('#addPan')?.click(),300)">+ Add PAN</button>`);return}
+ if(!rk){openSheet(head+`<p>${esc(regName(i.reg)||'This registrar')} only allows checks on its own website (it asks for a captcha), so we can't show it here.</p>${ext}`);return}
+ if(i.st!=='allot'&&i.st!=='listed'){openSheet(head+`<p>Allotment for this IPO comes out on <b>${esc(i.allot||'–')}</b>. Check back then; we'll also send an alert.</p>`);return}
+ openSheet(head+`<div id="alRes">${P.map(p=>`<div class="pan"><div class="av">${esc(p.name.slice(0,2).toUpperCase())}</div><div><div class="nm">${esc(p.name)}</div><div class="pm">${esc(mask(p.pan))}</div></div><span class="sub al-wait">Checking…</span></div>`).join('')}</div><p class="note" id="alNote">Asking ${esc(regName(i.reg))}. PANs go straight to the registrar and are not stored.</p>`);
+ const put=(k,html)=>{const r=$('#alRes')?.children[k];if(r)r.querySelector('span:last-child').outerHTML=html};
+ try{const c=await dsGet(`/companies?reg=${rk}`),co=c&&c.companies?pickCo(c.companies,i.n):null;
+  if(!co){P.forEach((_,k)=>put(k,'<span class="sub">Not listed yet</span>'));$('#alNote').innerHTML=`${esc(regName(i.reg))} hasn't put this IPO up yet. Try again in a few hours.`+ext;return}
+  const r=await fetch(DS+'/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reg:rk,cid:co.id,pans:P.map(p=>p.pan)})});const j=r.ok?await r.json():null;
+  if(!j||!j.results)throw new Error('no answer');let won=0;
+  j.results.forEach((x,k)=>{let h;if(x.error)h=`<span class="al-chip al-e">Try again</span>`;else if(!x.found)h=`<span class="al-chip al-n">Not applied</span>`;
+   else if(x.allotted>0){won++;h=`<span class="al-chip al-y">Allotted · ${fN(x.allotted)} shares</span>`}else h=`<span class="al-chip al-no">Not allotted</span>`;put(k,h)});
+  $('#alNote').textContent=won?`${won} of ${P.length} got shares. Shares reach the demat account before listing.`:`Checked with ${regName(i.reg)} just now. Blocked money is released within a day or two.`;
+  if(won)inApp({t:`${won} allotted in ${i.n.replace(/ Limited$| Ltd\.?$/i,'')}`,b:'Congratulations!',k:'allot'},4000)}
+ catch(e){P.forEach((_,k)=>put(k,'<span class="al-chip al-e">Couldn\'t check</span>'));$('#alNote').innerHTML=`The registrar didn't answer. Try again in a minute, or check on its site.`+ext}}
 function renderAllot(){const sel=store.get('mvp.allotSel',''),L=(D?.ipos||[]).filter(i=>['allot','closed','listed'].includes(i.st)).sort((a,b)=>(b.id===sel)-(a.id===sel)||({allot:0,closed:1,listed:2}[a.st]-{allot:0,closed:1,listed:2}[b.st])),P=store.get('mvp.pans',[]);
  $('#p-allot').innerHTML=band({lbl:'PANs are saved only on this phone',title:'Allotment',p:'Add your family once, then check everyone for an IPO in one tap.',seal:'₹500',seed:7})+`
  <div class="card"><h2>My PANs<small>${P.length}</small></h2>${P.map((p,i)=>`<div class="pan"><div class="av">${esc(p.name.slice(0,2).toUpperCase())}</div><div><div class="nm">${esc(p.name)}</div><div class="pm">${esc(mask(p.pan))}</div></div><span class="sub">Not checked</span><button class="ib" data-del="${i}" aria-label="Remove ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')||'<div class="empty">No PANs yet.</div>'}
  <button class="add" id="addPan">+ Add PAN</button></div>
- <div class="card"><h2>IPOs to check</h2>${L.map(i=>`<div class="row" style="cursor:default">${logo({n:i.n,s:i.id})}<div><div class="nm">${esc(i.n)}</div><div class="sub"><span class="ty">${i.t==='SME'?'SME':'MAIN'}</span>${i.st==='allot'?'<span class="st g">Allotment out</span>':i.st==='listed'?'Listed '+esc(i.list):'Allotment '+esc(i.allot)}${i.reg?' · '+esc(regName(i.reg)):''}</div></div><a class="btn pri" style="margin:0;text-decoration:none" href="${esc(regUrl(i.reg))}" target="_blank" rel="noopener noreferrer">Check</a></div>`).join('')||'<div class="empty">No allotments due.</div>'}</div>`;
- $('#addPan').onclick=()=>{openSheet(`<form id="panF"><h2 style="font-size:20px">Add a PAN</h2><input class="in" id="pnN" placeholder="Name, e.g. Amma" required maxlength="30" autocomplete="off"><input class="in" id="pnP" placeholder="PAN, e.g. ABCDE1234F" maxlength="10" required autocomplete="off" style="text-transform:uppercase"><p class="note" id="pnE">Stored only on this phone. Never sent to our servers.</p><button class="btn pri">Save</button></form>`);
+ <div class="card"><h2>IPOs to check</h2>${L.map(i=>`<div class="row" style="cursor:default">${logo({n:i.n,s:i.id})}<div><div class="nm">${esc(i.n)}</div><div class="sub"><span class="ty">${i.t==='SME'?'SME':'MAIN'}</span>${i.st==='allot'?'<span class="st g">Allotment out</span>':i.st==='listed'?'Listed '+esc(i.list):'Allotment '+esc(i.allot)}${i.reg?' · '+esc(regName(i.reg)):''}</div></div><button type="button" class="btn pri" style="margin:0" data-chk="${esc(i.id)}">Check</button></div>`).join('')||'<div class="empty">No allotments due.</div>'}</div>`;
+ $('#addPan').onclick=()=>{openSheet(`<form id="panF"><h2 style="font-size:20px">Add a PAN</h2><input class="in" id="pnN" placeholder="Name, e.g. Amma" required maxlength="30" autocomplete="off"><input class="in" id="pnP" placeholder="PAN, e.g. ABCDE1234F" maxlength="10" required autocomplete="off" style="text-transform:uppercase"><p class="note" id="pnE">Stored only on this phone. Sent only to the IPO registrar when you check, never stored.</p><button class="btn pri">Save</button></form>`);
   $('#panF').onsubmit=e=>{e.preventDefault();const pan=$('#pnP').value.toUpperCase().trim();if(!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){$('#pnE').textContent='That PAN doesn\'t look right. It should be 5 letters, 4 numbers, then 1 letter.';$('#pnE').className='note dn';return}
    const P=store.get('mvp.pans',[]);const nm=$('#pnN').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,30);if(!nm){$('#pnE').textContent='Add a name for this PAN.';$('#pnE').className='note dn';return}
    {const d=P.find(x=>x.pan===pan);if(d){$('#pnE').textContent='This PAN is already saved as '+d.name+'.';$('#pnE').className='note dn';return}}
    P.push({name:nm,pan});store.set('mvp.pans',P);closeSheet();renderAllot()}};
- document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const P=store.get('mvp.pans',[]);P.splice(+b.dataset.del,1);store.set('mvp.pans',P);renderAllot()})}
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const P=store.get('mvp.pans',[]);P.splice(+b.dataset.del,1);store.set('mvp.pans',P);renderAllot()});
+ document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>allotCheck((D?.ipos||[]).find(x=>x.id===b.dataset.chk)))}
 
 /* ---------- Gold ---------- */
 let GW=1,GGST=1;
@@ -887,7 +917,7 @@ function renderWatch(){const w=getW(),a=(D?.stocks||[]).filter(s=>w.includes(s.s
  $('#p-watch').innerHTML=band({lbl:`${a.length} saved`,title:'Watchlist',p:'Your saved stocks, biggest rise first.',seal:'★',seed:9})+`<div class="card">${a.map(stockRow).join('')||'<div class="empty">Open any stock and tap Save to keep it here.</div>'}</div>`}
 
 /* ---------- FAQ ---------- */
-const FAQ=[['Is MarketVedaPro free?','Yes. Every page is free to use.'],['Where do prices come from?','NSE market data (indices and global cues from Yahoo Finance, gold from dP Gold), refreshed every 15 minutes while the market is open (Monday to Friday, 9:15 AM to 3:30 PM).'],['Are the signals buy or sell advice?','No. Tomorrow\'s watch and F&O signals are research for learning only, not investment advice.'],['Is my PAN safe?','Your PANs are saved only on your own phone. We never store or log them.'],['How do I install the app?','On Android, tap Install when asked. On iPhone, open the Safari menu, tap Share, then Add to Home Screen.']];
+const FAQ=[['Is MarketVedaPro free?','Yes. Every page is free to use.'],['Where do prices come from?','NSE market data (indices and global cues from Yahoo Finance, gold from dP Gold), refreshed every 15 minutes while the market is open (Monday to Friday, 9:15 AM to 3:30 PM).'],['Are the signals buy or sell advice?','No. Tomorrow\'s watch and F&O signals are research for learning only, not investment advice.'],['Is my PAN safe?','Your PANs are saved only on your own phone. When you check allotment they go straight to the registrar through our service; we never store or log them.'],['How do I install the app?','On Android, tap Install when asked. On iPhone, open the Safari menu, tap Share, then Add to Home Screen.']];
 
 const TERMS=[
  ['For study and information only','MarketVedaPro shows market data, IPO details and our own signals so you can learn and follow the market. Nothing here is investment advice, a recommendation, or an offer to buy or sell any share, IPO, gold, silver or other product. We never tell you to buy or sell.'],
@@ -896,7 +926,7 @@ const TERMS=[
  ['Data can be late or wrong','Data can be delayed, incomplete or wrong, and can change without notice. Always check the price, dates and figures on NSE, BSE, your broker or the registrar before you act.'],
  ['Signals, IPO Buzz and allotment chances','“Apply / Neutral / Avoid”, top picks, F&O signals, IPO Buzz (unofficial premium talk) and allotment chances are simple rules and estimates worked out by our software. They are not forecasts and not advice. IPO Buzz is not published by NSE or BSE.'],
  ['Your decisions, your risk','Investing and trading carry risk, and you can lose money. You alone decide what to buy or sell and you are responsible for the result. MarketVedaPro and Pro Apps are not liable for any loss arising from use of this app or its data.'],
- ['Your PANs and data','PANs you save for allotment checks stay on your own phone. Phone alerts store only the address your browser gives us to deliver them; you can turn them off any time.'],
+ ['Your PANs and data','PANs you save for allotment checks stay on your own phone. When you tap Check, they pass through our service to the IPO registrar and are not stored or logged. Phone alerts store only the address your browser gives us to deliver them; you can turn them off any time.'],
  ['Changes','We may update these terms. Using MarketVedaPro means you accept the terms shown here. Questions: support.proapps@gmail.com.']];
 function renderTerms(){const el=$('#p-terms');if(!el)return;el.innerHTML=band({title:'Terms & disclaimer',p:'Please read before using MarketVedaPro.',seed:12})+`<div class="card">${TERMS.map(([h,b])=>`<h3 style="margin:14px 0 4px;font-size:16px">${h}</h3><p style="margin:0;line-height:1.55">${b}</p>`).join('')}<p class="note" style="margin-top:16px">Last updated 17 Dec 2026.</p></div>`}
 setTimeout(renderTerms,0);

@@ -6,6 +6,7 @@
 
 import { pushApi, pushCron, dataKick } from "./push.js";
 import { liveApi, tickApi, ipoLiveApi } from "./live.js";
+import { companiesApi, checkApi } from "./allot.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -74,6 +75,8 @@ export default {
     try {
       if (url.pathname === "/") return out(req, { ok: true, service: "MarketVedaPro data" }, 200, 300);
       if (url.pathname === "/live") { const [b, st] = await liveApi(ctx); return out(req, b, st || 200, b.open ? 30 : 300); }
+      if (url.pathname === "/companies") { const [b, st] = await companiesApi(ctx, url.searchParams.get("reg")); return out(req, b, st || 200); }
+      if (url.pathname === "/check" && req.method === "POST") { const [b, st] = await checkApi(req); return out(req, b, st || 200); }
       if (url.pathname === "/ipolive") { const [b, st] = await ipoLiveApi(ctx); return out(req, b, st || 200); }
       if (url.pathname === "/tick") { const [b, st] = await tickApi(ctx, s); return out(req, b, st || 200); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
