@@ -5,11 +5,11 @@
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
 
 import { pushApi, pushCron, dataKick } from "./push.js";
-import { liveApi } from "./live.js";
+import { liveApi, tickApi } from "./live.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
-const RANGES = { "1d": ["1d", "5m", 60], "5d": ["5d", "15m", 300], "1mo": ["1mo", "1d", 1800], "6mo": ["6mo", "1d", 3600], "1y": ["1y", "1d", 3600], "5y": ["5y", "1wk", 21600], "max": ["max", "1mo", 43200] };
+const RANGES = { "1dm": ["1d", "1m", 20], "5dm": ["5d", "5m", 120], "3mo": ["3mo", "1d", 1800], "2y": ["2y", "1wk", 21600], "1d": ["1d", "5m", 60], "5d": ["5d", "15m", 300], "1mo": ["1mo", "1d", 1800], "6mo": ["6mo", "1d", 3600], "1y": ["1y", "1d", 3600], "5y": ["5y", "1wk", 21600], "max": ["max", "1mo", 43200] };
 const SYM = /^[A-Za-z0-9^._&=-]{1,30}$/;
 
 function cors(req) {
@@ -29,16 +29,20 @@ async function crumb() {
   return (YC = { c, ck, at: Date.now() });
 }
 
-async function chart(s, r) {
+async function chart(s, r, ohlc) {
   const [range, interval] = RANGES[r];
   const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=${range}&interval=${interval}&includePrePost=false`, { headers: { "User-Agent": UA } })).json();
   const res = j && j.chart && j.chart.result && j.chart.result[0];
   if (!res) return null;
   const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
-  const t = [], c = [];
-  (res.timestamp || []).forEach((ts, i) => { const v = q.close && q.close[i]; if (v != null) { t.push(ts); c.push(Math.round(v * 100) / 100); } });
+  const t = [], c = [], o = [], h = [], l = [], v = [], r2 = x => Math.round(x * 100) / 100;
+  (res.timestamp || []).forEach((ts, i) => {
+    const cl = q.close && q.close[i]; if (cl == null) return;
+    t.push(ts); c.push(r2(cl));
+    if (ohlc) { o.push(r2(q.open?.[i] ?? cl)); h.push(r2(q.high?.[i] ?? cl)); l.push(r2(q.low?.[i] ?? cl)); v.push(q.volume?.[i] || 0); }
+  });
   const m = res.meta || {};
-  return { s, r, t, c, cur: m.regularMarketPrice, prev: r === "1d" ? (m.chartPreviousClose || m.previousClose) : c[0], hi52: m.fiftyTwoWeekHigh, lo52: m.fiftyTwoWeekLow, ccy: m.currency };
+  return { s, r, t, c, ...(ohlc ? { o, h, l, v } : {}), cur: m.regularMarketPrice, prev: r === "1d" ? (m.chartPreviousClose || m.previousClose) : c[0], hi52: m.fiftyTwoWeekHigh, lo52: m.fiftyTwoWeekLow, ccy: m.currency };
 }
 
 const raw = v => (v && typeof v === "object" && "raw" in v) ? v.raw : (typeof v === "number" ? v : null);
@@ -70,16 +74,18 @@ export default {
     try {
       if (url.pathname === "/") return out(req, { ok: true, service: "MarketVedaPro data" }, 200, 300);
       if (url.pathname === "/live") { const [b, st] = await liveApi(ctx); return out(req, b, st || 200, b.open ? 30 : 300); }
+      if (url.pathname === "/tick") { const [b, st] = await tickApi(ctx, s); return out(req, b, st || 200); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (!SYM.test(s)) return out(req, { error: "bad symbol" }, 400);
-      const key = new Request(`https://mvp.cache${url.pathname}?s=${s}&r=${url.searchParams.get("r") || ""}`);
+      const ohlc = url.searchParams.get("ohlc") === "1";
+      const key = new Request(`https://mvp.cache${url.pathname}?s=${s}&r=${url.searchParams.get("r") || ""}&o=${ohlc ? 1 : 0}`);
       const cache = caches.default, hit = await cache.match(key);
       if (hit) { const r = new Response(hit.body, hit); Object.entries(cors(req)).forEach(([k, v]) => r.headers.set(k, v)); return r; }
       let body, age;
       if (url.pathname === "/chart") {
         const r = url.searchParams.get("r") || "1d";
         if (!RANGES[r]) return out(req, { error: "bad range" }, 400);
-        body = await chart(s, r); age = RANGES[r][2];
+        body = await chart(s, r, ohlc); age = RANGES[r][2];
       } else if (url.pathname === "/info") {
         body = await info(s); age = 900;
       } else return out(req, { error: "not found" }, 404);

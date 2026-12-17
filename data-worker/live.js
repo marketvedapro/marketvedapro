@@ -17,6 +17,11 @@ function marketOpen() {
 }
 const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
 
+let SESS = null;  // NSE cookie, reused for a few minutes in this worker instance
+async function nseCookie() {
+  if (SESS && Date.now() - SESS.at < 240e3) return SESS.c;
+  return (SESS = { c: await nseSession(), at: Date.now() }).c;
+}
 async function nseSession() {
   const r = await fetch(NSE + "/", { headers: { "User-Agent": UA, Accept: "text/html", "Accept-Language": "en-IN,en;q=0.9" } });
   const set = r.headers.getSetCookie ? r.headers.getSetCookie() : (r.headers.get("set-cookie") || "").split(/,(?=\s*\w+=)/);
@@ -99,5 +104,35 @@ export async function liveApi(ctx) {
   const ttl = body.open ? 55 : 600;  // a minute in market hours, ten otherwise
   if (Object.keys(body.q).length || Object.keys(body.idx).length)
     ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` } })));
+  return [body];
+}
+
+// GET /tick?s=RELIANCE -> one stock's last price from NSE, at most 2 seconds old
+// GET /tick?s=INDICES  -> the index strip
+export async function tickApi(ctx, s) {
+  const sym = String(s || "").toUpperCase().replace(/\.NS$/, "");
+  if (!/^[A-Z0-9&\-]{1,20}$/.test(sym)) return [{ error: "bad symbol" }, 400];
+  const cache = caches.default, key = new Request("https://marketvedapro-data.cache/tick-" + encodeURIComponent(sym));
+  const hit = await cache.match(key);
+  if (hit) return [await hit.json()];
+  let body;
+  const go = async retry => {
+    const cookie = retry ? (SESS = null, await nseCookie()) : await nseCookie();
+    if (sym === "INDICES") {
+      const ai = await nseJson("/api/allIndices", "/market-data/live-market-indices", cookie);
+      const idx = {};
+      for (const r of ai?.data || []) { const k = IDXN[r.index]; if (k) idx[k] = { c: num(r.last), p: +num(r.percentChange).toFixed(2) }; }
+      Object.assign(idx, await yahooIdx(["SENSEX"]));
+      return { t: new Date().toISOString(), open: marketOpen(), idx };
+    }
+    const j = await nseJson("/api/quote-equity?symbol=" + encodeURIComponent(sym), "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie);
+    const p = j?.priceInfo;
+    if (!p || num(p.lastPrice) == null) throw new Error("no quote");
+    return { s: sym, t: new Date().toISOString(), at: j?.metadata?.lastUpdateTime || null, open: marketOpen(),
+      c: num(p.lastPrice), ch: num(p.change), p: +num(p.pChange).toFixed(2), pc: num(p.previousClose), o: num(p.open),
+      h: num(p.intraDayHighLow?.max), l: num(p.intraDayHighLow?.min) };
+  };
+  try { body = await go(false); } catch { try { body = await go(true); } catch (e) { return [{ error: String(e.message || e).slice(0, 80) }, 502]; } }
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${body.open ? 2 : 60}` } })));
   return [body];
 }
