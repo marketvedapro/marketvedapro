@@ -290,11 +290,11 @@ html{scroll-padding-top:var(--hdrH,96px)}
 #ptr.go i svg{animation:ptrs .8s linear infinite}
 @keyframes ptrs{to{transform:rotate(360deg)}}
 /* in-app alert banner */
-#iab{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:400;max-width:520px;margin:0 auto;display:flex;gap:12px;align-items:flex-start;padding:12px 12px 12px 12px;border-radius:18px;background:color-mix(in srgb,var(--sf) 96%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--ln);box-shadow:0 14px 38px rgba(0,0,0,.35);transform:translateY(-140%);transition:transform .45s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+#iab{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:400;max-width:520px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:12px;border-radius:18px;background:color-mix(in srgb,var(--sf) 96%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--ln);box-shadow:0 14px 38px rgba(0,0,0,.35);transform:translateY(-140%);transition:transform .45s cubic-bezier(.2,.8,.2,1);cursor:pointer}
 #iab.on{transform:none}
-#iab img{width:40px;height:40px;border-radius:11px;flex:none}
+#iab img{width:40px;height:40px;border-radius:11px;flex:none;align-self:center}
 #iab div{flex:1;min-width:0}#iab b{display:block;font-size:14.5px;line-height:1.3}#iab span{display:block;font-size:13px;color:var(--mut);white-space:pre-line;line-height:1.4;margin-top:2px}
-#iab .iab-x{flex:none;width:28px;height:28px;border:0;background:transparent;color:var(--mut);font-size:20px;cursor:pointer}
+#iab .iab-x{flex:none;align-self:center;width:30px;height:30px;border-radius:50%;border:1px solid var(--ln);background:var(--sf2);color:var(--mut);display:grid;place-items:center;padding:0;cursor:pointer}#iab .iab-x svg{width:14px;height:14px}
 #iab .iab-act{flex:none;align-self:center;border:0;border-radius:11px;padding:8px 13px;font:700 13.5px Hind,sans-serif;background:var(--c);color:#14110a;cursor:pointer}
 
 .sig{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;font:700 11.5px Hind,sans-serif;vertical-align:1px}
@@ -991,7 +991,7 @@ setTimeout(async()=>{try{const r=await pushReg();const s=r&&await r.pushManager.
 /* ---------- our own alert banner inside the app (also shown when a phone alert arrives while the app is open) ---------- */
 let IAB_T=null;function inApp(m,ms,act){let el=$('#iab');if(!el){el=document.createElement('div');el.id='iab';el.setAttribute('role','status');document.body.appendChild(el)}
  const k=['up','down','gold','ipo','urgent','allot'].includes(m.k)?m.k:'up';
- el.innerHTML=`<img src="icons/n/${k}.png" alt=""><div><b>${esc(m.t||'MarketVedaPro')}</b>${m.b?`<span>${esc(m.b)}</span>`:''}</div>${act?`<button type="button" class="iab-act">${esc(act.label)}</button>`:''}<button type="button" class="iab-x" aria-label="Dismiss">×</button>`;
+ el.innerHTML=`<img src="icons/n/${k}.png" alt=""><div><b>${esc(m.t||'MarketVedaPro')}</b>${m.b?`<span>${esc(m.b)}</span>`:''}</div>${act?`<button type="button" class="iab-act">${esc(act.label)}</button>`:''}<button type="button" class="iab-x" aria-label="Dismiss"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
  const hide=()=>el.classList.remove('on');el.querySelector('.iab-x').onclick=e=>{e.stopPropagation();hide()};
  if(act)el.querySelector('.iab-act').onclick=e=>{e.stopPropagation();hide();act.fn()};
  el.onclick=()=>{hide();if(m.u){try{const u=new URL(m.u,location.href);if(u.origin===location.origin&&u.hash)location.hash=u.hash}catch(e){}}};
