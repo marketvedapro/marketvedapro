@@ -493,8 +493,8 @@ async function drawChart(sym){const box=$('#cb'),r=spRange,d=await series(sym,r)
 const slider=(lo,hi,p,a,b)=>lo!=null&&hi!=null&&hi>lo?`<div class="gsl"><div><span>${a}</span><b>${f2(lo)}</b></div><div class="gbar"><i style="left:${p!=null?Math.max(0,Math.min(100,(p-lo)/(hi-lo)*100)):50}%"></i></div><div style="text-align:right"><span>${b}</span><b>${f2(hi)}</b></div></div>`:'';
 async function fillInfo(sym,s){let [i,mx,IND]=await Promise.all([infoOf(sym),series(sym,'max'),jget(HR+'ind.json'),DAYD?null:loadDay()]);if(spSym!==sym)return;
  if(i&&IND&&i.industry&&IND[i.industry])i={...i,ipe:IND[i.industry].pe,peers:IND[i.industry].s};
- const L=findStock(sym),sessDay=istDay(Math.floor(Date.now()/1000)),dayStale=DAYD&&marketOpen()&&istDay(Math.floor(Date.parse(DAYD.t)/1000))!==sessDay;
- let dd=(!dayStale&&DAYD&&DAYD.d[sym])||{};
+ const L=findStock(sym),sessDay=istDay(Math.floor(Date.now()/1000)),opn=Date.parse(new Date(Date.now()+19800000).toISOString().slice(0,10)+'T03:45:00Z'),dayStale=!DAYD||(Date.now()>opn&&Date.parse(DAYD.t)<opn+22500000);
+ let dd=(DAYD&&DAYD.d[sym])||{};
  if(dayStale){const k=await dsGet(`/chart?s=${encodeURIComponent(sym)}.NS&r=1dm&ohlc=1`);if(spSym!==sym)return;
   if(k&&k.o&&k.t&&k.t.length&&istDay(k.t[k.t.length-1])===sessDay){const v=k.v.reduce((a,b)=>a+(b||0),0);dd={o:k.o.find(x=>x!=null),h:Math.max(...k.h.filter(x=>x!=null)),l:Math.min(...k.l.filter(x=>x!=null)),v:v||null,pc:LT.sym===sym&&LT.pc?LT.pc:k.prev}}}
  const p=L?.c??i?.price,prev=dd.pc??(L&&L.p!=null?L.c/(1+L.p/100):i?.prev);
