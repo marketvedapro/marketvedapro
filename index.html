@@ -753,8 +753,8 @@ function ipoChances(i){const cs=i.cs,L=i.lot,H=hiP(i);if(!cs||!L||!H)return[];co
  const rm=Math.max(1,Math.floor((i.rmax||200000)/C));
  const row=(k,lbl,lots,avg,note)=>{const c=cs[k];if(!c||!c[0])return;const apps=Math.floor(c[0]/(lots*L)),got=c[1]/(lots*L*avg);if(!apps)return;
   const ch=got>0?Math.min(1,apps/got):1;out.push({lbl,apps,got:Math.round(got),ch,note})};
- if(isSME(i))row('r','Individual (2 lots)',2,1.1);else row('r','Retail',1,1.2);
- if(!isSME(i))row('s','Small HNI',rm+1,1.15);
+ if(isSME(i))row('r','Individual (2 lots)',2,1.1);else row('r','Retail',1,1.23);
+ if(!isSME(i)){const sm=Math.floor(1000000/C);row('s','Small HNI',rm+1,1.1);row('b','Big HNI',sm+1,1.25)}
  return out}
 const chTxt=c=>c.ch>=.95?'Almost every applicant':c.ch>=.5?`About ${Math.round(c.ch*10)} in 10`:`About 1 in ${Math.max(2,Math.round(1/c.ch))}`;
 /* MarketVedaPro signal: Buzz + subscription, rules shown to the user */
