@@ -19,6 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-64.png?v=2">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<meta name="apple-mobile-web-app-title" content="MarketVedaPro">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preload" href="fonts/Martel-ExtraBold.woff" as="font" type="font/woff" crossorigin>
@@ -985,7 +986,7 @@ async function pushSave(sub,hello){const ty={};PUSH_TYPES.forEach(([k])=>{ty[k]=
 async function pushUI(){const box=$('#pushBox');if(!box)return;
  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  const reg=await pushReg().catch(()=>null);
- if(!reg){box.innerHTML=ios&&!inst?'<b>Phone notifications</b><p class="mut" style="font-size:13px;margin:4px 0 0">On iPhone, first add MarketVedaPro to your Home Screen (Share → Add to Home Screen), then open it from there and turn notifications on here.</p>':'<b>Phone notifications</b><p class="mut" style="font-size:13px;margin:4px 0 0">This browser can\'t show notifications. Open marketvedapro.com in Chrome.</p>';return}
+ if(!reg){box.innerHTML=ios&&!inst?'<b>Phone notifications</b><p class="mut" style="font-size:13px;margin:4px 0 0">On iPhone, first add MarketVedaPro to your Home Screen (Safari menu → Share → Add to Home Screen), then open it from there and turn notifications on here.</p>':'<b>Phone notifications</b><p class="mut" style="font-size:13px;margin:4px 0 0">This browser can\'t show notifications. Open marketvedapro.com in Chrome.</p>';return}
  const sub=await reg.pushManager.getSubscription(),perm=Notification.permission;
  if(sub&&perm==='granted'){box.innerHTML=`<b>Phone notifications are on</b><div style="margin:8px 0">${PUSH_TYPES.map(([k,l])=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px"><input type="checkbox" data-pt="${k}" ${store.get('mvp.push.'+k,1)?'checked':''}> ${l}</label>`).join('')}</div><button type="button" class="btn" id="pushOff">Turn off</button>`;
   box.querySelectorAll('[data-pt]').forEach(c=>c.onchange=async()=>{store.set('mvp.push.'+c.dataset.pt,c.checked?1:0);try{await pushSave(sub,false)}catch(e){}});

@@ -45,6 +45,7 @@
 
   const icon = () => { const l = document.querySelector('link[rel="apple-touch-icon"]'); return l ? l.href : "icons/icon-192.png"; };
   const SHARE = `<svg class="pwa-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M12 3v12"/><path d="m8 7 4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>`;
+  const MENU = `<svg class="pwa-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-label="Menu"><path d="M5 7h14M5 12h14M5 17h9"/></svg>`;
   const ADD = `<svg class="pwa-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-label="Add"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>`;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -85,7 +86,7 @@
     if (document.querySelector(".sov.on, #adv.on")){ setTimeout(showBar, 4000); return; } // wait until the open pop-up is closed
     bar = document.createElement("div"); bar.className = "pwa-x pwa-bar"; bar.setAttribute("role", "dialog"); bar.setAttribute("aria-label", "Install " + NAME);
     { const o = bottomOffset(); bar.style.setProperty("--pwa-off", o ? o + "px" : "env(safe-area-inset-bottom)"); }
-    const sub = EVT ? "Opens full screen, like an app" : IOS_INAPP ? "Open this page in Safari first" : `Tap Share ${SHARE} then Add to Home Screen`;
+    const sub = EVT ? "Opens full screen, like an app" : IOS_INAPP ? "Open this page in Safari first" : "Safari menu → Share → Add to Home Screen";
     bar.innerHTML = `<img class="pwa-ic" src="${esc(icon())}" alt=""><div class="pwa-tx"><b>Install ${esc(NAME)}</b><span>${sub}</span></div><button class="pwa-btn" type="button">${EVT ? "Install" : "How?"}</button><button class="pwa-cl" type="button" aria-label="Not now">×</button>`;
     bar.querySelector(".pwa-btn").onclick = () => install();
     bar.querySelector(".pwa-cl").onclick = () => hideBar(true);
@@ -94,17 +95,17 @@
   function iosSteps(){
     if (IOS_INAPP) return [`This page is open inside another app. Tap <b>⋯</b> or the compass icon and choose <b>Open in Safari</b>.`, `In Safari, follow these steps again.`];
     return [
-      IOS_OTHER ? `Tap the Share button ${SHARE} in the address bar at the top.` : `Tap the Share button ${SHARE} at the bottom of Safari. If you don't see it, scroll up a little.`,
-      `Scroll down the list and tap <b>Add to Home Screen</b> ${ADD}`,
-      `Turn on <b>Open as Web App</b> if you see it, then tap <b>Add</b> at the top right.`,
+      IOS_OTHER ? `Tap the Share button ${SHARE} in the address bar.` : `Tap the <b>menu button</b> ${MENU} next to the address bar at the bottom of Safari, then tap <b>Share</b> ${SHARE}. (On older iPhones the Share button ${SHARE} is right in the bottom bar.)`,
+      `In the list, tap <b>Add to Home Screen</b> ${ADD}. If you don't see it, scroll down or tap <b>More</b>.`,
+      `Keep <b>Open as Web App</b> on. The name shows <b>${esc(NAME)}</b>; tap <b>Add</b> at the top right.`,
       `Open <b>${esc(NAME)}</b> from your Home Screen. It opens full screen and updates by itself.`];
   }
   function guide(){
     const scrim = document.createElement("div"), sh = document.createElement("div");
     scrim.className = "pwa-x pwa-scrim"; sh.className = "pwa-x pwa-sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", "Add to Home Screen");
-    sh.innerHTML = `<button class="pwa-cl pwa-x-top" type="button" aria-label="Close" style="position:absolute;right:12px;top:10px">×</button><div class="pwa-grab"></div><h2>Add ${esc(NAME)} to your iPhone</h2><p>iPhones don't show an Install button. It takes four taps in ${IOS_OTHER ? "your browser" : "Safari"}, once.</p>
+    sh.innerHTML = `<button class="pwa-x-top" type="button" aria-label="Close" style="position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;display:grid;place-items:center;padding:0;cursor:pointer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="pwa-grab"></div><h2 style="padding-right:40px">Add ${esc(NAME)} to your iPhone</h2><p>iPhones don't show an Install button. It takes four taps in ${IOS_OTHER ? "your browser" : "Safari"}, once.</p>
       <ol class="pwa-steps">${iosSteps().map(s => `<li>${s}</li>`).join("")}</ol>
-      ${IOS_INAPP ? "" : `<div class="pwa-arrow ${IOS_OTHER ? "top" : ""}" aria-hidden="true">${SHARE}<span>Share is ${IOS_OTHER ? "up here" : "down here"}</span></div>`}
+      ${IOS_INAPP ? "" : `<div class="pwa-arrow ${IOS_OTHER ? "top" : ""}" aria-hidden="true">${IOS_OTHER ? SHARE : MENU}<span>${IOS_OTHER ? "Share is up here" : "The menu is next to the address bar, down here"}</span></div>`}
       <button class="pwa-btn ghost pwa-full" type="button">Got it</button>`;
     const close = () => { scrim.classList.remove("on"); sh.classList.remove("on"); setTimeout(() => { scrim.remove(); sh.remove(); }, 450); };
     scrim.onclick = close; sh.querySelector(".pwa-full").onclick = close; sh.querySelector(".pwa-x-top").onclick = close;
