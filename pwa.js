@@ -82,6 +82,7 @@
     if (bar || STANDALONE() || (LS.get("hideUntil", 0) > Date.now())) return;
     if (!EVT && !IS_IOS) return;
     if (AUTHY()) return; // never cover a sign-up or log-in form
+    if (document.querySelector(".sov.on, #adv.on")){ setTimeout(showBar, 4000); return; } // wait until the open pop-up is closed
     bar = document.createElement("div"); bar.className = "pwa-x pwa-bar"; bar.setAttribute("role", "dialog"); bar.setAttribute("aria-label", "Install " + NAME);
     { const o = bottomOffset(); bar.style.setProperty("--pwa-off", o ? o + "px" : "env(safe-area-inset-bottom)"); }
     const sub = EVT ? "Opens full screen, like an app" : IOS_INAPP ? "Open this page in Safari first" : `Tap Share ${SHARE} then Add to Home Screen`;
