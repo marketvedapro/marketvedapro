@@ -17,7 +17,7 @@ on:
   # Also right after the data code changes, so a fix shows up without waiting for the schedule.
   push:
     branches: [main]
-    paths: ['scripts/update.py', 'scripts/ipo_extra.py']
+    paths: ['scripts/update.py', 'scripts/ipo_extra.py', 'scripts/seo.py']
   workflow_dispatch:
     inputs:
       fundamentals:
@@ -46,11 +46,13 @@ jobs:
         run: python3 scripts/update.py
       - name: Data for the original page (indices, global, news, search)
         run: python3 scripts/legacy.py
+      - name: Search-engine pages and sitemap
+        run: python3 scripts/seo.py || true
       - name: Save data
         run: |
           git config user.name "marketvedapro-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/
+          git add data/ ipo/ stock/ gold-rate-today/ share-market-today/ sitemap.xml 2>/dev/null || git add data/
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Market data $(date -u +%Y-%m-%dT%H:%MZ)"
           git pull --rebase --autostash
