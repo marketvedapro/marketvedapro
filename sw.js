@@ -1,5 +1,5 @@
 /* MarketVedaPro: network first (never the browser's HTTP cache), so a new version always shows; the last copy opens when offline. */
-const V = 'marketvedapro-r21';
+const V = 'marketvedapro-r23';
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(['./','index.html','manifest.webmanifest','pwa.js','icons/icon-192.png','fonts/Martel-ExtraBold.woff','fonts/Hind-Regular.woff','fonts/Hind-SemiBold.woff'].map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
@@ -19,11 +19,20 @@ self.addEventListener('fetch', e => {
 /* phone notifications: market updates, gold & silver, IPO alerts (sent by the data service) */
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) { m = { t: 'MarketVedaPro', b: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(m.t || 'MarketVedaPro', { body: m.b || '', tag: m.tag || undefined, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { u: m.u || './' } }));
+  const k = ['up','down','gold','ipo','urgent','allot'].includes(m.k) ? m.k : 'up';
+  const acts = (m.a || []).slice(0, 2);
+  const opts = { body: m.b || '', tag: m.tag || undefined, renotify: !!m.tag, icon: 'icons/n/' + k + '.png', badge: 'icons/n/badge.png',
+    timestamp: Date.now(), vibrate: k === 'urgent' ? [120, 60, 120, 60, 240] : [80, 40, 80], requireInteraction: !!m.sticky,
+    actions: acts.map(x => ({ action: x.a, title: x.t })), data: { u: m.u || './', a: Object.fromEntries(acts.map(x => [x.a, x.u])) } };
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(m.t || 'MarketVedaPro', opts),
+    // the app, if it's open on screen, shows its own banner too
+    self.clients.matchAll({ type: 'window' }).then(ws => ws.forEach(w => w.postMessage({ mvpPush: { t: m.t, b: m.b, u: m.u, k } })))
+  ]));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const u = (e.notification.data && e.notification.data.u) || './';
+  const d = e.notification.data || {}, u = (e.action && d.a && d.a[e.action]) || d.u || './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     const w = ws.find(c => new URL(c.url).origin === location.origin);
     if (w) { return w.focus().then(c => (c || w).navigate ? (c || w).navigate(u).catch(() => {}) : null); }

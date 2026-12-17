@@ -158,3 +158,21 @@ export async function tickApi(ctx, s) {
   ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${body.open ? 2 : 60}` } })));
   return [body];
 }
+
+/* Live IPO bidding from NSE: times subscribed for every issue open now (the site's IPO list is refreshed less often). */
+export async function ipoLiveApi(ctx) {
+  const cache = caches.default, key = new Request("https://marketvedapro-data.cache/ipolive");
+  const hit = await cache.match(key);
+  if (hit) return [await hit.json()];
+  const n = v => { const x = parseFloat(String(v ?? "").replace(/,/g, "")); return isFinite(x) ? x : null; };
+  let body;
+  try {
+    const cookie = await nseCookie();
+    const j = await nseJson("/api/ipo-current-issue", "/market-data/all-upcoming-issues-ipo", cookie);
+    const rows = Array.isArray(j) ? j : (j?.data || []);
+    body = { t: new Date().toISOString(), ipos: rows.map(r => ({ sym: r.symbol, n: r.companyName,
+      sub: n(r.noOfTotalMeantcons) ?? n(r.noOfTime), bid: n(r.noOfSharesBid), off: n(r.noOfSharesOffered) })).filter(r => r.sym) };
+  } catch (e) { return [{ error: String(e.message || e).slice(0, 80) }, 502]; }
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${marketOpen() ? 120 : 900}` } })));
+  return [body];
+}

@@ -69,7 +69,7 @@
     toastEl.querySelector(".pwa-cl").onclick = hide;
     if (action) toastEl.querySelector(".pwa-btn").onclick = () => { hide(); action.fn(); };
     requestAnimationFrame(() => toastEl.classList.add("on"));
-    clearTimeout(toastT); toastT = setTimeout(hide, action ? 9000 : 3500);
+    clearTimeout(toastT); toastT = setTimeout(hide, action ? 30000 : 3500);
   }
 
   /* ---------- install ---------- */
@@ -99,12 +99,12 @@
   function guide(){
     const scrim = document.createElement("div"), sh = document.createElement("div");
     scrim.className = "pwa-x pwa-scrim"; sh.className = "pwa-x pwa-sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", "Add to Home Screen");
-    sh.innerHTML = `<div class="pwa-grab"></div><h2>Add ${esc(NAME)} to your iPhone</h2><p>iPhones don't show an Install button. It takes four taps in ${IOS_OTHER ? "your browser" : "Safari"}, once.</p>
+    sh.innerHTML = `<button class="pwa-cl pwa-x-top" type="button" aria-label="Close" style="position:absolute;right:12px;top:10px">×</button><div class="pwa-grab"></div><h2>Add ${esc(NAME)} to your iPhone</h2><p>iPhones don't show an Install button. It takes four taps in ${IOS_OTHER ? "your browser" : "Safari"}, once.</p>
       <ol class="pwa-steps">${iosSteps().map(s => `<li>${s}</li>`).join("")}</ol>
       ${IOS_INAPP ? "" : `<div class="pwa-arrow ${IOS_OTHER ? "top" : ""}" aria-hidden="true">${SHARE}<span>Share is ${IOS_OTHER ? "up here" : "down here"}</span></div>`}
       <button class="pwa-btn ghost pwa-full" type="button">Got it</button>`;
     const close = () => { scrim.classList.remove("on"); sh.classList.remove("on"); setTimeout(() => { scrim.remove(); sh.remove(); }, 450); };
-    scrim.onclick = close; sh.querySelector(".pwa-full").onclick = close;
+    scrim.onclick = close; sh.querySelector(".pwa-full").onclick = close; sh.querySelector(".pwa-x-top").onclick = close;
     document.body.append(scrim, sh); requestAnimationFrame(() => requestAnimationFrame(() => { scrim.classList.add("on"); sh.classList.add("on"); }));
   }
   async function install(){
@@ -120,7 +120,7 @@
   /* ---------- automatic updates ----------
      The app checks the live page when opened, when you come back to it and every 15 minutes. If the code changed,
      the new service worker is fetched and the page reloads, unless you're busy, in which case it waits and offers Update. */
-  let BASE = null, READY = false, UPDATING = false;
+  let BASE = null, READY = false, UPDATING = false, RESUMING = false, HID = 0;
   const hashOf = async t => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join(""); };
   async function live(){ const r = await fetch(location.pathname + "?u=" + Date.now(), {cache:"no-store", credentials:"same-origin"}); if (!r.ok) throw new Error(r.status); return hashOf(await r.text()); }
   function busy(){
@@ -145,13 +145,16 @@
     if (BASE === null){ BASE = h; return; }
     if (h === BASE) return;
     READY = true;
-    if (!busy()) return apply();
-    toast(`A new version of ${NAME} is ready`, "It updates by itself when you're done, or tap Update", {label:"Update", fn:apply});
+    if (RESUMING && !busy()) return apply();          // just reopened: quietly load the new version
+    toast(`New version of ${NAME} is ready`, "Tap Refresh to get it now", {label:"Refresh", fn:apply});
   }
   setInterval(() => { if (document.visibilityState === "visible") check(); }, 15 * 60 * 1000);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "hidden"){ HID = Date.now(); return; }
+    if (READY && !busy()) return apply();
+    RESUMING = Date.now() - HID > 20000; await check(); RESUMING = false; });
   addEventListener("online", check);
-  setInterval(() => { if (READY && !UPDATING && document.visibilityState === "visible" && !busy()) apply(); }, 5000);
+
   try { if (sessionStorage.getItem("pwa_updated")){ sessionStorage.removeItem("pwa_updated"); setTimeout(() => toast(NAME + " updated", "You're on the newest version"), 1000); } } catch(e){}
 
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).catch(() => {});

@@ -275,6 +275,26 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .adv-i button.on{color:var(--c);border-color:var(--c);background:var(--ct)}
 .adv-c{flex:1;min-height:260px;margin:0 6px;position:relative;touch-action:none}
 .adv-c canvas{display:block}
+
+.sov{cursor:pointer}.sov .sheet{cursor:auto;transition:transform .25s ease}
+.shx{position:sticky;top:-16px;z-index:2;display:flex;justify-content:flex-end;align-items:center;margin:-16px -16px 4px;padding:10px 12px 4px;background:var(--sf)}
+.shg{position:absolute;left:50%;top:8px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--ln)}
+.shc{width:36px;height:36px;border-radius:50%;border:1px solid var(--ln);background:var(--sf2);color:var(--tx,inherit);display:grid;place-items:center;cursor:pointer}
+.shc svg{width:18px;height:18px}
+#sov .shx{display:none}
+/* pull to refresh */
+#ptr{position:fixed;left:50%;top:calc(var(--hdrH,96px) + 6px);z-index:45;transform:translate(-50%,-70px);opacity:0;display:flex;align-items:center;gap:9px;padding:8px 14px 8px 8px;border-radius:99px;background:var(--sf);border:1px solid var(--ln);box-shadow:0 8px 24px rgba(0,0,0,.28);font:600 13px Hind,sans-serif;color:var(--mut);pointer-events:none;white-space:nowrap}
+#ptr.anim{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .25s}
+#ptr i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ct);color:var(--c)}
+#ptr i svg{width:16px;height:16px}
+#ptr.go i svg{animation:ptrs .8s linear infinite}
+@keyframes ptrs{to{transform:rotate(360deg)}}
+/* in-app alert banner */
+#iab{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:400;max-width:520px;margin:0 auto;display:flex;gap:12px;align-items:flex-start;padding:12px 12px 12px 12px;border-radius:18px;background:color-mix(in srgb,var(--sf) 96%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--ln);box-shadow:0 14px 38px rgba(0,0,0,.35);transform:translateY(-140%);transition:transform .45s cubic-bezier(.2,.8,.2,1);cursor:pointer}
+#iab.on{transform:none}
+#iab img{width:40px;height:40px;border-radius:11px;flex:none}
+#iab div{flex:1;min-width:0}#iab b{display:block;font-size:14.5px;line-height:1.3}#iab span{display:block;font-size:13px;color:var(--mut);white-space:pre-line;line-height:1.4;margin-top:2px}
+#iab button{flex:none;width:28px;height:28px;border:0;background:transparent;color:var(--mut);font-size:20px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -309,7 +329,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 
 <div class="dock"><nav id="dock" aria-label="Sections"></nav></div>
 <div class="sov" id="sov"><div class="sheet">
-  <div class="sh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sIn" placeholder="Search stocks, IPOs, F&amp;O, pages" autocomplete="off" aria-label="Search"><button class="btn" id="sX" style="margin:0">Close</button></div>
+  <div class="sh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sIn" placeholder="Search stocks, IPOs, F&amp;O, pages" autocomplete="off" aria-label="Search"><button type="button" class="shc" id="sX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="res" id="sRes"></div>
 </div></div>
 <div class="sov" id="sheetW"><div class="sheet" id="sheet"></div></div>
@@ -539,7 +559,7 @@ async function extras(sym,i){if(spSym!==sym)return;const F2=i.fin,cr0=v=>'₹'+M
   $('#spPeerB').onclick=e=>{const r=e.target.closest('[data-sym]');if(r)openStock({s:r.dataset.sym})}}}
 const GUIDES=[
  {t:'How IPO allotment works',m:'4 min',b:['In a mainboard IPO, 35% of shares are usually reserved for retail investors (bids up to ₹2 lakh). If retail demand is more than the shares available, allotment is by computerised lottery.','Every valid retail application gets an equal chance of one lot, no matter how many lots it bid for. That is why families apply from several PANs instead of bidding more lots from one.','HNI (NII) allotment works on draws within the small-HNI (₹2–10 lakh) and big-HNI (above ₹10 lakh) pools. QIB shares go proportionately to institutions.']},
- {t:'GMP explained',m:'3 min',b:['Grey market premium is what unofficial dealers are willing to pay above the issue price before a stock lists. It is not regulated, and no exchange publishes it.','A GMP of ₹30 on a ₹300 issue suggests a 10% listing gain, but it is only a sentiment signal. It changes by the hour and often falls by listing day.','On MarketVedaPro every GMP shows its source and time, and the GMP board compares past GMPs with real listing prices.']},
+ {t:'IPO Buzz explained',m:'3 min',b:['IPO Buzz is the unofficial premium people talk about before a stock lists (often called grey market premium). It is not regulated, and NSE and BSE do not publish or endorse it.','A buzz of ₹30 on a ₹300 issue hints at a 10% listing gain, but it is only a sentiment signal. It changes by the hour and often falls by listing day.','On MarketVedaPro every buzz figure shows its time, and listed IPOs show the real listing price so you can compare.']},
  {t:'The T+3 IPO timeline',m:'2 min',b:['SEBI moved IPOs to a T+3 timeline: listing happens three working days after the issue closes (T).','T+1: basis of allotment is finalised. T+2: refunds start and allotted shares reach demat accounts. T+3: shares list on NSE and BSE.','UPI mandates must be approved by 4 PM on closing day for retail bids to count.']},
  {t:'Mainboard vs SME IPOs',m:'3 min',b:['Mainboard IPOs list on the main NSE and BSE platforms and are usually larger, more liquid companies.','SME IPOs list on NSE Emerge or BSE SME. Individuals must apply for a minimum of 2 lots, which is often ₹2 lakh or more, and the shares trade in large lots with lower liquidity.','SME issues can see big swings in both directions. Read the RHP carefully and size positions accordingly.']},
  {t:'UPI vs ASBA: two ways to pay',m:'2 min',b:['With UPI, you bid in your broker app and approve a mandate in your UPI app. The amount is blocked in your bank account, up to ₹5 lakh per bid.','With ASBA, you apply from your bank’s net banking IPO section. The bank blocks the money directly, and there is no ₹5 lakh UPI limit.','In both cases money is only debited if you get shares; otherwise the block is released.']},
@@ -718,21 +738,25 @@ function ipoCard(i){const g=ipGroup(i),mi=minInv(i);
  const sub=i.sub!=null&&i.st!=='upcoming'?(+i.sub>0?`<span>Subscribed <b>${fN(i.sub)}×</b></span>`:'<span class="sub">No bids yet</span>'):i.st==='upcoming'?`<span class="sub">${esc(i.open)} – ${esc(i.close)}</span>`:'<span></span>';
  return `<div class="ipc" data-ipo="${esc(i.id)}" role="button" tabindex="0"><div class="hd">${logo({n:i.n,s:i.id})}<div><div class="nm">${esc(i.n.replace(/ Limited$| Ltd\.?$/i,''))}</div><div style="margin-top:4px"><span class="ty">${segName(i)==='Mainboard'?'MAIN':esc(segName(i))}</span>${ipoChip(i)}</div></div></div>
  <div class="ipm">${m3.map(([k,v])=>`<div><span>${k}</span><b>${String(v).includes('<small')?v:esc(v)}</b></div>`).join('')}</div>
- <div class="gm">${sub}<span>${i.gmp!=null?'GMP '+gmpLine(i):''}</span></div>
+ <div class="gm">${sub}<span>${i.gmp!=null?'Buzz '+gmpLine(i):''}</span></div>
  ${g==='allot'?`<div class="act"><a class="btn ${i.st==='allot'?'pri':''}" href="#allot" data-allot="${esc(i.id)}" style="text-decoration:none;display:block;text-align:center">${i.st==='allot'?'Check allotment for my family':'Allotment '+esc(dayLbl(i.allot))+' · set up my PANs'}</a></div>`:''}</div>`}
 let ipoT='A',ipoS=null;
-function renderIpos(){const L=D?.ipos;if(!L)return;
+let IPOL=0;async function ipoLive(){if(Date.now()-IPOL<120000||!D?.ipos)return;IPOL=Date.now();
+ try{const r=await fetch(DS+'/ipolive',{cache:'no-store'});const j=r.ok?await r.json():null;if(!j||!j.ipos)return;let ch=0;
+  for(const x of j.ipos){const i=D.ipos.find(y=>y.sym&&y.sym===x.sym);if(i&&x.sub!=null&&x.sub!==i.sub){i.sub=x.sub;ch=1}}
+  if(ch&&location.hash.startsWith('#ipos'))renderIpos()}catch(e){}}
+function renderIpos(){const L=D?.ipos;if(!L)return;ipoLive();
  const inT=i=>ipoT==='A'||(ipoT==='M'?i.t!=='SME':i.t==='SME');
  const grp=k=>L.filter(i=>inT(i)&&ipGroup(i)===k);
  if(!ipoS)ipoS=grp('open').length?'open':grp('upcoming').length?'upcoming':'allot';
  const out=L.filter(i=>i.st==='allot'),closing=L.filter(i=>i.st==='open'&&dDiff(i.close)===0);
- $('#p-ipos').innerHTML=band({lbl:`${L.filter(i=>i.st==='open').length} open now · ${L.filter(i=>i.st==='upcoming').length} upcoming`,title:'Every IPO in one place',p:'Mainboard, NSE SME and BSE SME issues with price, lot, issue size, GMP, subscription and every date.',seal:'₹200',seed:6})+`
+ $('#p-ipos').innerHTML=band({lbl:`${L.filter(i=>i.st==='open').length} open now · ${L.filter(i=>i.st==='upcoming').length} upcoming`,title:'Every IPO in one place',p:'Mainboard, NSE SME and BSE SME issues with price, lot, issue size, IPO Buzz, subscription and every date.',seal:'₹200',seed:6})+`
  ${closing.length?`<div class="ban" style="cursor:pointer" data-ipo="${esc(closing[0].id)}"><b>Last day to apply: ${closing.map(i=>esc(i.n.replace(/ Limited$/i,''))).join(', ')}</b><span class="sub">Approve the UPI mandate in your bank app before 5 PM today.</span></div>`:''}
  ${out.length?`<a class="ban" href="#allot"><b>${out.length} allotment${out.length>1?'s are':' is'} out</b><span class="sub">${out.map(i=>esc(i.n)).join(' · ')}</span><span class="up" style="font-weight:600">Check for my family →</span></a>`:''}
  ${segs('ipT',[['A',`All`],['M',`Mainboard`],['S',`SME`]],ipoT)}
  ${segs('ipS',Object.entries(STN).map(([k,v])=>[k,`${v}<i>${grp(k).length}</i>`]),ipoS)}
  <div id="ipList" style="margin-top:12px"></div>
- <p class="note">Dates, price, lot, registrar and subscription from NSE (BSE SME issues from public IPO trackers). GMP is an unofficial grey-market quote, not a forecast. Not investment advice.</p>`;
+ <p class="note">Dates, price, lot, registrar and subscription from NSE (BSE SME issues from public IPO trackers). IPO Buzz is unofficial market talk about the listing premium, not from NSE or BSE and not a forecast. Not investment advice.</p>`;
  const order={open:i=>[dDiff(i.close)],upcoming:i=>[dDiff(i.open)],allot:i=>[i.st==='allot'?0:1,dDiff(i.list)],listed:i=>[-(ipD(i.list)||0)]};
  const draw=()=>{const a=grp(ipoS).sort((x,y)=>{const p=order[ipoS](x),q=order[ipoS](y);for(let k=0;k<p.length;k++)if(p[k]!==q[k])return (p[k]??99)-(q[k]??99);return 0});
   $('#ipList').innerHTML=a.map(ipoCard).join('')||`<div class="empty">No ${STN[ipoS].toLowerCase()} IPOs${ipoT==='A'?'':ipoT==='M'?' on the mainboard':' in SME'} right now.</div>`};
@@ -744,7 +768,7 @@ function openIpo(i){const H=hiP(i),lr=lotRows(i),C=i.cat||{},mx=Math.max(1,...Ob
  const sbar=(k,lbl)=>C[k]!=null?`<div class="sb"><span>${lbl}</span><div class="sbr"><i style="width:${Math.min(100,C[k]/mx*100)}%"></i></div><b>${fN(C[k])}×</b></div>`:'';
  const facts=[['Price band',i.ip?'₹'+fN(i.ip)+' (final)':(i.pr||'TBA')],['Lot size',i.lot?fN(i.lot)+' shares':'–'],['Min. investment',minInv(i)?inr(minInv(i)):'–'],['Issue size',cr(i.size)],['Fresh issue',cr(i.fresh)],['Offer for sale',cr(i.ofs)],['Face value',i.fv!=null?'₹'+fN(i.fv)+' per share':'–'],['Issue type',i.itype||'–'],['Listing at',i.ex||(i.t==='SME'?'NSE SME':'NSE & BSE')],['Retail quota',i.retail!=null?fN(i.retail)+'%':(isSME(i)?'–':'–')]].filter(([,v])=>v!=='–');
  openSheet(`<div class="row" style="border:0;padding:0;cursor:default">${logo({n:i.n,s:i.id})}<div><div class="nm" style="font-size:18px;white-space:normal">${esc(i.n)}</div><div style="margin-top:4px"><span class="ty">${esc(segName(i)==='Mainboard'?'MAIN':segName(i))}</span>${ipoChip(i)}</div></div></div>
- ${i.gmp!=null?`<div class="tile" style="margin-top:12px"><div class="sub">Grey market premium (GMP)${i.gmpU?' · '+esc(i.gmpU):''}</div><b class="${i.gmp>0?'up':i.gmp<0?'dn':''}">${i.gmp>0?'+':''}₹${fN(i.gmp)}</b><div class="sub">${H?`Estimated listing ₹${fN(H+i.gmp)} (${(i.gmp/H*100).toFixed(1)}%) on the upper price.${lr.length?` Per lot: ${i.gmp>=0?'+':'−'}${inr(Math.abs(i.gmp*i.lot))}.`:''}`:''} Unofficial, changes often; not a forecast.</div></div>`:''}
+ ${i.gmp!=null?`<div class="tile" style="margin-top:12px"><div class="sub">IPO Buzz · unofficial premium${i.gmpU?' · '+esc(i.gmpU):''}</div><b class="${i.gmp>0?'up':i.gmp<0?'dn':''}">${i.gmp>0?'+':''}₹${fN(i.gmp)}</b><div class="sub">${H?`Estimated listing ₹${fN(H+i.gmp)} (${(i.gmp/H*100).toFixed(1)}%) on the upper price.${lr.length?` Per lot: ${i.gmp>=0?'+':'−'}${inr(Math.abs(i.gmp*i.lot))}.`:''}`:''} Unofficial, changes often; not a forecast.</div></div>`:''}
  <div class="kv">${facts.map(([k,v])=>`<div><div class="sub">${k}</div><b>${esc(v)}</b></div>`).join('')}</div>
  ${i.st==='listed'&&i.lp?`<div class="sec"><h3>Listing</h3><div class="kv" style="margin-top:4px"><div><div class="sub">Listed at</div><b>₹${f2(i.lp)}</b></div><div><div class="sub">Listing gain</div><b class="${i.lp>=(i.ip||H)?'up':'dn'}">${pc((i.lp/(i.ip||H)-1)*100)}</b></div></div></div>`:''}
  <div class="sec"><h3>Timeline</h3><ul class="tl">${tlRows(i)}</ul></div>
@@ -754,7 +778,7 @@ function openIpo(i){const H=hiP(i),lr=lotRows(i),C=i.cat||{},mx=Math.max(1,...Ob
  ${['open','upcoming'].includes(i.st)?`<p class="note">Apply from your broker app or bank (ASBA) with UPI. The amount stays blocked in your account, not debited, until allotment.</p>`:''}
  ${['closed','allot','listed'].includes(i.st)?`<a class="btn pri" style="text-decoration:none;display:block;text-align:center" href="#allot" data-allot="${esc(i.id)}" data-close>Check allotment for my family</a>`:''}
  ${i.rhp?`<a class="btn" style="text-decoration:none;display:block;text-align:center" href="${esc(i.rhp)}" target="_blank" rel="noopener noreferrer">Prospectus (RHP) from NSE</a>`:''}
- <button class="btn" data-close>Close</button>`)}
+ `)}
 
 /* ---------- Allotment (PANs stay on this device only) ---------- */
 const REG=[[/kfin|karvy/i,'KFin Technologies','https://ipostatus.kfintech.com/'],[/mufg|link\s*intime|intime/i,'MUFG Intime','https://in.mpms.mufg.com/Initial_Offer/public-issues.html'],[/bigshare/i,'Bigshare Services','https://ipo.bigshareonline.com/IPO_Status.html'],[/skyline/i,'Skyline Financial','https://www.skylinerta.com/ipo.php'],[/cameo/i,'Cameo Corporate','https://ipostatus1.cameoindia.com/']];
@@ -768,7 +792,7 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),L=(D?.ipos||[]).fi
  <div class="card"><h2>My PANs<small>${P.length}</small></h2>${P.map((p,i)=>`<div class="pan"><div class="av">${esc(p.name.slice(0,2).toUpperCase())}</div><div><div class="nm">${esc(p.name)}</div><div class="pm">${esc(mask(p.pan))}</div></div><span class="sub">Not checked</span><button class="ib" data-del="${i}" aria-label="Remove ${esc(p.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('')||'<div class="empty">No PANs yet.</div>'}
  <button class="add" id="addPan">+ Add PAN</button></div>
  <div class="card"><h2>IPOs to check</h2>${L.map(i=>`<div class="row" style="cursor:default">${logo({n:i.n,s:i.id})}<div><div class="nm">${esc(i.n)}</div><div class="sub"><span class="ty">${i.t==='SME'?'SME':'MAIN'}</span>${i.st==='allot'?'<span class="st g">Allotment out</span>':i.st==='listed'?'Listed '+esc(i.list):'Allotment '+esc(i.allot)}${i.reg?' · '+esc(regName(i.reg)):''}</div></div><a class="btn pri" style="margin:0;text-decoration:none" href="${esc(regUrl(i.reg))}" target="_blank" rel="noopener noreferrer">Check</a></div>`).join('')||'<div class="empty">No allotments due.</div>'}</div>`;
- $('#addPan').onclick=()=>{openSheet(`<form id="panF"><h2 style="font-size:20px">Add a PAN</h2><input class="in" id="pnN" placeholder="Name, e.g. Amma" required maxlength="30" autocomplete="off"><input class="in" id="pnP" placeholder="PAN, e.g. ABCDE1234F" maxlength="10" required autocomplete="off" style="text-transform:uppercase"><p class="note" id="pnE">Stored only on this phone. Never sent to our servers.</p><button class="btn pri">Save</button><button type="button" class="btn" data-close>Cancel</button></form>`);
+ $('#addPan').onclick=()=>{openSheet(`<form id="panF"><h2 style="font-size:20px">Add a PAN</h2><input class="in" id="pnN" placeholder="Name, e.g. Amma" required maxlength="30" autocomplete="off"><input class="in" id="pnP" placeholder="PAN, e.g. ABCDE1234F" maxlength="10" required autocomplete="off" style="text-transform:uppercase"><p class="note" id="pnE">Stored only on this phone. Never sent to our servers.</p><button class="btn pri">Save</button></form>`);
   $('#panF').onsubmit=e=>{e.preventDefault();const pan=$('#pnP').value.toUpperCase().trim();if(!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){$('#pnE').textContent='That PAN doesn\'t look right. It should be 5 letters, 4 numbers, then 1 letter.';$('#pnE').className='note dn';return}
    const P=store.get('mvp.pans',[]);const nm=$('#pnN').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,30);if(!nm){$('#pnE').textContent='Add a name for this PAN.';$('#pnE').className='note dn';return}
    {const d=P.find(x=>x.pan===pan);if(d){$('#pnE').textContent='This PAN is already saved as '+d.name+'.';$('#pnE').className='note dn';return}}
@@ -791,12 +815,16 @@ const FAQ=[['Is MarketVedaPro free?','Yes. Every page is free to use.'],['Where 
 function renderFaq(){$('#p-faq').innerHTML=band({title:'Questions and answers',p:'How MarketVedaPro works, and how your data is kept.',seed:10})+`<div class="card">${FAQ.map(([q,a])=>`<details class="fq"><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`}
 
 /* ---------- stock sheet ---------- */
-function openSheet(h){$('#sheet').innerHTML=h;$('#sheetW').classList.add('on')}
+function openSheet(h){$('#sheet').innerHTML='<div class="shx"><span class="shg"></span><button type="button" class="shc" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+h;$('#sheet').scrollTop=0;$('#sheetW').classList.add('on')}
 function closeSheet(){$('#sheetW').classList.remove('on')}
-$('#sheetW').addEventListener('click',e=>{if(e.target.id==='sheetW'||e.target.closest('[data-close]'))closeSheet()});
+$('#sheetW').addEventListener('click',e=>{if(!e.target.closest('#sheet')||e.target.closest('[data-close]'))closeSheet()});
+/* swipe the sheet down to close it */
+(()=>{let y0=null,dy=0;const sh=$('#sheet');sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0?e.touches[0].clientY:null;dy=0},{passive:true});
+ sh.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>0){sh.style.transform=`translateY(${dy}px)`;sh.style.transition='none'}},{passive:true});
+ sh.addEventListener('touchend',()=>{sh.style.transition='';sh.style.transform='';if(y0!=null&&dy>110)closeSheet();y0=null})})();
 function openStockSheet(s){$('#sov').classList.remove('on');const on=getW().includes(s.s);
  openSheet(`<div class="row" style="border:0;padding:0;cursor:default">${logo(s)}<div><div class="nm" style="font-size:18px">${esc(s.n||s.s)}</div><div class="sub">${esc(s.s)}${s.sec?' · '+esc(s.sec):''}</div></div><button class="btn ${on?'pri':''}" id="wBtn" style="margin:0">${on?'Saved':'Save'}</button></div>
- <div class="kv"><div><div class="sub">Price</div><b class="big" style="font-size:24px">₹${f2(s.c)}</b></div><div><div class="sub">Today</div>${badge(s)}</div><div><div class="sub">Market cap</div><b>${s.mc?'₹'+(s.mc>=1e5?(s.mc/1e5).toFixed(2)+' lakh Cr':Math.round(s.mc).toLocaleString('en-IN')+' Cr'):'–'}</b></div><div><div class="sub">Size</div><b>${{L:'Large',M:'Mid',S:'Small'}[s.z]||'–'}</b></div></div>${F&&F.f&&F.f[s.s]?(()=>{const f=F.f[s.s];return `<h3 style="font-size:15px;margin:14px 0 6px">Value checklist ${vs(s)}</h3><div class="vm" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${VR.map(r=>{const x=f[r[0]];return `<span class="${okR(f,r)?'ok':''}">${r[1]} ${typeof x==='number'?esc(num(x).toLocaleString('en-IN',{maximumFractionDigits:1}))+r[4]:'–'}</span>`}).join('')}</div><p class="note">Long-term company health, not a signal for tomorrow.</p>`})():''}<button class="btn" data-close>Close</button>`);
+ <div class="kv"><div><div class="sub">Price</div><b class="big" style="font-size:24px">₹${f2(s.c)}</b></div><div><div class="sub">Today</div>${badge(s)}</div><div><div class="sub">Market cap</div><b>${s.mc?'₹'+(s.mc>=1e5?(s.mc/1e5).toFixed(2)+' lakh Cr':Math.round(s.mc).toLocaleString('en-IN')+' Cr'):'–'}</b></div><div><div class="sub">Size</div><b>${{L:'Large',M:'Mid',S:'Small'}[s.z]||'–'}</b></div></div>${F&&F.f&&F.f[s.s]?(()=>{const f=F.f[s.s];return `<h3 style="font-size:15px;margin:14px 0 6px">Value checklist ${vs(s)}</h3><div class="vm" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${VR.map(r=>{const x=f[r[0]];return `<span class="${okR(f,r)?'ok':''}">${r[1]} ${typeof x==='number'?esc(num(x).toLocaleString('en-IN',{maximumFractionDigits:1}))+r[4]:'–'}</span>`}).join('')}</div><p class="note">Long-term company health, not a signal for tomorrow.</p>`})():''}`);
  $('#wBtn').onclick=()=>{let w=getW();w=w.includes(s.s)?w.filter(x=>x!==s.s):[...w,s.s];store.set('mvp.watch',w);openStock(s);renderWatch()}}
 document.addEventListener('click',e=>{const al=e.target.closest('[data-allot]');if(al){store.set('mvp.allotSel',al.dataset.allot);if(typeof renderAllot==='function')setTimeout(renderAllot,0)}},true);
 document.addEventListener('click',e=>{if(e.target.closest('a,.btn,.seg'))return;
@@ -812,7 +840,7 @@ function doS(q){q=q.trim().toLowerCase();const st=(D?.stocks||[]).filter(s=>q&&(
  $('#sRes').innerHTML=(st.length?'<h4>Stocks</h4>'+st.map(stockRow).join(''):'')+(pg.length?'<h4>Pages</h4>'+pg.map(p=>`<a class="row" href="#${p[0]}" style="text-decoration:none"><div class="lg" style="background:var(--sf2);color:var(--ink)">${svg(p[0])}</div><div class="nm">${p[1]}</div><div></div></a>`).join(''):'')||`<p class="mut" style="padding:16px 2px">No results for “${esc(q)}”.</p>`}
 $('#sIn').oninput=e=>doS(e.target.value);
 /* ---------- bell: today's alerts from the live data ---------- */
-$('#nBtn').onclick=()=>{if(!D){openSheet('<h2 style="font-size:20px">Alerts</h2><p class="mut">Prices are still loading.</p><button type="button" class="btn" data-close>Close</button>');return}
+$('#nBtn').onclick=()=>{if(!D){openSheet('<h2 style="font-size:20px">Alerts</h2><p class="mut">Prices are still loading.</p>');return}
   const n=new Date(Date.now()+(330+new Date().getTimezoneOffset())*6e4),td=n.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][n.getMonth()];
   const ip=D.ipos||[],it=[];
   ip.filter(i=>i.open===td&&i.st==='open').forEach(i=>it.push(['Opens today',i.n,(i.pr||'')+' · closes '+(i.close||''),'#ipos']));
@@ -821,7 +849,7 @@ $('#nBtn').onclick=()=>{if(!D){openSheet('<h2 style="font-size:20px">Alerts</h2>
   ip.filter(i=>i.list===td).forEach(i=>it.push(['Lists today',i.n,i.pr||'','#ipos']));
   const W=store.get('mvp.watch',[]),bySym={};(D.stocks||[]).forEach(s=>bySym[s.s]=s);
   W.map(w=>bySym[w.s||w]).filter(s=>s&&Math.abs(s.p)>=3).sort((a,b)=>Math.abs(b.p)-Math.abs(a.p)).forEach(s=>it.push([s.p>=0?'Watchlist: big rise':'Watchlist: big fall',s.n||s.s,pc(s.p)+' · ₹'+f2(s.c),'#watch']));
-  openSheet(`<h2 style="font-size:20px">Alerts</h2><p class="mut" style="font-size:13px;margin:-4px 0 10px">${lv()}</p>${it.length?it.map(a=>`<a class="row" href="${a[3]}" data-close style="text-decoration:none;display:block;padding:10px 0;border-bottom:1px solid var(--ln)"><div class="sub" style="color:var(--c)">${esc(a[0])}</div><b>${esc(a[1])}</b><div class="mut" style="font-size:13px">${esc(a[2])}</div></a>`).join(''):'<p class="mut">Nothing new today. IPO openings, last days, allotments, listings and big moves in your watchlist show up here.</p>'}<div id="pushBox" style="margin-top:14px;padding:12px;border-radius:14px;background:var(--sf2)"></div><button type="button" class="btn" data-close>Close</button>`);pushUI()};
+  openSheet(`<h2 style="font-size:20px">Alerts</h2><p class="mut" style="font-size:13px;margin:-4px 0 10px">${lv()}</p>${it.length?it.map(a=>`<a class="row" href="${a[3]}" data-close style="text-decoration:none;display:block;padding:10px 0;border-bottom:1px solid var(--ln)"><div class="sub" style="color:var(--c)">${esc(a[0])}</div><b>${esc(a[1])}</b><div class="mut" style="font-size:13px">${esc(a[2])}</div></a>`).join(''):'<p class="mut">Nothing new today. IPO openings, last days, allotments, listings and big moves in your watchlist show up here.</p>'}<div id="pushBox" style="margin-top:14px;padding:12px;border-radius:14px;background:var(--sf2)"></div>`);pushUI()};
  $('#sIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const f=$('#sRes .row, #sRes a, #sRes [data-s]');if(f)f.click()}});
 $('#sRes').addEventListener('click',e=>{if(e.target.closest('a'))$('#sov').classList.remove('on')});
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('#sov').classList.remove('on');closeSheet()}});
@@ -837,8 +865,7 @@ async function pushUI(){const box=$('#pushBox');if(!box)return;
  const reg=await pushReg().catch(()=>null);
  if(!reg){box.innerHTML=ios&&!inst?'<b>Phone notifications</b><p class="mut" style="font-size:13px;margin:4px 0 0">On iPhone, first add MarketVedaPro to your Home Screen (Share → Add to Home Screen), then open it from there and turn notifications on here.</p>':'<b>Phone notifications</b><p class="mut" style="font-size:13px;margin:4px 0 0">This browser can\'t show notifications. Open marketvedapro.com in Chrome.</p>';return}
  const sub=await reg.pushManager.getSubscription(),perm=Notification.permission;
- if(sub&&perm==='granted'){box.innerHTML=`<b>Phone notifications are on</b><div style="margin:8px 0">${PUSH_TYPES.map(([k,l])=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px"><input type="checkbox" data-pt="${k}" ${store.get('mvp.push.'+k,1)?'checked':''}> ${l}</label>`).join('')}</div><button type="button" class="btn pri" id="pushTest">Send a test alert</button><p class="note" id="pushTm" style="margin:4px 0 8px"></p><button type="button" class="btn" id="pushOff">Turn off</button>`;
-  $('#pushTest').onclick=async()=>{const m=$('#pushTm');m.textContent='Sending…';try{const r=await (await fetch(DS+'/push/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub.toJSON()})})).json();if(r.error==='not subscribed'){await pushSave(sub,false);m.textContent='Reconnected. Tap again.';return}m.textContent=r.ok?'Sent. It should appear on your phone in a few seconds.':r.error==='wait a minute'?'Sent recently. Try again in a minute.':'Could not send ('+(r.code||r.error)+'). Turn off and on again.'}catch(e){m.textContent='Could not send. Check your internet.'}};
+ if(sub&&perm==='granted'){box.innerHTML=`<b>Phone notifications are on</b><div style="margin:8px 0">${PUSH_TYPES.map(([k,l])=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0;font-size:14px"><input type="checkbox" data-pt="${k}" ${store.get('mvp.push.'+k,1)?'checked':''}> ${l}</label>`).join('')}</div><button type="button" class="btn" id="pushOff">Turn off</button>`;
   box.querySelectorAll('[data-pt]').forEach(c=>c.onchange=async()=>{store.set('mvp.push.'+c.dataset.pt,c.checked?1:0);try{await pushSave(sub,false)}catch(e){}});
   $('#pushOff').onclick=async()=>{try{await fetch(DS+'/push/unsubscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub.toJSON()})})}catch(e){}await sub.unsubscribe().catch(()=>{});pushUI()};return}
  const ready=await fetch(DS+'/push/key').then(r=>r.ok).catch(()=>false);
@@ -855,6 +882,29 @@ async function pushUI(){const box=$('#pushBox');if(!box)return;
 /* keep the server's copy fresh (browsers sometimes renew the push address) */
 setTimeout(async()=>{try{const r=await pushReg();const s=r&&await r.pushManager.getSubscription();if(s&&Notification.permission==='granted'&&Date.now()-store.get('mvp.push.at',0)>3*864e5){await pushSave(s,false);store.set('mvp.push.at',Date.now())}}catch(e){}},8000);
 /* ---------- shell ---------- */
+
+/* ---------- pull down to refresh: gets the newest version of the app and fresh prices ---------- */
+(()=>{const el=document.createElement('div');el.id='ptr';el.innerHTML='<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></i><span>Pull to refresh</span>';document.body.appendChild(el);
+ const T=72;let y0=null,dy=0,busy=0;const blocked=()=>$('#sheetW.on')||$('#sov.on')||$('#adv.on');
+ const set=d=>{const k=Math.min(d,T*1.6);el.style.transform=`translate(-50%,${k-70}px)`;el.style.opacity=Math.min(1,k/T);el.querySelector('svg').style.transform=`rotate(${k/T*300}deg)`;el.querySelector('span').textContent=k>=T?'Release to refresh':'Pull to refresh'};
+ addEventListener('touchstart',e=>{if(busy||blocked()||scrollY>2||e.touches.length>1){y0=null;return}y0=e.touches[0].clientY;dy=0;el.classList.remove('anim')},{passive:true});
+ addEventListener('touchmove',e=>{if(y0==null)return;dy=(e.touches[0].clientY-y0)*.55;if(dy<=0||scrollY>2){if(dy<0)y0=null;return}if(e.cancelable)e.preventDefault();set(dy)},{passive:false});
+ addEventListener('touchend',async()=>{if(y0==null)return;y0=null;el.classList.add('anim');
+  if(dy<T){el.style.transform='translate(-50%,-70px)';el.style.opacity=0;return}
+  busy=1;el.classList.add('go');el.style.transform='translate(-50%,6px)';el.style.opacity=1;el.querySelector('svg').style.transform='';el.querySelector('span').textContent='Getting the latest…';
+  try{const r=await navigator.serviceWorker?.getRegistration();if(r){await r.update().catch(()=>{});const w=r.installing||r.waiting;if(w){w.postMessage('skip');await new Promise(res=>setTimeout(res,900))}}}catch(e){}
+  try{sessionStorage.setItem('mvp.ptr','1')}catch(e){}location.reload()});
+ try{if(sessionStorage.getItem('mvp.ptr')){sessionStorage.removeItem('mvp.ptr');setTimeout(()=>inApp({t:'Up to date',b:'Newest version and latest prices',k:'up'},2500),600)}}catch(e){}})();
+
+/* ---------- our own alert banner inside the app (also shown when a phone alert arrives while the app is open) ---------- */
+let IAB_T=null;function inApp(m,ms){let el=$('#iab');if(!el){el=document.createElement('div');el.id='iab';el.setAttribute('role','status');document.body.appendChild(el)}
+ const k=['up','down','gold','ipo','urgent','allot'].includes(m.k)?m.k:'up';
+ el.innerHTML=`<img src="icons/n/${k}.png" alt=""><div><b>${esc(m.t||'MarketVedaPro')}</b>${m.b?`<span>${esc(m.b)}</span>`:''}</div><button type="button" aria-label="Dismiss">×</button>`;
+ const hide=()=>el.classList.remove('on');el.querySelector('button').onclick=e=>{e.stopPropagation();hide()};
+ el.onclick=()=>{hide();if(m.u){try{const u=new URL(m.u,location.href);if(u.origin===location.origin&&u.hash)location.hash=u.hash}catch(e){}}};
+ requestAnimationFrame(()=>el.classList.add('on'));clearTimeout(IAB_T);IAB_T=setTimeout(hide,ms||7000)}
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data&&e.data.mvpPush&&document.visibilityState==='visible')inApp(e.data.mvpPush)});
+window.MVP_TOAST=inApp;
 /* ---------- live ticks: the stock you are looking at every 2.5 s, the index strip every 5 s (NSE via the data service) ---------- */
 const LT={sym:null,t:[],c:[],busy:0,ib:0,fail:0};
 function flash(el,up){if(!el)return;el.classList.remove('fl-up','fl-dn');void el.offsetWidth;el.classList.add(up?'fl-up':'fl-dn')}
@@ -887,7 +937,7 @@ function macd(c){const a=ema(c,12),b=ema(c,26),m=c.map((_,i)=>a[i]!=null&&b[i]!=
 function bb(c,n=20,k=2){const m=sma(c,n);return{m,u:m.map((v,i)=>{if(v==null)return null;let s2=0;for(let j=i-n+1;j<=i;j++)s2+=(c[j]-v)**2;return v+k*Math.sqrt(s2/n)}),l:m.map((v,i)=>{if(v==null)return null;let s2=0;for(let j=i-n+1;j<=i;j++)s2+=(c[j]-v)**2;return v-k*Math.sqrt(s2/n)})}}
 function vwap(d){const o=[];let pv=0,vv=0,day=null;d.t.forEach((ts,i)=>{const dd=istDay(ts);if(dd!==day){day=dd;pv=0;vv=0}const tp=(d.h[i]+d.l[i]+d.c[i])/3;pv+=tp*(d.v[i]||0);vv+=d.v[i]||0;o.push(vv?pv/vv:null)});return o}
 function openAdv(sym,name){ADV.sym=sym;advInd();let el=$('#adv');if(!el){el=document.createElement('div');el.id='adv';document.body.appendChild(el)}
- el.innerHTML=`<div class="adv-h"><div style="min-width:0"><b>${esc(name)}</b><div class="sub" id="advL">Loading…</div></div><button class="btn" id="advX" style="margin:0">Close</button></div>
+ el.innerHTML=`<div class="adv-h"><div style="min-width:0"><b>${esc(name)}</b><div class="sub" id="advL">Loading…</div></div><button type="button" class="shc" id="advX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <div class="rgs" id="advR">${ADVR.map(([k,t])=>`<button data-r="${k}" class="${k===ADV.r?'on':''}">${t}</button>`).join('')}</div>
  <div class="adv-i" id="advI">${ADVI.map(([k,t])=>`<button data-i="${k}" class="${advInd()[k]?'on':''}">${t}</button>`).join('')}</div>
  <div class="adv-c" id="advC"><canvas id="advK"></canvas></div><p class="note" style="margin:6px 12px">Candles from Yahoo Finance; today's last price from NSE. For learning, not buy or sell advice.</p>`;

@@ -85,7 +85,7 @@ export async function pushApi(req, env, path) {
   if (path === "/push/subscribe") {
     const types = TYPES.filter(t => !body.types || body.types[t] !== 0);
     await env.PUSH.put(id, JSON.stringify({ sub: { endpoint: body.sub.endpoint, keys: { p256dh: body.sub.keys.p256dh, auth: body.sub.keys.auth } }, types, t: Date.now() }));
-    if (body.hello) await send(env, body.sub, { t: "Notifications are on", b: "Market updates at 9:20 AM, 1 PM and 3:45 PM, gold & silver rates, and IPO alerts.", u: SITE, tag: "hello" }).catch(() => 0);
+    if (body.hello) await send(env, body.sub, { t: "✅ MarketVedaPro alerts are on", b: "Nifty & top movers at 9:20 AM, 1 PM and 3:45 PM\nGold & silver rates · IPO opens, last day, allotment", u: SITE, tag: "hello", k: "up" }).catch(() => 0);
     return [{ ok: true, types }];
   }
   if (path === "/push/test") { // a test alert to this phone only, at most once a minute
@@ -187,9 +187,11 @@ async function marketEvents(env, L, now) {
   const mv = x => `${String(x.n || x.s).replace(/ (Ltd|Limited)\.?$/i, "").slice(0, 26)} ${pc(x.p)}`;
   const out = [{
     id: `mkt-${slot}-${day}`, type: "mkt",
-    t: `${TITLE[slot]}: Nifty ${fx0(n.c)} (${pc(n.p)})`,
-    b: [`Sensex ${fx0(s.c)} (${pc(s.p)})`, bk ? `Bank Nifty ${pc(bk.p)}` : "", g ? "Top gainer " + mv(g) : "", l ? "Top loser " + mv(l) : ""].filter(Boolean).join(" · "),
-    u: SITE + "#markets",
+    t: `${n.p >= 0 ? "📈" : "📉"} Nifty ${fx0(n.c)} ${n.p >= 0 ? "▲" : "▼"} ${Math.abs(n.p).toFixed(2)}% · ${TITLE[slot]}`,
+    b: [`Sensex ${fx0(s.c)} ${s.p >= 0 ? "▲" : "▼"} ${Math.abs(s.p).toFixed(2)}%${bk ? ` · Bank Nifty ${bk.p >= 0 ? "▲" : "▼"} ${Math.abs(bk.p).toFixed(2)}%` : ""}`,
+      [g ? "🟢 " + mv(g) : "", l ? "🔴 " + mv(l) : ""].filter(Boolean).join("   ")].filter(Boolean).join("\n"),
+    u: SITE + "#markets", k: n.p >= 0 ? "up" : "down",
+    a: [{ a: "movers", t: "Top movers", u: SITE + "#markets" }, { a: "watch", t: "My watchlist", u: SITE + "#watch" }],
   }];
   const G = late && ymd(dt) !== day ? null : L.gold;
   if (G && G.g24) {
@@ -197,8 +199,9 @@ async function marketEvents(env, L, now) {
     const since = prev && prev.day === day ? ` since ${prev.slot === "am" ? "morning" : "midday"}` : "";
     out.push({
       id: `metal-${slot}-${day}`, type: "metal",
-      t: `${{ am: "Morning", mid: "Midday", pm: "Evening" }[slot]} gold & silver rates`,
-      b: [`Gold 24K ${inr(G.g24 / 10)}/g (${inr(G.g24)} per 10 g)${prev && prev.day === day ? ch(G.g24, prev.g) + since : ""}`, G.s ? `Silver ${inr(G.s)}/kg${prev && prev.day === day && prev.s ? ch(G.s, prev.s) + since : ""}` : ""].filter(Boolean).join(" · "),
+      t: `🪙 Gold 24K ${inr(G.g24 / 10)}/g${prev && prev.day === day && prev.g ? (G.g24 >= prev.g ? " ▲ " : " ▼ ") + inr(Math.abs(G.g24 - prev.g) / 10) : ""} · ${{ am: "Morning", mid: "Midday", pm: "Evening" }[slot]} rates`,
+      k: "gold", a: [{ a: "gold", t: "City-wise rates", u: SITE + "#gold" }],
+      b: [`Gold 24K ${inr(G.g24 / 10)}/g (${inr(G.g24)} per 10 g)${prev && prev.day === day ? ch(G.g24, prev.g) + since : ""}`, G.s ? `Silver ${inr(G.s)}/kg${prev && prev.day === day && prev.s ? ch(G.s, prev.s) + since : ""}` : ""].filter(Boolean).join("\n"),
       u: SITE + "#gold",
       after: () => env.PUSH.put("metalPrev", JSON.stringify({ day, slot, g: G.g24, s: G.s })),
     });
@@ -212,13 +215,13 @@ function ipoEvents(L, now) {
   const td = dmy(now), out = [];
   for (const i of L.ipos || []) {
     const sub = i.sub != null ? ` · ${(+i.sub).toFixed(2)}x subscribed` : "", pr = i.pr || "";
-    if (i.open === td && i.st === "open") out.push({ id: `op-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO opens today`, b: `${i.seg || (i.t === "SME" ? "SME" : "Mainboard")} · ${pr}${i.gmp != null ? ` · GMP ₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
-    if (i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO closes today: apply now`, b: `Last day to bid. Approve the UPI mandate in your bank app before 5 PM.${sub}`, u: SITE + "#ipos" });
+    if (i.open === td && i.st === "open") out.push({ id: `op-${i.id}-${td}`, type: "ipo", t: `🚀 ${short(i.n)} IPO opens today`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.seg || (i.t === "SME" ? "SME" : "Mainboard")} · ${pr}${i.gmp != null && i.gmp > 0 ? ` · Buzz +₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
+    if (i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${i.id}-${td}`, type: "ipo", t: `⏰ Last day: ${short(i.n)} IPO closes today`, k: "urgent", sticky: 1, a: [{ a: "ipo", t: "Apply details", u: SITE + "#ipos" }], b: `Last day to bid. Approve the UPI mandate in your bank app before 5 PM.${sub}`, u: SITE + "#ipos" });
     const tmr = dmy(new Date(now.getTime() + 864e5));
-    if (i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} IPO opens tomorrow`, b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
+    if (i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${i.id}-${td}`, type: "ipo", t: `🗓️ ${short(i.n)} IPO opens tomorrow`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
     const ad = daysSince(i.allot, now);
-    if (i.st === "allot" && ad != null && ad >= 1 && ad <= 3) out.push({ id: `al-${i.id}`, type: "ipo", t: `${short(i.n)} allotment is out`, b: `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot" });
-    if (i.list === td && m < 11 * 60) out.push({ id: `ls-${i.id}-${td}`, type: "ipo", t: `${short(i.n)} lists today`, b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
+    if (i.st === "allot" && ad != null && ad >= 1 && ad <= 3) out.push({ id: `al-${i.id}`, type: "ipo", t: `🎯 ${short(i.n)} allotment is out`, k: "allot", sticky: 1, a: [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }], b: `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot" });
+    if (i.list === td && m < 11 * 60) out.push({ id: `ls-${i.id}-${td}`, type: "ipo", t: `🔔 ${short(i.n)} lists today at 10 AM`, k: "ipo", a: [{ a: "ipo", t: "Listing price", u: SITE + "#ipos" }], b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
   }
   return out;
 }
@@ -228,7 +231,7 @@ const okCode = c => c >= 200 && c < 300, goneCode = c => c === 404 || c === 410;
 async function broadcast(env, ev, budget) {
   const key = "ev:" + ev.id, st = await env.PUSH.get(key, "json") || {};
   if (st.done) return budget;
-  const msg = { t: ev.t, b: ev.b, u: ev.u, tag: ev.id };
+  const msg = { t: ev.t, b: ev.b, u: ev.u, tag: ev.id, k: ev.k, a: ev.a, sticky: ev.sticky };
   let cursor = st.cursor, sent = st.sent || 0; const codes = st.codes || {};
   while (budget > 0) {
     const page = await env.PUSH.list({ prefix: "s:", cursor, limit: Math.min(budget, 1000) });

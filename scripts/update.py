@@ -434,8 +434,8 @@ def ipos(old=None):
             it['reg'] = p['reg']
         if p.get('lot') and not it.get('lot'):
             it['lot'] = p['lot']
-        for k in ('fv', 'lm', 'itype', 'rhp', 'rmax', 'cat', 'catT'):
-            if p.get(k) is not None:
+        for k in ('fv', 'lm', 'itype', 'rhp', 'rmax', 'cat', 'catT', 'size', 'fresh', 'ofs', 'retail', 'slug', 'ex'):
+            if p.get(k) is not None and it.get(k) is None:
                 it[k] = p[k]
         # Official detail: every run while bidding is on (subscription by category moves), once otherwise.
         if it['st'] in ('open',) or not it.get('reg') or not it.get('lot') or 'fv' not in p:
@@ -493,12 +493,23 @@ def watch_merge(out, prev):
             fw = IX.key(it['n']).split(' ')[0]
             x = next((y for y in g if y['key'].split(' ')[0] == fw and short(y['open']) == it.get('open')), None)
         if not x:
+            # not on the GMP page any more (older or listed issues): read its own page once for the issue size
+            if it.get('size') is None and fetched < 16:
+                slug = it.get('slug') or re.sub(r'[^a-z0-9]+', '-', re.sub(r'\b(limited|ltd)\b\.?', '', re.sub(r'\(.*?\)', '', it['n'].lower()))).strip('-')
+                d = IX.watch_detail(get, slug, today)
+                fetched += 1
+                if d.get('size') is not None:
+                    it['slug'] = slug
+                    for k in ('size', 'fresh', 'ofs', 'retail', 'lot', 'fv', 'lm', 'itype'):
+                        if d.get(k) is not None and it.get(k) is None:
+                            it[k] = d[k]
+                time.sleep(0.4)
             continue
         used.add(x['slug'])
         it['slug'] = x['slug']
         if x['gmp'] is not None:
             it['gmp'], it['gmpU'] = x['gmp'], x['upd']
-        if fetched < 10 and (it.get('size') is None or not it.get('lot')) and it['st'] != 'listed':
+        if fetched < 16 and (it.get('size') is None or not it.get('lot')):
             d = IX.watch_detail(get, x['slug'], today)
             fetched += 1
             for k in ('size', 'fresh', 'ofs', 'retail', 'lot'):
