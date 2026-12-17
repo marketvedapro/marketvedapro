@@ -613,6 +613,8 @@ def dp_rates():
     print('gold parsed:', g)
     if 'g24' not in g:
         return None
+    if 'g22' not in g:
+        g['g22'] = round(g['g24'] * 916 / 999)  # 22K = 91.6% pure (916 hallmark)
     g['src'] = 'dP Gold'
     return g
 

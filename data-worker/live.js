@@ -82,6 +82,7 @@ async function gold() {  // same source and rules as the GitHub job: 24K per 10 
     if (name.includes("GOLD") && /916|22 ?K/.test(name) && !g.g22) g.g22 = Math.round(val < 50000 ? val * 10 : val);
     if (name.includes("SILVER") && name.includes("1 KG") && !g.s) g.s = Math.round(val);
   }
+  if (g.g24 && !g.g22) g.g22 = Math.round(g.g24 * 916 / 999);  // 22K = 91.6% pure, the standard hallmark ratio
   return g.g24 ? { ...g, src: "dP Gold" } : null;
 }
 

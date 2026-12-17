@@ -305,6 +305,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .sigbox div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.sigbox div .sub{width:100%}
 .sigbox b{font-size:20px}.sigbox div span:last-child{font-size:13.5px}.sigbox p{margin:6px 0 0;font-size:12.5px;color:var(--mut);line-height:1.45}
 .sigbox.sig-apply{background:color-mix(in srgb,var(--up) 10%,transparent)}.sigbox.sig-avoid{background:color-mix(in srgb,var(--dn) 10%,transparent)}.sigbox.sig-wait{background:var(--sf2);color:var(--tx,inherit)}
+.gtab td,.gtab th{text-align:right}.gtab td:first-child,.gtab th:first-child{text-align:left}.gtab b{font-size:16px}.gtab .sub{font-size:12px}
 </style>
 </head>
 <body>
@@ -841,10 +842,16 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),L=(D?.ipos||[]).fi
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const P=store.get('mvp.pans',[]);P.splice(+b.dataset.del,1);store.set('mvp.pans',P);renderAllot()})}
 
 /* ---------- Gold ---------- */
-function renderGold(){const g=D?.gold;if(!g)return;
- $('#p-gold').innerHTML=band({lbl:`${esc(g.src||'dP Gold')} rate · updated ${ago(D.t)}`,title:'Gold 24K, 1 gram',big:inr(g.g24/10),p:`10 grams: ${inr(g.g24)}`,seal:'Au',seed:8})+`
- <div class="grid2">${[g.g22?['Gold 22K · 1 g',inr(g.g22/10),'10 g: '+inr(g.g22)]:null,g.s?['Silver · 1 kg',inr(g.s),'1 g: '+inr(g.s/1000)]:null,g.mcxs!=null?['MCX silver',pc(g.mcxs),'today']:null].filter(Boolean).map(([t,v,s])=>`<div class="tile"><div class="sub">${t}</div><b>${v}</b><div class="sub">${s}</div></div>`).join('')}</div>
- <p class="note">Rates from dP Gold. Jeweller prices add making charges and GST.</p>`}
+function renderGold(){const g0=D?.gold;if(!g0)return;const g={...g0};if(g.g24&&!g.g22)g.g22=Math.round(g.g24*916/999);
+ const ex=v=>inr(Math.round(v/1.03));
+ $('#p-gold').innerHTML=band({lbl:`Live rate · updated ${ago(D.t)}`,title:'Gold 24K, 1 gram',big:inr(g.g24/10),p:`22K: ${inr(g.g22/10)} per gram · 10 g 24K: ${inr(g.g24)}`,seal:'Au',seed:8})+`
+ <div class="card"><h3 style="margin:0 0 8px;font-size:16px">Today's rates <span class="sub" style="font-weight:400">· incl. 3% GST</span></h3><table class="lt gtab"><tr><th></th><th>1 gram</th><th>10 grams</th></tr>
+ <tr><td><b>Gold 24K</b><div class="sub">999 purity</div></td><td><b>${inr(Math.round(g.g24/10))}</b></td><td><b>${inr(g.g24)}</b></td></tr>
+ <tr><td><b>Gold 22K</b><div class="sub">916 hallmark</div></td><td><b>${inr(Math.round(g.g22/10))}</b></td><td><b>${inr(g.g22)}</b></td></tr>
+ ${g.s?`<tr><td><b>Silver</b><div class="sub">999 · 1 kg ${inr(g.s)}</div></td><td><b>${inr(Math.round(g.s/1000))}</b></td><td><b>${inr(Math.round(g.s/100))}</b></td></tr>`:''}</table></div>
+ <div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px;font-size:16px">Without GST</h3><table class="lt gtab"><tr><th></th><th>1 gram</th><th>10 grams</th></tr>
+ <tr><td>Gold 24K</td><td>${ex(g.g24/10)}</td><td>${ex(g.g24)}</td></tr><tr><td>Gold 22K</td><td>${ex(g.g22/10)}</td><td>${ex(g.g22)}</td></tr>${g.s?`<tr><td>Silver</td><td>${ex(g.s/1000)}</td><td>${ex(g.s/100)}</td></tr>`:''}</table></div>
+ <p class="note">Live bullion rate from dP Gold, including 3% GST. 22K is worked out from 24K at 91.6% purity, the 916 hallmark standard. Jewellers add making charges, and city rates can differ a little. For information only.</p>`}
 
 /* ---------- Watchlist ---------- */
 const getW=()=>store.get('mvp.watch',[]);

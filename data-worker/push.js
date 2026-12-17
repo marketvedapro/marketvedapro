@@ -201,7 +201,7 @@ async function marketEvents(env, L, now) {
       id: `metal-${slot}-${day}`, type: "metal",
       t: `🪙 Gold 24K ${inr(G.g24 / 10)}/g${prev && prev.day === day && prev.g ? (G.g24 >= prev.g ? " ▲ " : " ▼ ") + inr(Math.abs(G.g24 - prev.g) / 10) : ""} · ${{ am: "Morning", mid: "Midday", pm: "Evening" }[slot]} rates`,
       k: "gold", a: [{ a: "gold", t: "City-wise rates", u: SITE + "#gold" }],
-      b: [`Gold 24K ${inr(G.g24 / 10)}/g (${inr(G.g24)} per 10 g)${prev && prev.day === day ? ch(G.g24, prev.g) + since : ""}`, G.s ? `Silver ${inr(G.s)}/kg${prev && prev.day === day && prev.s ? ch(G.s, prev.s) + since : ""}` : ""].filter(Boolean).join("\n"),
+      b: [`24K ${inr(G.g24 / 10)}/g · 22K ${inr((G.g22 || Math.round(G.g24 * 916 / 999)) / 10)}/g · 10 g 24K ${inr(G.g24)}${prev && prev.day === day ? ch(G.g24, prev.g) + since : ""}`, G.s ? `Silver ${inr(G.s)}/kg${prev && prev.day === day && prev.s ? ch(G.s, prev.s) + since : ""}` : ""].filter(Boolean).join("\n"),
       u: SITE + "#gold",
       after: () => env.PUSH.put("metalPrev", JSON.stringify({ day, slot, g: G.g24, s: G.s })),
     });
