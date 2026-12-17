@@ -745,7 +745,7 @@ let IPOL=0;async function ipoLive(){if(Date.now()-IPOL<120000||!D?.ipos)return;I
  try{const r=await fetch(DS+'/ipolive',{cache:'no-store'});const j=r.ok?await r.json():null;if(!j||!j.ipos)return;let ch=0;
   for(const x of j.ipos){const i=D.ipos.find(y=>y.sym&&y.sym===x.sym);if(i&&x.sub!=null&&x.sub!==i.sub){i.sub=x.sub;ch=1}}
   if(ch&&location.hash.startsWith('#ipos'))renderIpos()}catch(e){}}
-function renderIpos(){const L=D?.ipos;if(!L)return;ipoLive();
+function renderIpos(){const L=D?.ipos;if(!L)return;
  const inT=i=>ipoT==='A'||(ipoT==='M'?i.t!=='SME':i.t==='SME');
  const grp=k=>L.filter(i=>inT(i)&&ipGroup(i)===k);
  if(!ipoS)ipoS=grp('open').length?'open':grp('upcoming').length?'upcoming':'allot';

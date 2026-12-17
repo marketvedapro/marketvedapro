@@ -422,6 +422,21 @@ def ipos(old=None):
             rows.append((r, kind))
     prev = {i.get('n'): i for i in (old or [])}
     out, seen = [], set()
+    if not rows and old:
+        # NSE did not answer this run: keep the NSE issues we already have, with today's status from their dates
+        print('::warning::NSE IPO lists empty; keeping the last NSE issues')
+        for p in old:
+            if p.get('src') or not p.get('sym'):
+                continue
+            try:
+                d = {k: IX.ddmon(p.get(k), NOW.date()) for k in ('open', 'close', 'allot', 'list')}
+                if not all(d.values()) or (NOW.date() - d['close']).days > 10:
+                    continue
+                it = dict(p)
+                it['st'] = ipo_status(d['open'], d['close'], d['allot'], d['list'])
+                out.append(it); seen.add(it['n'])
+            except Exception as e:
+                print('::warning::keep', p.get('n'), str(e)[:80])
     for r, kind in rows:
         it = ipo_item(r, kind)
         if not it or it['n'] in seen:
