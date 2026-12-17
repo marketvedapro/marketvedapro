@@ -241,9 +241,13 @@ def nse_stocks():
 def official_close(stocks):
     """After the session, NSE's official close (from the day's bhavcopy) replaces the last traded price.
     They differ when the last trades swing (SME upper-circuit trades at 15:25 vs a 19.80 close, for example)."""
-    ist = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
-    if ist.weekday() > 4 or (ist.hour, ist.minute) < (15, 45):
-        return None
+    now = dt.datetime.now(dt.timezone(dt.timedelta(hours=5, minutes=30)))
+    if now.weekday() < 5 and (9, 0) <= (now.hour, now.minute) < (15, 45):
+        return None                      # session running (or the close not settled yet): live prices
+    day = now.date() if now.weekday() < 5 and (now.hour, now.minute) >= (15, 45) else now.date() - dt.timedelta(days=1)
+    while day.weekday() > 4:             # before the open or on a weekend: the last session's close
+        day -= dt.timedelta(days=1)
+    ist = day
     got = {}
     for url in (f'https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{ist:%d%m%Y}.csv',
                 f'https://nsearchives.nseindia.com/archives/sme/bhavcopy/sme{ist:%d%m%y}.csv'):
@@ -283,7 +287,7 @@ def official_close(stocks):
             x['p'] = round((c - pc) / pc * 100, 2)
         n += 1
     print('official close applied to', n, 'stocks')
-    return ist.strftime('%Y-%m-%d')
+    return ist.isoformat()
 
 
 # ---- registrar company ids, saved while an IPO is on the registrar's allotment page ----
