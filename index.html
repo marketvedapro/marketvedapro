@@ -540,7 +540,7 @@ function renderStockPage(sym){if(isRE(sym)){location.replace('#stocks');return}s
  const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--hdrH',tp.offsetHeight+'px');
  drawChart(sym);fillInfo(sym,s)}
 async function drawChart(sym){const box=$('#cb'),r=spRange,d=await series(sym,r);if(spSym!==sym||spRange!==r||!box)return;
- if(!d||!d.c||d.c.length<2){box.innerHTML='<div class="empty" style="position:absolute;inset:38% 0 auto;text-align:center;background:none">Chart not available right now.</div>';$('#spRg').textContent='';return}
+ if(!d||!d.c||d.c.length<2){const known=!!findStock(sym),intr=r==='1d'||r==='5d';box.innerHTML=`<div class="empty" style="position:absolute;inset:34% 14px auto;text-align:center;background:none;line-height:1.5">${!known?`<b>${esc(sym)} isn't trading on NSE right now.</b><br><small class="mut">It may be suspended, delisted or renamed, so there's no chart or price.</small>`:intr?`<b>Today's chart isn't available for this stock.</b><br><small class="mut">This is usually an SME or newly listed share. Try 1M or 1Y; the live price above still updates.</small>`:`<b>Chart not available for this range yet.</b><br><small class="mut">History for SME and new listings is added after each trading day.</small>`}</div>`;$('#spRg').textContent='';return}
  const W=box.clientWidth||340,H=box.clientHeight||230,c=d.c,t=d.t,mn=Math.min(...c),mx=Math.max(...c),pad=(mx-mn)*.08||1,lo=mn-pad,hi=mx+pad,base=r==='1d'?(d.prev||(()=>{const L=findStock(sym);return L&&L.c&&L.p!=null?L.c/(1+L.p/100):c[0]})()):c[0],last=c[c.length-1],up=last>=base,col=up?'var(--up)':'var(--dn)';
  const X=i=>i/(c.length-1)*W,Y=v=>8+(1-(v-lo)/(hi-lo))*(H-28);
  const path=c.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('');
@@ -1073,13 +1073,16 @@ function openAdv(sym,name){ADV.sym=sym;advInd();let el=$('#adv');if(!el){el=docu
  addEventListener('resize',advDraw);advLoad()}
 function closeAdv(){const el=$('#adv');if(el)el.classList.remove('on');document.documentElement.style.overflow='';ADV.sym=null}
 async function advLoad(){const sym=ADV.sym,r=ADV.r;ADV.d=null;advDraw();const d=await dsGet(`/chart?s=${encodeURIComponent(sym)}.NS&r=${r}&ohlc=1`);if(ADV.sym!==sym||ADV.r!==r)return;
- ADV.d=d&&d.o&&d.c&&d.c.length>1?{t:[...d.t],o:[...d.o],h:[...d.h],l:[...d.l],c:[...d.c],v:[...d.v]}:'none';advDraw()}
+ let x=d&&d.o&&d.c&&d.c.length>1?d:null;
+ if(!x&&!['1dm','5dm'].includes(r)){const h=await hGet('d',sym);const y=h&&h.y;if(y&&y.o&&y.c.length>1){const n={'3mo':63,'6mo':126}[r]||y.c.length,k=Math.max(0,y.c.length-n);x={t:y.t.slice(k),o:y.o.slice(k),h:y.h.slice(k),l:y.l.slice(k),c:y.c.slice(k),v:(y.v||[]).slice(k)}}}
+ if(ADV.sym!==sym||ADV.r!==r)return;
+ ADV.d=x?{t:[...x.t],o:[...x.o],h:[...x.h],l:[...x.l],c:[...x.c],v:[...(x.v&&x.v.length?x.v:x.c.map(()=>0))]}:'none';advDraw()}
 function advTick(q){const d=ADV.d;if(!d||d==='none'||ADV.r!=='1dm')return;const n=d.c.length-1,now=Math.floor(Date.now()/1000),m=Math.floor(now/60)*60;
  if(istDay(m)!==istDay(d.t[n]))return;if(m>d.t[n]){d.t.push(m);d.o.push(q.c);d.h.push(q.c);d.l.push(q.c);d.c.push(q.c);d.v.push(0)}else{d.c[n]=q.c;d.h[n]=Math.max(d.h[n],q.c);d.l[n]=Math.min(d.l[n],q.c)}advDraw()}
 function advDraw(){const box=$('#advC'),cv=$('#advK');if(!box||!cv)return;const W=box.clientWidth,H=box.clientHeight,dpr=devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);const css=getComputedStyle(document.documentElement),C=v=>css.getPropertyValue(v).trim()||'#888';
  const mut=C('--mut'),ln=C('--ln'),upc=C('--up'),dnc=C('--dn'),txt=C('--tx')||'#ddd';g.font='11px Hind,sans-serif';
- const d=ADV.d;if(!d||d==='none'){g.fillStyle=mut;g.textAlign='center';g.fillText(d==='none'?'Candles not available for this stock.':'Loading…',W/2,H/2);if(d==='none')$('#advL').textContent='';return}
+ const d=ADV.d;if(!d||d==='none'){g.fillStyle=mut;g.textAlign='center';g.fillText(d==='none'?(['1dm','5dm'].includes(ADV.r)?'Intraday candles not available for this stock. Try 3M or 1Y.':'Candles not available for this stock yet.'):'Loading…',W/2,H/2);if(d==='none')$('#advL').textContent='';return}
  const I=advInd(),n=d.c.length,low=[I.rsi&&'rsi',I.macd&&'macd'].filter(Boolean),RW=52,PW=W-RW,bot=16,lowH=low.length?Math.min(110,(H-bot)*.22):0,mainH=H-bot-lowH*low.length-6*low.length;
  const lo=Math.min(...d.l),hi=Math.max(...d.h),pad=(hi-lo)*.06||1,pl=lo-pad,ph=hi+pad,X=i=>(i+.5)*PW/n,Y=v=>6+(1-(v-pl)/(ph-pl))*(mainH-12),cw=Math.max(1,PW/n*.7);
  // grid + price axis

@@ -8,7 +8,7 @@ Writes into the folder given as the first argument (the checked-out `hist` branc
   dom.json     {SYM: 'company-site.com'} for logos     (mode info)
 Source: Yahoo Finance. Only real figures are written; a stock that fails is simply skipped.
 """
-import json, os, re, sys, time, urllib.request, urllib.parse, http.cookiejar
+import csv, datetime, io, json, os, re, sys, time, urllib.request, urllib.parse, http.cookiejar
 from concurrent.futures import ThreadPoolExecutor
 
 OUT = sys.argv[1]
@@ -126,6 +126,94 @@ def daily(S):
         if o:
             save(f'{OUT}/d/{s}.json', o); n += 1
     print('daily', n, 'of', len(S))
+    nse_daily([s for s in S if s not in y or len(y[s][0]) < 2])
+
+
+# ---- stocks Yahoo Finance doesn't carry (SME issues, new listings): daily candles from NSE's own bhavcopy files ----
+def bhav(day):
+    """{SYMBOL: (o, h, l, c, v)} for one trading day, main board and SME."""
+    out = {}
+    for url in (f'https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{day:%d%m%Y}.csv',
+                f'https://nsearchives.nseindia.com/archives/sme/bhavcopy/sme{day:%d%m%y}.csv'):
+        b = get(url, tries=2, timeout=20)
+        if not b or b[:1] == b'<':
+            continue
+        rows = list(csv.reader(io.StringIO(b.decode('utf-8', 'ignore'))))
+        if not rows:
+            continue
+        h = [x.strip().upper() for x in rows[0]]
+        def col(*names):
+            for nm in names:
+                if nm in h:
+                    return h.index(nm)
+            return None
+        cs, cr, co, ch, cl, cc, cv = (col('SYMBOL'), col('SERIES'), col('OPEN_PRICE', 'OPEN'), col('HIGH_PRICE', 'HIGH'),
+                                      col('LOW_PRICE', 'LOW'), col('CLOSE_PRICE', 'CLOSE'), col('TTL_TRD_QNTY', 'TOTTRDQTY', 'TOTAL_TRADED_QUANTITY'))
+        if None in (cs, cc):
+            continue
+        for r in rows[1:]:
+            try:
+                if cr is not None and r[cr].strip() not in ('EQ', 'BE', 'BZ', 'SM', 'ST'):
+                    continue
+                f = lambda k: float(r[k].strip()) if k is not None and r[k].strip() not in ('', '-') else None
+                c = f(cc)
+                if c:
+                    out[r[cs].strip()] = (f(co) or c, f(ch) or c, f(cl) or c, c, int(f(cv) or 0))
+            except Exception:
+                pass
+    return out
+
+
+def nse_daily(missing):
+    if not missing:
+        return
+    have, need_from = {}, None
+    today = datetime.date.today()
+    for s in missing:
+        try:
+            o = json.load(open(f'{OUT}/d/{s}.json'))
+            if o.get('src') == 'nse' and o['y']['t']:
+                have[s] = o['y']
+                last = datetime.date.fromtimestamp(o['y']['t'][-1])
+                need_from = min(need_from or last, last)
+                continue
+        except Exception:
+            pass
+        need_from = today - datetime.timedelta(days=370)
+    if need_from is None:
+        need_from = today - datetime.timedelta(days=370)
+    days = [need_from + datetime.timedelta(days=k) for k in range(1, (today - need_from).days + 1)]
+    days = [d for d in days if d.weekday() < 5]
+    print(f'NSE bhavcopy for {len(missing)} stocks Yahoo lacks, {len(days)} days')
+    got = {}
+    for d in days:
+        b = bhav(d)
+        if b:
+            ts = int(datetime.datetime(d.year, d.month, d.day, 4, 0, tzinfo=datetime.timezone.utc).timestamp())
+            for s in missing:
+                if s in b:
+                    got.setdefault(s, []).append((ts,) + b[s])
+        time.sleep(0.25)
+    n = 0
+    for s in missing:
+        rows = {}
+        if s in have:
+            y = have[s]
+            for k, t in enumerate(y['t']):
+                rows[t] = (t, y.get('o', y['c'])[k], y.get('h', y['c'])[k], y.get('l', y['c'])[k], y['c'][k], (y.get('v') or [0] * len(y['t']))[k])
+        for r in got.get(s, []):
+            rows[r[0]] = r
+        R = sorted(rows.values())[-260:]
+        if len(R) < 2:
+            continue
+        y = {'t': [r[0] for r in R], 'o': [r[1] for r in R], 'h': [r[2] for r in R], 'l': [r[3] for r in R], 'c': [r[4] for r in R], 'v': [r[5] for r in R]}
+        wk = {}
+        for k, t in enumerate(y['t']):
+            wk[datetime.date.fromtimestamp(t).isocalendar()[:2]] = k
+        W = sorted(wk.values())
+        save(f'{OUT}/d/{s}.json', {'src': 'nse', 'y': y, 'w': {'t': [y['t'][k] for k in W], 'c': [y['c'][k] for k in W]}, 'm': {'t': [y['t'][k] for k in W], 'c': [y['c'][k] for k in W]}})
+        n += 1
+    print('NSE daily', n, 'of', len(missing))
 
 
 def crumb():

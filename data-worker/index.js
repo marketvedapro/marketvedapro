@@ -5,7 +5,7 @@
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
 
 import { pushApi, pushCron, dataKick } from "./push.js";
-import { liveApi, tickApi, ipoLiveApi, nseChart, nseProbe } from "./live.js";
+import { liveApi, tickApi, ipoLiveApi } from "./live.js";
 import { companiesApi, checkApi } from "./allot.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
@@ -77,7 +77,6 @@ export default {
       if (url.pathname === "/live") { const [b, st] = await liveApi(ctx); return out(req, b, st || 200, b.open ? 30 : 300); }
       if (url.pathname === "/companies") { const [b, st] = await companiesApi(ctx, url.searchParams.get("reg")); return out(req, b, st || 200); }
       if (url.pathname === "/check" && req.method === "POST") { const [b, st] = await checkApi(req); return out(req, b, st || 200); }
-      if (url.pathname === "/nseprobe") return out(req, await nseProbe(url.searchParams.get("p") || "/"));
       if (url.pathname === "/ipolive") { const [b, st] = await ipoLiveApi(ctx); return out(req, b, st || 200); }
       if (url.pathname === "/tick") { const [b, st] = await tickApi(ctx, s); return out(req, b, st || 200); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
@@ -91,7 +90,6 @@ export default {
         const r = url.searchParams.get("r") || "1d";
         if (!RANGES[r]) return out(req, { error: "bad range" }, 400);
         body = await chart(s, r, ohlc).catch(() => null);
-        if (!body && /\.NS$/.test(s)) body = await nseChart(s.slice(0, -3), r, ohlc).catch(() => null); // Yahoo has no data: ask NSE
         age = RANGES[r][2];
       } else if (url.pathname === "/info") {
         body = await info(s); age = 900;
