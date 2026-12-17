@@ -26,9 +26,21 @@ E = html.escape
 PAGES = []  # (path, lastmod, priority)
 
 
+def ind(v, d=0):
+    """Indian digit grouping: 1,04,688.50"""
+    v = round(float(v), d)
+    neg, v = v < 0, abs(v)
+    whole, frac = (('%.' + str(d) + 'f') % v).split('.') if d else (str(int(round(v))), '')
+    if len(whole) > 3:
+        head, tail = whole[:-3], whole[-3:]
+        head = ','.join([head[max(0, i - 2):i] for i in range(len(head), 0, -2)][::-1])
+        whole = head + ',' + tail
+    return ('-' if neg else '') + whole + ('.' + frac if frac else '')
+
+
 def inr(v, d=0):
     try:
-        return '₹' + format(round(float(v), d), ',.%df' % d)
+        return '₹' + ind(v, d)
     except Exception:
         return '–'
 
@@ -98,8 +110,8 @@ for i in ipos:
         hi = float(m[-1])
     facts = [('Status', ST.get(i.get('st'), i.get('st'))), ('Exchange', i.get('ex') or i.get('seg')), ('Price band', i.get('pr')),
              ('Lot size', f'{lot} shares' if lot else None), ('Minimum investment', inr(hi * lot) if hi and lot else None),
-             ('Issue size', f'₹{i["size"]:,.2f} Cr' if i.get('size') else None), ('Fresh issue', f'₹{i["fresh"]:,.2f} Cr' if i.get('fresh') else None),
-             ('Offer for sale', f'₹{i["ofs"]:,.2f} Cr' if i.get('ofs') else None), ('Face value', inr(i['fv'], 2) if i.get('fv') else None),
+             ('Issue size', f'₹{ind(i["size"], 2)} Cr' if i.get('size') else None), ('Fresh issue', f'₹{ind(i["fresh"], 2)} Cr' if i.get('fresh') else None),
+             ('Offer for sale', f'₹{ind(i["ofs"], 2)} Cr' if i.get('ofs') else None), ('Face value', inr(i['fv'], 2) if i.get('fv') else None),
              ('Opens', i.get('open')), ('Closes', i.get('close')), ('Allotment', i.get('allot')), ('Refunds', i.get('refund')),
              ('Shares in demat', i.get('demat')), ('Listing', i.get('list')), ('Listing price', inr(i['lp'], 2) if i.get('lp') else None),
              ('Subscription (overall)', f'{i["sub"]:.2f}×' if i.get('sub') else None),
@@ -144,11 +156,11 @@ def srow(s):
     return f'<tr><td><a href="/stock/{E(s["s"])}/">{E(s["n"])}</a></td><td class="r">{inr(s["c"], 2)}</td><td class="r {"up" if s["p"] >= 0 else "dn"}">{s["p"]:+.2f}%</td></tr>'
 
 
-itb = ''.join(f'<tr><td>{k}</td><td class="r">{v["c"]:,.2f}</td><td class="r {"up" if v["p"] >= 0 else "dn"}">{v["p"]:+.2f}%</td></tr>'
+itb = ''.join(f'<tr><td>{k}</td><td class="r">{ind(v["c"], 2)}</td><td class="r {"up" if v["p"] >= 0 else "dn"}">{v["p"]:+.2f}%</td></tr>'
               for k, v in ix.items() if isinstance(v, dict) and v.get('c'))
 n, sx = ix.get('NIFTY') or {}, ix.get('SENSEX') or {}
 page('share-market-today/', f'Share market today: Nifty, Sensex, top gainers and losers ({TODAY}) | MarketVedaPro',
-     f'Stock market today {TODAY}: Nifty {n.get("c", 0):,.2f} ({n.get("p", 0):+.2f}%), Sensex {sx.get("c", 0):,.2f} ({sx.get("p", 0):+.2f}%). Top NSE gainers and losers.',
+     f'Stock market today {TODAY}: Nifty {ind(n.get("c", 0), 2)} ({n.get("p", 0):+.2f}%), Sensex {ind(sx.get("c", 0), 2)} ({sx.get("p", 0):+.2f}%). Top NSE gainers and losers.',
      f'<h1>Share market today</h1><p class="mut">{TODAY}</p><table><tr><th>Index</th><th class="r">Level</th><th class="r">Change</th></tr>{itb}</table>'
      f'<h2>Top gainers</h2><table>{"".join(map(srow, gain))}</table><h2>Top losers</h2><table>{"".join(map(srow, lose))}</table>'
      '<a class="cta" href="/#today">Open live market in the app</a>', [crumbs(('Home', ''), ('Share market today', 'share-market-today/'))], '0.9')
@@ -163,12 +175,12 @@ for s in top:
         PAGES.append((path, '0.6'))
         continue
     f = fno.get(s['s'])
-    facts = [('NSE symbol', s['s']), ('Price', inr(s['c'], 2)), ('Change', f'{s["p"]:+.2f}%'), ('Market cap', f'₹{s["mc"]:,.0f} Cr'),
+    facts = [('NSE symbol', s['s']), ('Price', inr(s['c'], 2)), ('Change', f'{s["p"]:+.2f}%'), ('Market cap', f'₹{ind(s["mc"])} Cr'),
              ('Face value', inr(s['fv'], 2) if s.get('fv') else None), ('F&O lot size', f'{f["lot"]} shares' if f and f.get('lot') else None),
              ('1 F&O lot', inr(f['lot'] * f['fp']) if f and f.get('lot') else None)]
     tb = ''.join(f'<tr><th>{k}</th><td>{E(str(v))}</td></tr>' for k, v in facts if v)
     page(path, f'{s["n"]} share price today ({s["s"]}) | MarketVedaPro',
-         f'{s["n"]} ({s["s"]}) share price {inr(s["c"], 2)} ({s["p"]:+.2f}%) on {TODAY}. Market cap ₹{s["mc"]:,.0f} Cr. Live chart, fundamentals, events and F&O in MarketVedaPro.',
+         f'{s["n"]} ({s["s"]}) share price {inr(s["c"], 2)} ({s["p"]:+.2f}%) on {TODAY}. Market cap ₹{ind(s["mc"])} Cr. Live chart, fundamentals, events and F&O in MarketVedaPro.',
          f'<p class="mut"><a href="/share-market-today/">Market</a> › {E(s["s"])}</p><h1>{E(s["n"])} share price</h1><p class="mut">NSE: {E(s["s"])} · as of {TODAY}</p>'
          f'<table>{tb}</table><a class="cta" href="/#stock-{E(s["s"])}">Live chart, fundamentals and events</a>',
          [crumbs(('Home', ''), ('Stocks', 'share-market-today/'), (s['n'], path))], '0.6')
