@@ -449,7 +449,7 @@ def ipos(old=None):
             it['reg'] = p['reg']
         if p.get('lot') and not it.get('lot'):
             it['lot'] = p['lot']
-        for k in ('fv', 'lm', 'itype', 'rhp', 'rmax', 'cat', 'catT', 'size', 'fresh', 'ofs', 'retail', 'slug', 'ex'):
+        for k in ('fv', 'lm', 'itype', 'rhp', 'rmax', 'cat', 'catT', 'cs', 'size', 'fresh', 'ofs', 'retail', 'slug', 'ex'):
             if p.get(k) is not None and it.get(k) is None:
                 it[k] = p[k]
         # Official detail: every run while bidding is on (subscription by category moves), once otherwise.
@@ -458,12 +458,12 @@ def ipos(old=None):
             it['reg'] = it.get('reg') or d.get('reg')
             if d.get('lot') and not it.get('lot'):
                 it['lot'] = d['lot']
-            for k in ('fv', 'lm', 'itype', 'rhp', 'rmax', 'cat', 'catT'):
+            for k in ('fv', 'lm', 'itype', 'rhp', 'rmax', 'cat', 'catT', 'cs'):
                 if d.get(k) is not None:
                     it[k] = d[k]
             time.sleep(0.3)
         if it['st'] == 'upcoming':
-            it.pop('cat', None); it.pop('catT', None)
+            it.pop('cat', None); it.pop('catT', None); it.pop('cs', None)
         it['seg'] = 'NSE SME' if it['t'] == 'SME' else 'MAIN'
         if it['t'] == 'SME':
             it['ex'] = 'NSE SME'

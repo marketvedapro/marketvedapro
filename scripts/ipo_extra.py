@@ -173,7 +173,7 @@ def nse_extra(j):
         return out
     rows = ((j.get('activeCat') or {}).get('dataList') or [])[1:] or [
         {'category': r.get('category'), 'noOfTotalMeant': r.get('noOfTime')} for r in (j.get('bidDetails') or [])]
-    cat = {}
+    cat, cs = {}, {}
     for r in rows:
         c = str(r.get('category') or '').strip()
         for k, pat in CAT:
@@ -181,6 +181,13 @@ def nse_extra(j):
                 v = num(r.get('noOfTotalMeant'))
                 if v is not None:
                     cat[k] = round(v, 2)
+                # shares offered and bid, for allotment chances per application
+                off = num(r.get('noOfShareOffered') or r.get('noOfSharesOffered'))
+                bid = num(r.get('noOfSharesBid') or r.get('noOfsharesBid'))
+                if off and bid is not None:
+                    cs[k] = [int(off), int(bid)]
+    if cs:
+        out['cs'] = cs
     if cat:
         out['cat'] = cat
         upd = (j.get('activeCat') or {}).get('updateTime')

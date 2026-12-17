@@ -295,6 +295,15 @@ html{scroll-padding-top:var(--hdrH,96px)}
 #iab img{width:40px;height:40px;border-radius:11px;flex:none}
 #iab div{flex:1;min-width:0}#iab b{display:block;font-size:14.5px;line-height:1.3}#iab span{display:block;font-size:13px;color:var(--mut);white-space:pre-line;line-height:1.4;margin-top:2px}
 #iab button{flex:none;width:28px;height:28px;border:0;background:transparent;color:var(--mut);font-size:20px;cursor:pointer}
+
+.sig{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;font:700 11.5px Hind,sans-serif;vertical-align:1px}
+.sig-apply{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}
+.sig-wait{background:var(--sf2);color:var(--mut)}
+.sig-avoid{background:color-mix(in srgb,var(--dn) 18%,transparent);color:var(--dn)}
+.sigbox{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--ln)}
+.sigbox div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.sigbox div .sub{width:100%}
+.sigbox b{font-size:20px}.sigbox div span:last-child{font-size:13.5px}.sigbox p{margin:6px 0 0;font-size:12.5px;color:var(--mut);line-height:1.45}
+.sigbox.sig-apply{background:color-mix(in srgb,var(--up) 10%,transparent)}.sigbox.sig-avoid{background:color-mix(in srgb,var(--dn) 10%,transparent)}.sigbox.sig-wait{background:var(--sf2);color:var(--tx,inherit)}
 </style>
 </head>
 <body>
@@ -324,7 +333,8 @@ html{scroll-padding-top:var(--hdrH,96px)}
   <section class="page" id="p-charges"></section>
   <section class="page" id="p-apps"></section>
   <section class="page" id="p-learn"></section>
-  <p class="disc"><a href="welcome.html">Watch intro</a> · <a href="#faq">FAQ</a> · Market information and research signals for learning only. Not buy or sell advice.</p>
+  <section class="page" id="p-terms"></section>
+  <p class="disc"><a href="welcome.html">Watch intro</a> · <a href="#faq">FAQ</a> · <a href="#terms">Terms</a> · For study and information only. We do not tell you to buy or sell.</p>
 </main>
 
 <div class="dock"><nav id="dock" aria-label="Sections"></nav></div>
@@ -350,10 +360,11 @@ const IC={more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/
  allot:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
  gold:'<path d="M4 20h7l-1.5-5h-4zM13 20h7l-1.5-5h-4zM8.5 13h7L14 8h-4z"/>',
  watch:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/>',
+ terms:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',
  faq:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>'};
 const PAGES=[['today','Today','today brief nifty sensex market mood'],['tomorrow','Tomorrow','tomorrow watch next day may rise fall'],['fno','F&O','futures options f&o lots calls puts'],['markets','Markets','indices sectors nifty bank vix'],['stocks','Stocks','top gainers losers movers all-time high low value stocks pe pb roe roce checklist'],['ipos','IPOs','ipo gmp subscription mainboard sme'],['allot','Allotment','allotment status pan registrar'],['gold','Gold','gold silver rate dp gold'],['watch','Watchlist','watchlist saved stocks']];
-const XPAGES=[['faq','FAQ','faq help questions pan safe install'],['news','News','news market headlines ipo stocks'],['subs','IPO subscription','ipo subscription status times subscribed gmp board'],['charges','Charges calculator','brokerage stt stamp duty charges calculator profit'],['apps','My applications','my ipo applications tracker money blocked'],['learn','IPO guides','learn ipo guide how to apply asba lot'],['more','More','more menu tools']];
-const MORE_OF=new Set(['more','news','subs','charges','apps','learn','faq']);
+const XPAGES=[['faq','FAQ','faq help questions pan safe install'],['news','News','news market headlines ipo stocks'],['subs','IPO subscription','ipo subscription status times subscribed gmp board'],['charges','Charges calculator','brokerage stt stamp duty charges calculator profit'],['apps','My applications','my ipo applications tracker money blocked'],['learn','IPO guides','learn ipo guide how to apply asba lot'],['terms','Terms & disclaimer','terms conditions disclaimer legal sebi nse data study only'],['more','More','more menu tools']];
+const MORE_OF=new Set(['more','news','subs','charges','apps','learn','faq','terms']);
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const arr=p=>`<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${p>=0?'M6 2l4 6H2z':'M6 10l4-6H2z'}" fill="currentColor"/></svg>`;
 /* Header (logo + index ticker) and bottom bar stay put; only the page between them scrolls.
@@ -568,8 +579,8 @@ const GUIDES=[
 /* ---------- More: every section and tool in one place ---------- */
 const DOCKC={today:'#a99bff',tomorrow:'#4cb9e6',fno:'#e85aa3',markets:'#b7d14f',stocks:'#d99a66',ipos:'#f3a03f',allot:'#bdb8a6',gold:'#e7c350',watch:'#e58a8a'};
 function renderMore(){$('#p-more').innerHTML=band({title:'Everything in MarketVedaPro',p:'All sections and tools.',seed:11})+
- `<div class="mgrid">${[...PAGES.map(p=>[p[0],p[1]]),['news','News'],['subs','IPO subscription'],['charges','Charges calculator'],['apps','My applications'],['learn','IPO guides'],['faq','FAQ']].map(([k,t])=>`<a href="#${k}" style="--k:${DOCKC[k]||'#8fc7b5'}"><i>${svg(k)}</i>${t}</a>`).join('')}<a href="welcome.html"><i>${svg('today')}</i>Watch intro</a></div>`;
- renderNews();renderSubs();renderCharges();renderApps();renderLearn()}
+ `<div class="mgrid">${[...PAGES.map(p=>[p[0],p[1]]),['news','News'],['subs','IPO subscription'],['charges','Charges calculator'],['apps','My applications'],['learn','IPO guides'],['faq','FAQ'],['terms','Terms & disclaimer']].map(([k,t])=>`<a href="#${k}" style="--k:${DOCKC[k]||'#8fc7b5'}"><i>${svg(k)}</i>${t}</a>`).join('')}<a href="welcome.html"><i>${svg('today')}</i>Watch intro</a></div>`;
+ renderNews();renderSubs();renderCharges();renderApps();renderLearn();renderTerms()}
 /* ---------- News (Google News, refreshed every 15 minutes in market hours) ---------- */
 let newsTag='All';
 function renderNews(){const L=(X2&&X2.news)||[],tags=['All',...new Set(L.map(n=>n.tag).filter(Boolean))];const el=$('#p-news');
@@ -723,7 +734,9 @@ function lotRows(i){const H=hiP(i),L=i.lot;if(!H||!L)return[];const C=H*L,r=[];
  return r.map(([k,n])=>[k,n,n*L,n*C])}
 const minInv=i=>{const r=lotRows(i);return r.length?r[0][3]:null};
 function gmpLine(i){if(i.gmp==null)return'';const H=hiP(i),pct=H?i.gmp/H*100:null;
- return `<span class="${i.gmp>0?'up':i.gmp<0?'dn':''}"><b>${i.gmp>0?'+':''}₹${fN(i.gmp)}</b>${H?` · est. ₹${fN(H+i.gmp)} (${pct>=0?'+':''}${pct.toFixed(1)}%)`:''}</span>`}
+ const lots=isSME(i)?2:1,sh=i.lot?i.lot*lots:null,pl=sh?i.gmp*sh:null,cl=i.gmp>0?'up':i.gmp<0?'dn':'';
+ if(pl!=null&&H)return `<span class="${cl}"><b>${pl>0?'+':pl<0?'−':''}${inr(Math.abs(pl))}</b> per ${lots>1?lots+' lots':'lot'} (${pct>=0?'+':''}${pct.toFixed(1)}%)</span>`;
+ return `<span class="${cl}"><b>${i.gmp>0?'+':''}₹${fN(i.gmp)}</b>${H?` (${pct>=0?'+':''}${pct.toFixed(1)}%)`:''}</span>`}
 function ipoChip(i){const c=dDiff(i.close),o=dDiff(i.open),a=dDiff(i.allot),l=dDiff(i.list);
  if(i.st==='open'){if(c===0)return'<span class="chip hot">Closes today · apply by 5 PM</span>';if(o===0)return'<span class="chip hot">Opens today</span>';return`<span class="chip g">Open · closes ${esc(dayLbl(i.close))}</span>`}
  if(i.st==='upcoming')return`<span class="chip${o===1?' hot':''}">Opens ${esc(dayLbl(i.open))}</span>`;
@@ -731,12 +744,35 @@ function ipoChip(i){const c=dDiff(i.close),o=dDiff(i.open),a=dDiff(i.allot),l=dD
  if(i.st==='allot')return`<span class="chip g">Allotment out</span><span class="chip${dDiff(i.list)===0?' hot':''}">Lists ${esc(dayLbl(i.list))}${dDiff(i.list)===0?' 10 AM':''}</span>`;
  if(i.lp&&(i.ip||hiP(i))){const g=(i.lp/(i.ip||hiP(i))-1)*100;return`<span class="chip ${g>=0?'g':'r'}">Listed ${g>=0?'+':''}${g.toFixed(1)}%</span>`}
  return`<span class="chip">Listed ${esc(i.list||'')}</span>`}
+
+/* allotment chance per application (estimate from NSE's category bids; registrar's exact counts come after closing) */
+function ipoChances(i){const cs=i.cs,L=i.lot,H=hiP(i);if(!cs||!L||!H)return[];const C=H*L,out=[];
+ const rm=Math.max(1,Math.floor((i.rmax||200000)/C));
+ const row=(k,lbl,lots,avg,note)=>{const c=cs[k];if(!c||!c[0])return;const apps=Math.floor(c[0]/(lots*L)),got=c[1]/(lots*L*avg);if(!apps)return;
+  const ch=got>0?Math.min(1,apps/got):1;out.push({lbl,apps,got:Math.round(got),ch,note})};
+ if(isSME(i))row('r','Individual (2 lots)',2,1.1);else row('r','Retail',1,1.2);
+ if(!isSME(i))row('s','Small HNI',rm+1,1.15);
+ return out}
+const chTxt=c=>c.ch>=.95?'Almost every applicant':c.ch>=.5?`About ${Math.round(c.ch*10)} in 10`:`About 1 in ${Math.max(2,Math.round(1/c.ch))}`;
+/* MarketVedaPro signal: Buzz + subscription, rules shown to the user */
+function ipoSignal(i){if(!['open','upcoming','closed'].includes(i.st))return null;const H=hiP(i);if(!H)return null;
+ const bz=i.gmp!=null?i.gmp/H*100:null,C=i.cat||{},q=C.q,t=C.t!=null?C.t:i.sub,r=C.r,why=[];
+ if(bz==null&&t==null)return null;
+ if(bz!=null)why.push(`Buzz ${bz>=0?'+':''}${bz.toFixed(1)}% over the issue price`);
+ if(q!=null&&!isSME(i))why.push(`QIB ${fN(q)}×`);if(t!=null&&i.st!=='upcoming')why.push(`overall ${fN(t)}×`);
+ const lastDay=dDiff(i.close)<=0,sme=isSME(i);let k;
+ if(bz!=null&&(bz>=15||(bz>=8&&((q||0)>=5||(t||0)>=10))))k='apply';
+ else if((bz!=null&&bz<=1&&(i.st==='upcoming'||lastDay||(t!=null&&t<1.5)))||(lastDay&&t!=null&&t<1))k='avoid';
+ else k='wait';
+ if(sme&&k==='apply'&&(t||0)<3&&lastDay)k='wait';
+ const L={apply:['Apply','Strong buzz and demand'],wait:['Neutral','Apply only if you like the business'],avoid:['Avoid','Weak buzz and weak demand']}[k];
+ return{k,lbl:L[0],sub:L[1],why}}
 function ipoCard(i){const g=ipGroup(i),mi=minInv(i);
  const base=i.ip||hiP(i),now=(D.stocks||[]).find(x=>x.s===i.sym),gp=(v)=>base&&v?` <small class="${v>=base?'up':'dn'}">${v>=base?'+':''}${((v/base-1)*100).toFixed(1)}%</small>`:'';
  const m3=g==='listed'?[['Issue price',base?'₹'+fN(base):(i.pr||'–')],['Listed at',i.lp?'₹'+f2(i.lp)+gp(i.lp):'–'],['Price now',now?'₹'+f2(now.c)+gp(now.c):'–']]
   :[['Price',i.pr||'TBA'],['Min. investment',mi?inr(mi):'–'],['Issue size',cr(i.size)]];
  const sub=i.sub!=null&&i.st!=='upcoming'?(+i.sub>0?`<span>Subscribed <b>${fN(i.sub)}×</b></span>`:'<span class="sub">No bids yet</span>'):i.st==='upcoming'?`<span class="sub">${esc(i.open)} – ${esc(i.close)}</span>`:'<span></span>';
- return `<div class="ipc" data-ipo="${esc(i.id)}" role="button" tabindex="0"><div class="hd">${logo({n:i.n,s:i.id})}<div><div class="nm">${esc(i.n.replace(/ Limited$| Ltd\.?$/i,''))}</div><div style="margin-top:4px"><span class="ty">${segName(i)==='Mainboard'?'MAIN':esc(segName(i))}</span>${ipoChip(i)}</div></div></div>
+ return `<div class="ipc" data-ipo="${esc(i.id)}" role="button" tabindex="0"><div class="hd">${logo({n:i.n,s:i.id})}<div><div class="nm">${esc(i.n.replace(/ Limited$| Ltd\.?$/i,''))}</div><div style="margin-top:4px"><span class="ty">${segName(i)==='Mainboard'?'MAIN':esc(segName(i))}</span>${ipoChip(i)}${(()=>{const S=ipoSignal(i);return S?`<span class="sig sig-${S.k}">${S.lbl}</span>`:''})()}</div></div></div>
  <div class="ipm">${m3.map(([k,v])=>`<div><span>${k}</span><b>${String(v).includes('<small')?v:esc(v)}</b></div>`).join('')}</div>
  <div class="gm">${sub}<span>${i.gmp!=null?'Buzz '+gmpLine(i):''}</span></div>
  ${g==='allot'?`<div class="act"><a class="btn ${i.st==='allot'?'pri':''}" href="#allot" data-allot="${esc(i.id)}" style="text-decoration:none;display:block;text-align:center">${i.st==='allot'?'Check allotment for my family':'Allotment '+esc(dayLbl(i.allot))+' · set up my PANs'}</a></div>`:''}</div>`}
@@ -768,10 +804,12 @@ function openIpo(i){const H=hiP(i),lr=lotRows(i),C=i.cat||{},mx=Math.max(1,...Ob
  const sbar=(k,lbl)=>C[k]!=null?`<div class="sb"><span>${lbl}</span><div class="sbr"><i style="width:${Math.min(100,C[k]/mx*100)}%"></i></div><b>${fN(C[k])}×</b></div>`:'';
  const facts=[['Price band',i.ip?'₹'+fN(i.ip)+' (final)':(i.pr||'TBA')],['Lot size',i.lot?fN(i.lot)+' shares':'–'],['Min. investment',minInv(i)?inr(minInv(i)):'–'],['Issue size',cr(i.size)],['Fresh issue',cr(i.fresh)],['Offer for sale',cr(i.ofs)],['Face value',i.fv!=null?'₹'+fN(i.fv)+' per share':'–'],['Issue type',i.itype||'–'],['Listing at',i.ex||(i.t==='SME'?'NSE SME':'NSE & BSE')],['Retail quota',i.retail!=null?fN(i.retail)+'%':(isSME(i)?'–':'–')]].filter(([,v])=>v!=='–');
  openSheet(`<div class="row" style="border:0;padding:0;cursor:default">${logo({n:i.n,s:i.id})}<div><div class="nm" style="font-size:18px;white-space:normal">${esc(i.n)}</div><div style="margin-top:4px"><span class="ty">${esc(segName(i)==='Mainboard'?'MAIN':segName(i))}</span>${ipoChip(i)}</div></div></div>
- ${i.gmp!=null?`<div class="tile" style="margin-top:12px"><div class="sub">IPO Buzz · unofficial premium${i.gmpU?' · '+esc(i.gmpU):''}</div><b class="${i.gmp>0?'up':i.gmp<0?'dn':''}">${i.gmp>0?'+':''}₹${fN(i.gmp)}</b><div class="sub">${H?`Estimated listing ₹${fN(H+i.gmp)} (${(i.gmp/H*100).toFixed(1)}%) on the upper price.${lr.length?` Per lot: ${i.gmp>=0?'+':'−'}${inr(Math.abs(i.gmp*i.lot))}.`:''}`:''} Unofficial, changes often; not a forecast.</div></div>`:''}
+ ${i.gmp!=null?`<div class="tile" style="margin-top:12px"><div class="sub">IPO Buzz · unofficial premium${i.gmpU?' · '+esc(i.gmpU):''}</div><b class="${i.gmp>0?'up':i.gmp<0?'dn':''}">${i.lot?`${i.gmp>=0?'+':'−'}${inr(Math.abs(i.gmp*i.lot*(isSME(i)?2:1)))} per ${isSME(i)?'2 lots':'lot'}`:`${i.gmp>0?'+':''}₹${fN(i.gmp)} per share`}${H?` (${(i.gmp/H*100)>=0?'+':''}${(i.gmp/H*100).toFixed(1)}%)`:''}</b><div class="sub">${H?`₹${fN(i.gmp)} per share over the ₹${fN(H)} issue price, so an estimated listing near ₹${fN(H+i.gmp)}.`:''} Unofficial, changes often; not a forecast.</div></div>`:''}
+ ${(()=>{const S=ipoSignal(i);return S?`<div class="sigbox sig-${S.k}"><div><span class="sub">MarketVedaPro signal</span><b>${S.lbl}</b><span>${esc(S.sub)}</span></div><p>${esc(S.why.join(' · '))}. Rules: Apply when Buzz is 15%+ (or 8%+ with QIB 5×+ / overall 10×+); Avoid when Buzz is ~0% and demand is weak. ${isSME(i)?'SME issues carry higher risk. ':''}Signal only, not investment advice.</p></div>`:''})()}
  <div class="kv">${facts.map(([k,v])=>`<div><div class="sub">${k}</div><b>${esc(v)}</b></div>`).join('')}</div>
  ${i.st==='listed'&&i.lp?`<div class="sec"><h3>Listing</h3><div class="kv" style="margin-top:4px"><div><div class="sub">Listed at</div><b>₹${f2(i.lp)}</b></div><div><div class="sub">Listing gain</div><b class="${i.lp>=(i.ip||H)?'up':'dn'}">${pc((i.lp/(i.ip||H)-1)*100)}</b></div></div></div>`:''}
  <div class="sec"><h3>Timeline</h3><ul class="tl">${tlRows(i)}</ul></div>
+ ${(()=>{const X=ipoChances(i);return X.length?`<div class="sec"><h3>Allotment chances</h3><table class="lt"><tr><th>Category</th><th>Applications offered</th><th>Applied (est.)</th><th>Chance</th></tr>${X.map(c=>`<tr><td>${c.lbl}</td><td>${fN(c.apps)}</td><td>${fN(c.got)}</td><td><b class="${c.ch>=.5?'up':''}">${chTxt(c)}</b></td></tr>`).join('')}</table><p class="note">Estimated from NSE's category bids${i.catT?' ('+esc(i.catT)+')':''}. Allotment is a lottery; each winner gets one minimum application. Exact application counts come from the registrar after closing.</p></div>`:''})()}
  ${i.cat||i.sub!=null?`<div class="sec"><h3>Subscription${i.catT?`<span class="sub" style="font-weight:400"> · ${esc(i.catT)}</span>`:''}</h3>${i.cat?sbar('q','QIB')+sbar('n','NII (HNI)')+sbar('b','Big HNI')+sbar('s','Small HNI')+sbar('r','Retail')+sbar('e','Employees')+sbar('t','Total'):`<div class="sb"><span>Total</span><div class="sbr"><i style="width:100%"></i></div><b>${fN(i.sub)}×</b></div>`}<p class="note">${i.cat?'NSE and BSE bids together, by investor category.':'Times subscribed, all categories.'}</p></div>`:''}
  ${lr.length?`<div class="sec"><h3>How much to apply</h3><table class="lt"><tr><th>Category</th><th>Lots</th><th>Shares</th><th>Amount</th></tr>${lr.map(([k,n,sh,a])=>`<tr><td>${k}</td><td>${n}</td><td>${fN(sh)}</td><td>${inr(a)}</td></tr>`).join('')}</table><p class="note">At the upper price ₹${fN(H)}. Retail can apply up to ₹2 lakh${isSME(i)?'; SME issues need at least 2 lots':''}.</p></div>`:''}
  <div class="sec"><h3>Who handles it</h3><div class="kv" style="margin-top:4px"><div><div class="sub">Registrar</div><b>${esc(regName(i.reg)||'–')}</b></div><div><div class="sub">Lead manager</div><b style="font-weight:500;font-size:13.5px">${esc(i.lm||'–')}</b></div></div></div>
@@ -812,6 +850,22 @@ function renderWatch(){const w=getW(),a=(D?.stocks||[]).filter(s=>w.includes(s.s
 
 /* ---------- FAQ ---------- */
 const FAQ=[['Is MarketVedaPro free?','Yes. Every page is free to use.'],['Where do prices come from?','NSE market data (indices and global cues from Yahoo Finance, gold from dP Gold), refreshed every 15 minutes while the market is open (Monday to Friday, 9:15 AM to 3:30 PM).'],['Are the signals buy or sell advice?','No. Tomorrow\'s watch and F&O signals are research for learning only, not investment advice.'],['Is my PAN safe?','Your PANs are saved only on your own phone. We never store or log them.'],['How do I install the app?','On Android, tap Install when asked. On iPhone, open the Safari menu, tap Share, then Add to Home Screen.']];
+
+const TERMS=[
+ ['For study and information only','MarketVedaPro shows market data, IPO details and our own signals so you can learn and follow the market. Nothing here is investment advice, a recommendation, or an offer to buy or sell any share, IPO, gold, silver or other product. We never tell you to buy or sell.'],
+ ['Not registered with SEBI','MarketVedaPro and Pro Apps are not SEBI-registered investment advisers or research analysts, and not stock brokers. Before you invest, talk to a SEBI-registered adviser and read the official documents (such as the RHP of an IPO).'],
+ ['Where the data comes from','Prices, indices and IPO details come from public pages of NSE and BSE, and from other public sources such as Yahoo Finance and IPO trackers. Gold and silver rates come from public rate feeds. We are not linked to, approved by or sponsored by NSE, BSE or SEBI. All exchange data belongs to its owners.'],
+ ['Data can be late or wrong','Data can be delayed, incomplete or wrong, and can change without notice. Always check the price, dates and figures on NSE, BSE, your broker or the registrar before you act.'],
+ ['Signals, IPO Buzz and allotment chances','“Apply / Neutral / Avoid”, top picks, F&O signals, IPO Buzz (unofficial premium talk) and allotment chances are simple rules and estimates worked out by our software. They are not forecasts and not advice. IPO Buzz is not published by NSE or BSE.'],
+ ['Your decisions, your risk','Investing and trading carry risk, and you can lose money. You alone decide what to buy or sell and you are responsible for the result. MarketVedaPro and Pro Apps are not liable for any loss arising from use of this app or its data.'],
+ ['Your PANs and data','PANs you save for allotment checks stay on your own phone. Phone alerts store only the address your browser gives us to deliver them; you can turn them off any time.'],
+ ['Changes','We may update these terms. Using MarketVedaPro means you accept the terms shown here. Questions: support.proapps@gmail.com.']];
+function renderTerms(){const el=$('#p-terms');if(!el)return;el.innerHTML=band({title:'Terms & disclaimer',p:'Please read before using MarketVedaPro.',seed:12})+`<div class="card">${TERMS.map(([h,b])=>`<h3 style="margin:14px 0 4px;font-size:16px">${h}</h3><p style="margin:0;line-height:1.55">${b}</p>`).join('')}<p class="note" style="margin-top:16px">Last updated 17 Dec 2026.</p></div>`}
+setTimeout(renderTerms,0);
+/* first open: a short notice, accepted once */
+setTimeout(()=>{try{if(localStorage.getItem('mvp.terms')==='1')return}catch(e){return}
+ openSheet(`<h2 style="font-size:20px;margin:0 0 6px">Before you start</h2><p style="line-height:1.55;margin:0 0 10px">MarketVedaPro is for <b>study and information only</b>. We show NSE/BSE and other public data with our own signals. We do <b>not</b> tell you to buy or sell, and we are not SEBI-registered advisers. Data can be late or wrong; check with your broker before you invest.</p><p class="mut" style="font-size:13px;margin:0 0 12px">By using the app you accept our <a href="#terms" data-close>Terms &amp; disclaimer</a>.</p><button type="button" class="btn pri" data-close style="width:100%" onclick="try{localStorage.setItem('mvp.terms','1')}catch(e){}">I understand</button>`);
+ },1500);
 function renderFaq(){$('#p-faq').innerHTML=band({title:'Questions and answers',p:'How MarketVedaPro works, and how your data is kept.',seed:10})+`<div class="card">${FAQ.map(([q,a])=>`<details class="fq"><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`}
 
 /* ---------- stock sheet ---------- */
