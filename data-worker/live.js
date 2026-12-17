@@ -64,13 +64,32 @@ async function yahooIdx(keys) {
   return out;
 }
 
+const DP = "https://statewisebcast.dpgold.in:7768/VOTSBroadcastStreaming/Services/xml/GetLiveRateByTemplateID/dpgold";
+async function gold() {  // same source and rules as the GitHub job: 24K per 10 g, silver per kg
+  const t = await (await fetch(DP, { headers: { "User-Agent": UA } })).text();
+  const g = {};
+  for (const line of t.split(/\r?\n/)) {
+    const p = line.split("\t").map(x => x.trim());
+    if (p.length < 5) continue;
+    const name = p[2].toUpperCase(), val = num(p[4]) || num(p[3]);
+    if (!val) continue;
+    if (name.includes("GOLD") && name.includes("999") && !g.g24) g.g24 = Math.round(val < 50000 ? val * 10 : val);
+    if (name.includes("GOLD") && /916|22 ?K/.test(name) && !g.g22) g.g22 = Math.round(val < 50000 ? val * 10 : val);
+    if (name.includes("SILVER") && name.includes("1 KG") && !g.s) g.s = Math.round(val);
+  }
+  return g.g24 ? { ...g, src: "dP Gold" } : null;
+}
+
 async function build() {
   let q = null, idx = {}, src = [];
   try { ({ q, idx } = await fromNse()); src.push("NSE"); } catch (e) { src.push("NSE failed: " + String(e.message || e).slice(0, 60)); }
   const missing = Object.keys(YIDX).filter(k => !idx[k]);  // SENSEX is never on NSE
   if (missing.length) { Object.assign(idx, await yahooIdx(missing)); src.push("Yahoo indices"); }
-  return { t: new Date().toISOString(), src: src.join(", "), open: marketOpen(), idx, q: q || {} };
+  const g = await gold().catch(e => (src.push("gold failed: " + String(e.message || e).slice(0, 40)), null));
+  return { t: new Date().toISOString(), src: src.join(", "), open: marketOpen(), idx, q: q || {}, gold: g };
 }
+
+export { build as liveSnapshot };
 
 export async function liveApi(ctx) {
   const cache = caches.default, key = new Request("https://marketvedapro-data.cache/live-v1");

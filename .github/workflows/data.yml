@@ -5,11 +5,11 @@ name: Update market data
 
 on:
   schedule:
-    # Every 15 minutes, 09:07–15:52 IST, Monday to Friday. Odd minutes: GitHub drops many runs
-    # scheduled on :00/:15/:30/:45. The data service (Cloudflare) also starts this every 15 minutes.
-    - cron: '37,52 3 * * 1-5'
-    - cron: '7,22,37,52 4-9 * * 1-5'
-    - cron: '7,22 10 * * 1-5'
+    # Live prices come from the data service (Cloudflare, every minute), not from here. This job
+    # refreshes the rest (IPOs, sectors, global cues, F&O lists) about once an hour in market hours:
+    # 09:07, then 09:37–15:37 IST. Odd minutes: GitHub drops many runs scheduled on the hour.
+    - cron: '37 3 * * 1-5'
+    - cron: '7 4-10 * * 1-5'
     # After the close, for tomorrow's watch: 16:07 IST
     - cron: '37 10 * * 1-5'
     # Company figures once a day: 19:03 IST

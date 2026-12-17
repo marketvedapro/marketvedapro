@@ -5,6 +5,8 @@
 // VAPID (RFC 8292) and aes128gcm payload encryption (RFC 8291) with WebCrypto only.
 // A subscription holds no personal data: just the browser's push address and which alert types are on.
 
+import { liveSnapshot } from "./live.js";
+
 const LIVE = "https://marketvedapro.com/data/live.json";
 const SITE = "https://marketvedapro.com/";
 const PER_RUN = 40; // stays under the free plan's subrequest limit; the rest go out on the next run
@@ -153,10 +155,10 @@ export async function dataKick(env) {
   const st = await env.PUSH.get("kick", "json") || {};
   const due = (k, gap) => !st[k] || Date.now() - st[k] >= gap * 60e3 - 30e3;
   let changed = false;
-  // market data every 15 minutes, 09:05–16:10 IST
-  if (m >= 9 * 60 + 5 && m <= 16 * 60 + 10 && due("data", 15)) { st.data = Date.now(); st.dataCode = await dispatch(env, "data.yml", {}).catch(() => 0); changed = true; }
-  // chart history every 15 minutes in market hours; the full daily history once after the close
-  if (m >= 9 * 60 + 10 && m <= 15 * 60 + 55 && due("hist", 15)) { st.hist = Date.now(); st.histCode = await dispatch(env, "history.yml", { mode: "intra" }).catch(() => 0); changed = true; }
+  // market data about once an hour, 09:05–16:10 IST (prices themselves come from /live)
+  if (m >= 9 * 60 + 5 && m <= 16 * 60 + 10 && due("data", 60)) { st.data = Date.now(); st.dataCode = await dispatch(env, "data.yml", {}).catch(() => 0); changed = true; }
+  // chart history about once an hour in market hours; the full daily history once after the close
+  if (m >= 9 * 60 + 10 && m <= 15 * 60 + 55 && due("hist", 60)) { st.hist = Date.now(); st.histCode = await dispatch(env, "history.yml", { mode: "intra" }).catch(() => 0); changed = true; }
   if (m >= 16 * 60 + 15 && m <= 17 * 60 && st.histDay !== day) { st.histDay = day; st.histDayCode = await dispatch(env, "history.yml", { mode: "intra,daily" }).catch(() => 0); changed = true; }
   // evening: company figures, logos and fundamentals once a day
   if (m >= 19 * 60 + 5 && m <= 20 * 60 && st.eveDay !== day) { st.eveDay = day; st.eveCode = [await dispatch(env, "data.yml", { fundamentals: "true" }).catch(() => 0), await dispatch(env, "history.yml", { mode: "info,logos" }).catch(() => 0)]; changed = true; }
@@ -251,7 +253,20 @@ async function broadcast(env, ev, budget) {
 export async function pushCron(env) {
   if (!env.PUSH) return;
   let L; try { L = await (await fetch(LIVE + "?n=" + Date.now(), { cf: { cacheTtl: 0 } })).json(); } catch { return; }
-  const now = IST();
+  const now = IST(), mm = now.getUTCHours() * 60 + now.getUTCMinutes();
+  // In an update window, lay live NSE prices over the site file (which waits on GitHub).
+  if (SLOTS.some(([, a, b]) => mm >= a && mm < b)) {
+    try {
+      const v = await liveSnapshot();
+      if (Object.keys(v.q || {}).length > 500) {
+        for (const x of L.stocks || []) { const r = v.q[x.s]; if (r) { x.c = r[0]; x.p = r[1]; } }
+        L.idx = { ...(L.idx || {}) };
+        for (const [k, r] of Object.entries(v.idx || {})) L.idx[k] = { ...(L.idx[k] || {}), c: r.c, p: r.p };
+        if (v.gold) L.gold = v.gold;
+        L.t = v.t;
+      }
+    } catch {}
+  }
   let budget = PER_RUN;
   for (const ev of [...await marketEvents(env, L, now), ...ipoEvents(L, now)]) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
 }

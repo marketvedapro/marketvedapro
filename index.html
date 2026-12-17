@@ -841,7 +841,16 @@ addEventListener('hashchange',show);
 function renderAll(){renderTicker();renderToday();renderTomorrow();renderFno();renderMarkets();renderStocks();renderIpos();renderAllot();renderGold();renderWatch();renderFaq();renderMore()}
 let X2=null;
 function loadX(){return fetch('data/legacy.json?'+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.updated)X2=j}).catch(()=>{})}
+/* Live prices from the data service (NSE, about once a minute in market hours). The GitHub data file
+   carries everything else; these numbers are laid over it so prices never wait for GitHub. */
+async function loadLive(){try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);const r=await fetch(DS+'/live',{signal:c.signal});clearTimeout(tm);if(!r.ok)return null;const j=await r.json();return j&&j.t&&(j.idx||j.q)?j:null}catch(e){return null}}
+function mergeLive(L){if(!L||!D||!(Date.parse(L.t)>Date.parse(D.t||0)))return;const q=L.q||{},n=Object.keys(q).length;
+ if(n){for(const s of D.stocks||[]){const v=q[s.s];if(v){s.c=v[0];s.p=v[1];if(v[2])s.mc=v[2]}}for(const f of D.fno||[]){const v=q[f.s];if(v){f.c=v[0];f.p=v[1];f.fp=v[0]}}}
+ for(const[k,v]of Object.entries(L.idx||{})){if(v&&v.c!=null)D.idx[k]={...(D.idx[k]||{}),c:v.c,p:v.p}}
+ if(L.gold&&L.gold.g24)D.gold=L.gold;
+ if(n>500)D.t=L.t}
 async function load(){await loadX();if(!load.dm){load.dm=1;loadDom()}try{const r=await fetch('data/live.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j!=='object'||!j.idx||!j.idx.NIFTY||j.sample)throw 0;D=j}catch(e){if(!D){$('#p-today').innerHTML='<div class="err">Couldn\'t load live prices. Check your connection; we\'ll try again in a minute.</div>';return}}
+ if(D)mergeLive(await loadLive());
  renderAll();if(show.pend){renderStockPage(show.pend);show.pend=null}if(!F)loadFund().then(()=>{if(F)renderAll()})}
 if(store.get('mvp.theme','dark')==='light')document.documentElement.classList.add('light');
 $('#tBtn').onclick=()=>{const l=document.documentElement.classList.toggle('light');store.set('mvp.theme',l?'light':'dark')};
