@@ -147,8 +147,9 @@ def size(mcap_cr):
 def equity_names():
     """Company names from NSE's published equity list (public archive file)."""
     t = get('https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv', NSE + '/')
+    sme = get('https://nsearchives.nseindia.com/emerge/corporates/content/SME_EQUITY_L.csv', NSE + '/')  # SME (Emerge) names too
     out = {}
-    for row in csv.DictReader(io.StringIO(t or '')):
+    for row in list(csv.DictReader(io.StringIO(t or ''))) + list(csv.DictReader(io.StringIO(sme or ''))):
         row = {k.strip(): (v or '').strip() for k, v in row.items() if k}
         if row.get('SYMBOL') and row.get('NAME OF COMPANY'):
             out[row['SYMBOL']] = row['NAME OF COMPANY']
