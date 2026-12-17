@@ -42,7 +42,7 @@ async function fromNse() {
   const rows = st?.total?.data || [];
   const q = {};
   for (const r of rows) {
-    if (!SERIES.has(r.series)) continue;
+    if (!SERIES.has(r.series) || /-RE\d*$/.test(r.symbol)) continue; // rights entitlements are not shares
     const c = num(r.lastPrice), p = num(r.pchange);
     if (c == null || p == null) continue;
     const mc = num(r.totalMarketCap);

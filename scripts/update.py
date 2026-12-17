@@ -198,8 +198,8 @@ def nse_stocks():
             DAY.setdefault(r['symbol'], {}).update({'v': fnum(r.get('totalTradedVolume')), 'val': fnum(r.get('totalTradedValue'))})
         except Exception:
             pass
-        if r.get('series') not in ('EQ', 'BE', 'BZ', 'SM', 'ST'):
-            continue
+        if r.get('series') not in ('EQ', 'BE', 'BZ', 'SM', 'ST') or re.search(r'-RE\d*$', str(r.get('symbol') or '')):
+            continue  # rights entitlements (-RE) are not shares
         try:
             c = float(r['lastPrice'])
             mc = fnum(r.get('totalMarketCap'))  # NSE gives this in ₹ lakh

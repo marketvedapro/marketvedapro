@@ -345,6 +345,8 @@ html{scroll-padding-top:var(--hdrH,96px)}
 <div class="sov" id="sheetW"><div class="sheet" id="sheet"></div></div>
 
 <script>
+function isRE(s){return /-RE\d*$/.test(s||'')}
+
 {
 try{if(!localStorage.getItem('mvp.intro')&&!location.hash){location.replace('welcome.html')}}catch(e){}
 const $=s=>document.querySelector(s);
@@ -1052,7 +1054,7 @@ function mergeLive(L){if(!L||!D||!(Date.parse(L.t)>Date.parse(D.t||0)))return;co
  for(const[k,v]of Object.entries(L.idx||{})){if(v&&v.c!=null)D.idx[k]={...(D.idx[k]||{}),c:v.c,p:v.p}}
  if(L.gold&&L.gold.g24)D.gold=L.gold;
  if(n>500)D.t=L.t}
-async function load(){await loadX();if(!load.dm){load.dm=1;loadDom()}try{const r=await fetch('data/live.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j!=='object'||!j.idx||!j.idx.NIFTY||j.sample)throw 0;D=j}catch(e){if(!D){$('#p-today').innerHTML='<div class="err">Couldn\'t load live prices. Check your connection; we\'ll try again in a minute.</div>';return}}
+async function load(){await loadX();if(!load.dm){load.dm=1;loadDom()}try{const r=await fetch('data/live.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j!=='object'||!j.idx||!j.idx.NIFTY||j.sample)throw 0;if(Array.isArray(j.stocks))j.stocks=j.stocks.filter(x=>!isRE(x.s));D=j}catch(e){if(!D){$('#p-today').innerHTML='<div class="err">Couldn\'t load live prices. Check your connection; we\'ll try again in a minute.</div>';return}}
  if(D)mergeLive(await loadLive());
  renderAll();if(show.pend){renderStockPage(show.pend);show.pend=null}if(!F)loadFund().then(()=>{if(F)renderAll()})}
 if(store.get('mvp.theme','dark')==='light')document.documentElement.classList.add('light');
