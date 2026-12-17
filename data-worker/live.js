@@ -1,0 +1,84 @@
+// Live prices for the site, straight from the exchanges, so the site does not depend on
+// GitHub's schedule for prices. One answer is shared by every visitor through Cloudflare's cache:
+// at most one fetch to NSE a minute during market hours, whoever is looking.
+//
+//   GET /live -> { t, src, idx: { NIFTY: {c, p}, ... }, q: { SYMBOL: [last, %change, mcap ₹cr], ... } }
+
+const NSE = "https://www.nseindia.com";
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+const IDXN = { "NIFTY 50": "NIFTY", "NIFTY BANK": "BANKNIFTY", "NIFTY MIDCAP 100": "MIDCAP", "NIFTY SMALLCAP 100": "SMALLCAP", "INDIA VIX": "VIX", "NIFTY IT": "NIFTYIT" };
+const YIDX = { NIFTY: "^NSEI", SENSEX: "^BSESN", BANKNIFTY: "^NSEBANK", MIDCAP: "NIFTY_MIDCAP_100.NS", SMALLCAP: "^CNXSC", VIX: "^INDIAVIX", NIFTYIT: "^CNXIT" };
+const SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST"]);
+
+const IST = () => new Date(Date.now() + 330 * 60000);
+function marketOpen() {
+  const n = IST(), d = n.getUTCDay(), m = n.getUTCHours() * 60 + n.getUTCMinutes();
+  return d > 0 && d < 6 && m >= 9 * 60 && m <= 15 * 60 + 40;
+}
+const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
+
+async function nseSession() {
+  const r = await fetch(NSE + "/", { headers: { "User-Agent": UA, Accept: "text/html", "Accept-Language": "en-IN,en;q=0.9" } });
+  const set = r.headers.getSetCookie ? r.headers.getSetCookie() : (r.headers.get("set-cookie") || "").split(/,(?=\s*\w+=)/);
+  return set.map(c => c.split(";")[0].trim()).filter(Boolean).join("; ");
+}
+async function nseJson(path, ref, cookie) {
+  const r = await fetch(NSE + path, { headers: { "User-Agent": UA, Accept: "application/json, text/plain, */*", "Accept-Language": "en-IN,en;q=0.9", Referer: NSE + ref, Cookie: cookie } });
+  if (!r.ok) throw new Error("NSE " + r.status);
+  return r.json();
+}
+
+async function fromNse() {
+  const cookie = await nseSession();
+  const [st, ai] = await Promise.all([
+    nseJson("/api/live-analysis-stocksTraded", "/market-data/stocks-traded", cookie),
+    nseJson("/api/allIndices", "/market-data/live-market-indices", cookie).catch(() => null),
+  ]);
+  const rows = st?.total?.data || [];
+  const q = {};
+  for (const r of rows) {
+    if (!SERIES.has(r.series)) continue;
+    const c = num(r.lastPrice), p = num(r.pchange);
+    if (c == null || p == null) continue;
+    const mc = num(r.totalMarketCap);
+    q[r.symbol] = mc ? [c, +p.toFixed(2), Math.round(mc / 100)] : [c, +p.toFixed(2)];
+  }
+  const idx = {};
+  for (const r of ai?.data || []) {
+    const k = IDXN[r.index];
+    if (k && num(r.last) != null) idx[k] = { c: num(r.last), p: +num(r.percentChange).toFixed(2) };
+  }
+  if (Object.keys(q).length < 500) throw new Error("NSE gave " + Object.keys(q).length + " stocks");
+  return { q, idx };
+}
+
+async function yahooIdx(keys) {
+  const out = {};
+  await Promise.all(keys.map(async k => {
+    try {
+      const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YIDX[k])}?range=1d&interval=5m`, { headers: { "User-Agent": UA } })).json();
+      const m = j.chart.result[0].meta, c = m.regularMarketPrice, pv = m.chartPreviousClose ?? m.previousClose;
+      if (c && pv) out[k] = { c: +c.toFixed(2), p: +((c / pv - 1) * 100).toFixed(2) };
+    } catch {}
+  }));
+  return out;
+}
+
+async function build() {
+  let q = null, idx = {}, src = [];
+  try { ({ q, idx } = await fromNse()); src.push("NSE"); } catch (e) { src.push("NSE failed: " + String(e.message || e).slice(0, 60)); }
+  const missing = Object.keys(YIDX).filter(k => !idx[k]);  // SENSEX is never on NSE
+  if (missing.length) { Object.assign(idx, await yahooIdx(missing)); src.push("Yahoo indices"); }
+  return { t: new Date().toISOString(), src: src.join(", "), open: marketOpen(), idx, q: q || {} };
+}
+
+export async function liveApi(ctx) {
+  const cache = caches.default, key = new Request("https://marketvedapro-data.cache/live-v1");
+  const hit = await cache.match(key);
+  if (hit) return [await hit.json()];
+  const body = await build();
+  const ttl = body.open ? 55 : 600;  // a minute in market hours, ten otherwise
+  if (Object.keys(body.q).length || Object.keys(body.idx).length)
+    ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttl}` } })));
+  return [body];
+}

@@ -5,6 +5,7 @@
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
 
 import { pushApi, pushCron, dataKick } from "./push.js";
+import { liveApi } from "./live.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -68,6 +69,7 @@ export default {
     const url = new URL(req.url), s = (url.searchParams.get("s") || "").trim();
     try {
       if (url.pathname === "/") return out(req, { ok: true, service: "MarketVedaPro data" }, 200, 300);
+      if (url.pathname === "/live") { const [b, st] = await liveApi(ctx); return out(req, b, st || 200, b.open ? 30 : 300); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (!SYM.test(s)) return out(req, { error: "bad symbol" }, 400);
       const key = new Request(`https://mvp.cache${url.pathname}?s=${s}&r=${url.searchParams.get("r") || ""}`);
