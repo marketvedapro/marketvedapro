@@ -66,6 +66,25 @@ def fnum(v):
 
 
 # ---------------- Yahoo: indices, global cues, sectors ----------------
+def prev_close(sym, m):
+    """The close of the session before the latest one. Yahoo's chartPreviousClose/previousClose
+    can point a day too far back, so read it from the daily bars instead."""
+    try:
+        j = getj(f'https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=10d&interval=1d')
+        r = j['chart']['result'][0]
+        ts, cs = r['timestamp'], r['indicators']['quote'][0]['close']
+        off = (r['meta'].get('gmtoffset') or 19800)
+        day = lambda t: dt.datetime.utcfromtimestamp(t + off).date()
+        last = day(m.get('regularMarketTime') or ts[-1])
+        bars = [(day(t), c) for t, c in zip(ts, cs) if c is not None]
+        before = [c for d, c in bars if d < last]
+        if before:
+            return before[-1]
+    except Exception:
+        pass
+    return m.get('chartPreviousClose') or m.get('previousClose')
+
+
 def yq(sym, spark=False):
     rng = '&range=1d&interval=5m' if spark else '&range=5d&interval=1d'
     j = getj(f'https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?includePrePost=false{rng}')
@@ -73,9 +92,7 @@ def yq(sym, spark=False):
         res = j['chart']['result'][0]
         m = res['meta']
         c = m['regularMarketPrice']
-        pc = m.get('chartPreviousClose') if not spark else (m.get('previousClose') or m.get('chartPreviousClose'))
-        if spark and not pc:
-            pc = m.get('chartPreviousClose')
+        pc = prev_close(sym, m)
         out = {'c': round(c, 2), 'p': round((c - pc) / pc * 100, 2)}
         if spark:
             closes = [round(x, 2) for x in (res.get('indicators', {}).get('quote', [{}])[0].get('close') or []) if x]

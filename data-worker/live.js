@@ -57,12 +57,24 @@ async function fromNse() {
   return { q, idx };
 }
 
+
+// close of the session before the latest one (Yahoo's chartPreviousClose can point a day too far back)
+async function yPrev(sym, m, UA0) {
+  try {
+    const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=10d&interval=1d`, { headers: { "User-Agent": UA0 } })).json();
+    const r = j.chart.result[0], off = r.meta.gmtoffset ?? 19800, ts = r.timestamp, cs = r.indicators.quote[0].close;
+    const day = t => new Date((t + off) * 1000).toISOString().slice(0, 10), last = day(m.regularMarketTime || ts[ts.length - 1]);
+    let pv = null; ts.forEach((t, i) => { if (cs[i] != null && day(t) < last) pv = cs[i]; });
+    if (pv) return pv;
+  } catch {}
+  return m.chartPreviousClose ?? m.previousClose;
+}
 async function yahooIdx(keys) {
   const out = {};
   await Promise.all(keys.map(async k => {
     try {
       const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YIDX[k])}?range=1d&interval=5m`, { headers: { "User-Agent": UA } })).json();
-      const m = j.chart.result[0].meta, c = m.regularMarketPrice, pv = m.chartPreviousClose ?? m.previousClose;
+      const m = j.chart.result[0].meta, c = m.regularMarketPrice, pv = await yPrev(YIDX[k], m, UA);
       if (c && pv) out[k] = { c: +c.toFixed(2), p: +((c / pv - 1) * 100).toFixed(2) };
     } catch {}
   }));
