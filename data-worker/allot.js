@@ -1,5 +1,7 @@
 // IPO allotment by PAN, straight from the registrar. PANs are passed through and never stored or logged.
 // Registrar request formats follow the MIT-licensed IPO-Allotment-Status-Bot (github.com/AbGisHere/IPO-Allotment-Status-Bot).
+// every registrar call gives up after 15 s, so the app can offer the registrar's own site instead
+const fetch = (u, o = {}) => globalThis.fetch(u, { ...o, signal: AbortSignal.timeout(15000) });
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 const MUFG = "https://in.mpms.mufg.com/Initial_Offer/";
 const KFIN_PAGE = "https://ipostatus.kfintech.com/";
