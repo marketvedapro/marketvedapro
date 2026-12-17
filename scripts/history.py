@@ -295,6 +295,71 @@ def nse_daily(missing):
     print('NSE daily', n, 'of', len(missing))
 
 
+# ---- company figures NSE publishes, for stocks Yahoo Finance has little or nothing on (SME, new listings) ----
+def nse_fund_one(sym):
+    for ser in ('SM', 'EQ', 'ST', 'BE', 'BZ'):
+        j = nse_get(f'https://www.nseindia.com/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolData&marketType=N&series={ser}&symbol={urllib.parse.quote(sym)}',
+                    f'https://www.nseindia.com/get-quotes/equity?symbol={urllib.parse.quote(sym)}')
+        try:
+            e = j['equityResponse'][0]
+        except Exception:
+            continue
+        md, ti, pi, si = (e.get(k) or {} for k in ('metaData', 'tradeInfo', 'priceInfo', 'secInfo'))
+        if not md.get('symbol'):
+            continue
+        num = lambda v: (lambda x: x if x and x == x else None)(fnum(v))
+        pe, c = num(si.get('pdSymbolPe')), num(md.get('closePrice')) or num(md.get('lastPrice')) or num(ti.get('lastPrice'))
+        day = lambda v: (str(v or '').split(' ')[0] or None)
+        o = {'name': md.get('companyName'), 'mcap': num(ti.get('totalMarketCap')), 'pe': pe if pe and pe > 0 else None,
+             'eps': round(c / pe, 2) if c and pe and pe > 0 else None, 'ipe': num(si.get('pdSectorPe')),
+             'hi52': num(pi.get('yearHigh')), 'lo52': num(pi.get('yearLow')),
+             'sector': si.get('sector') if si.get('sector') not in (None, '-', '') else si.get('macro'),
+             'industry': si.get('basicIndustry') if si.get('basicIndustry') not in (None, '-', '') else si.get('industryInfo'),
+             'listD': day(si.get('listingDate')), 'issueP': num(si.get('issuedPrice')), 'lot': num(ti.get('marketLot')),
+             'ffmc': num(ti.get('ffmc')), 'deliv': num(ti.get('deliveryToTradedQuantity')), 'shares': num(ti.get('issuedSize')),
+             'board': si.get('boardStatus'), 'idx': si.get('index') if si.get('index') not in (None, '-', '') else None}
+        return {k: v for k, v in o.items() if v not in (None, '', '-')}
+    return None
+
+
+def fnum(v):
+    try:
+        return float(str(v).replace(',', '')) if v not in (None, '', '-') else None
+    except Exception:
+        return None
+
+
+def nse_fund(S):
+    """Fill gaps in f/SYM.json from NSE's quote data; Yahoo's figures are kept where it has them."""
+    todo = []
+    for s in S:
+        try:
+            o = json.load(open(f'{OUT}/f/{s}.json'))
+        except Exception:
+            o = {}
+        if not o.get('pe') or not o.get('industry') or o.get('nseAt'):
+            todo.append((s, o))
+    if not todo:
+        return
+    get('https://www.nseindia.com/')
+    get('https://www.nseindia.com/market-data/live-equity-market')
+    def one(a):
+        s, o = a
+        n = nse_fund_one(s)
+        if not n:
+            return 0
+        m = dict(o)
+        for k, v in n.items():
+            if m.get(k) in (None, '', 0) or k in ('listD', 'issueP', 'lot', 'ffmc', 'deliv', 'shares', 'board', 'idx') or m.get('nseAt'):
+                m[k] = v
+        m['nseAt'] = int(time.time()); m.setdefault('at', m['nseAt'])
+        save(f'{OUT}/f/{s}.json', m)
+        return 1
+    with ThreadPoolExecutor(4) as ex:
+        n = sum(ex.map(one, todo))
+    print('NSE company figures', n, 'of', len(todo))
+
+
 def crumb():
     get('https://fc.yahoo.com/')
     c = get('https://query2.finance.yahoo.com/v1/test/getcrumb')
@@ -640,5 +705,7 @@ if __name__ == '__main__':
         daily(S)
     if 'info' in MODES:
         info(S)
+    if MODES & {'info', 'daily', 'nsef'}:
+        nse_fund(S)
     if 'logos' in MODES:
         logos(S)
