@@ -413,6 +413,88 @@ def events(S):
     print('events for', n, 'stocks;', sum(map(len, A.values())), 'actions,', sum(map(len, M.values())), 'meetings')
 
 
+# ---- revenue and profit from the results companies file with NSE (XBRL), for stocks Yahoo has none for ----
+def xbrl_vals(url):
+    b = get(url, tries=2, timeout=25)
+    if not b:
+        return None
+    t = b.decode('utf-8', 'ignore')
+    ctx = {}
+    for m in re.finditer(r'<xbrli:context id="([^"]+)">([\s\S]*?)</xbrli:context>', t):
+        if 'scenario' in m.group(2):
+            continue
+        a = re.search(r'<xbrli:startDate>([^<]+)', m.group(2)); e = re.search(r'<xbrli:endDate>([^<]+)', m.group(2))
+        if a and e:
+            ctx[m.group(1)] = (a.group(1), e.group(1))
+    def tag(name):
+        best = None
+        for m in re.finditer(rf'<in-bse-fin:{name} contextRef="([^"]+)"[^>]*>([^<]+)<', t):
+            if m.group(1) in ctx:
+                a, e = ctx[m.group(1)]
+                cand = (e, (datetime.date.fromisoformat(e) - datetime.date.fromisoformat(a)).days, float(m.group(2)))
+                if best is None or cand[0] > best[0] or (cand[0] == best[0] and cand[1] < best[1]):
+                    best = cand
+        return best
+    r, p = tag('RevenueFromOperations'), tag('ProfitLossForThePeriod')
+    if not r:
+        return None
+    return {'end': r[0], 'days': r[1], 'rev': r[2], 'pat': p[2] if p and p[0] == r[0] else None}
+
+
+def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
+    todo = []
+    for s in S:
+        try:
+            o = json.load(open(f'{OUT}/f/{s}.json'))
+        except Exception:
+            continue
+        if (not o.get('fin') or o.get('finSrc') == 'nse') and time.time() - o.get('finAt', 0) > 6 * 86400:
+            todo.append((o.get('finAt', 0), s, o))
+    todo.sort()
+    if not todo:
+        return
+    get('https://www.nseindia.com/')
+    get('https://www.nseindia.com/companies-listing/corporate-filings-financial-results')
+    start, n = time.time(), 0
+    def one(a):
+        _, s, o = a
+        sme = o.get('board') == 'SME'
+        rows = []
+        for per in (('Half-Yearly', 'Annual') if sme else ('Quarterly', 'Annual')):
+            j = nse_get(f'https://www.nseindia.com/api/corporates-financial-results?index={"sme" if sme else "equities"}&symbol={urllib.parse.quote(s)}&period={per}',
+                        'https://www.nseindia.com/companies-listing/corporate-filings-financial-results')
+            for r in j if isinstance(j, list) else []:
+                if r.get('xbrl') and str(r.get('xbrl')).endswith('.xml'):
+                    rows.append((per, r.get('toDate'), r.get('consolidated') == 'Consolidated', r['xbrl']))
+        pick = {}
+        for per, to, cons, x in rows:  # one filing per period end: consolidated when there is one
+            k = (per, to)
+            if k not in pick or (cons and not pick[k][0]):
+                pick[k] = (cons, x)
+        per_short = 'Half-Yearly' if sme else 'Quarterly'
+        q, y = [], []
+        for (per, to), (cons, x) in sorted(pick.items(), key=lambda kv: datetime.datetime.strptime(kv[0][1], '%d-%b-%Y') if kv[0][1] else datetime.datetime.min)[-12:]:
+            v = xbrl_vals(x)
+            if not v:
+                continue
+            (q if per == per_short and v['days'] < 300 else y if v['days'] >= 300 else q).append(v)
+        ser = lambda L, k: [[v['end'], v[k]] for v in sorted({v['end']: v for v in L}.values(), key=lambda v: v['end']) if v[k] is not None][-5:] or None
+        fin = {'qr': ser(q, 'rev'), 'qp': ser(q, 'pat'), 'yr': ser(y, 'rev'), 'yp': ser(y, 'pat')}
+        o = dict(o); o['finAt'] = int(time.time())
+        if any(fin.values()):
+            if sme:
+                fin['h'] = 1  # half-yearly, not quarterly
+            o['fin'], o['finSrc'] = fin, 'nse'
+        save(f'{OUT}/f/{s}.json', o)
+        return 1 if any(fin.values()) else 0
+    for i in range(0, len(todo), 8):
+        if time.time() - start > budget:
+            break
+        with ThreadPoolExecutor(4) as ex:
+            n += sum(ex.map(one, todo[i:i + 8]))
+    print('NSE results figures for', n, 'stocks;', len(todo), 'were missing')
+
+
 def crumb():
     get('https://fc.yahoo.com/')
     c = get('https://query2.finance.yahoo.com/v1/test/getcrumb')
@@ -762,5 +844,7 @@ if __name__ == '__main__':
         nse_fund(S)
     if MODES & {'daily', 'ev'}:
         events(S)
+    if MODES & {'info', 'fin'}:
+        nse_fin(S)
     if 'logos' in MODES:
         logos(S)
