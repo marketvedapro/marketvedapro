@@ -141,8 +141,8 @@ def nse_points(sym):
                 except Exception:
                     pass
             if len(pts) > 1:
-                now = time.time()
-                if pts[-1][0] > now + 3600:  # NSE writes IST clock time as if it were UTC
+                # NSE writes IST clock time as if it were UTC: a session that "opens" at 08:00 UTC or later is IST
+                if datetime.datetime.fromtimestamp(pts[0][0], datetime.timezone.utc).hour >= 8:
                     pts = [(t - 19800, c) for t, c in pts]
                 return pts
     return []
