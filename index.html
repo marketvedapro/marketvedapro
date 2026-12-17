@@ -370,6 +370,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 <div class="sov" id="sheetW"><div class="sheet" id="sheet"></div></div>
 
 <script>
+const APP_SIG=String(document.currentScript?document.currentScript.text.length:0);
 function isRE(s){return /-RE\d*$/.test(s||'')}
 
 {
@@ -984,8 +985,8 @@ setTimeout(async()=>{try{const r=await pushReg();const s=r&&await r.pushManager.
   if(dy<T){el.style.transform='translate(-50%,-70px)';el.style.opacity=0;return}
   busy=1;el.classList.add('go');el.style.transform='translate(-50%,6px)';el.style.opacity=1;el.querySelector('svg').style.transform='';el.querySelector('span').textContent='Getting the latest…';
   try{const r=await navigator.serviceWorker?.getRegistration();if(r){await r.update().catch(()=>{});const w=r.installing||r.waiting;if(w){w.postMessage('skip');await new Promise(res=>setTimeout(res,900))}}}catch(e){}
-  try{sessionStorage.setItem('mvp.ptr','1');sessionStorage.removeItem('pwa_updated')}catch(e){}location.reload()});
- try{if(sessionStorage.getItem('mvp.ptr')){sessionStorage.removeItem('mvp.ptr');sessionStorage.removeItem('pwa_updated');setTimeout(()=>inApp({t:'Up to date',b:'Newest version and latest prices',k:'up'},2500),600)}}catch(e){}})();
+  try{sessionStorage.setItem('mvp.ptr',APP_SIG);sessionStorage.removeItem('pwa_updated')}catch(e){}location.reload()});
+ try{const was=sessionStorage.getItem('mvp.ptr');if(was){sessionStorage.removeItem('mvp.ptr');sessionStorage.removeItem('pwa_updated');if(was!==APP_SIG)setTimeout(()=>inApp({t:'MarketVedaPro updated',b:'You now have the newest version',k:'up'},3000),600)}}catch(e){}})();
 
 /* ---------- our own alert banner inside the app (also shown when a phone alert arrives while the app is open) ---------- */
 let IAB_T=null;function inApp(m,ms,act){let el=$('#iab');if(!el){el=document.createElement('div');el.id='iab';el.setAttribute('role','status');document.body.appendChild(el)}
