@@ -148,9 +148,11 @@ def equity_names():
     """Company names from NSE's published equity list (public archive file)."""
     t = get('https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv', NSE + '/')
     sme = get('https://nsearchives.nseindia.com/emerge/corporates/content/SME_EQUITY_L.csv', NSE + '/')  # SME (Emerge) names too
+    print('SME list:', (sme or '')[:160].replace('\n', ' / '))
     out = {}
     for row in list(csv.DictReader(io.StringIO(t or ''))) + list(csv.DictReader(io.StringIO(sme or ''))):
-        row = {k.strip(): (v or '').strip() for k, v in row.items() if k}
+        row = {re.sub(r'[\s_]+', ' ', k.strip().upper()): (v or '').strip() for k, v in row.items() if k}  # SME list spells headers its own way
+        row['NAME OF COMPANY'] = row.get('NAME OF COMPANY') or row.get('NAME OF ISSUER') or row.get('COMPANY NAME') or row.get('NAME')
         if row.get('SYMBOL') and row.get('NAME OF COMPANY'):
             out[row['SYMBOL']] = row['NAME OF COMPANY']
             fv = fnum(row.get('FACE VALUE'))
