@@ -179,10 +179,10 @@ def day_ranges():
         for i in range(0, len(syms), 50):
             q = ','.join(x + '.NS' for x in syms[i:i + 50])
             j = getj(f'https://query2.finance.yahoo.com/v7/finance/quote?symbols={urllib.parse.quote(q, safe=",")}&crumb={urllib.parse.quote(cr)}'
-                     '&fields=regularMarketOpen,regularMarketDayHigh,regularMarketDayLow,regularMarketPreviousClose,regularMarketVolume')
+                     '&fields=regularMarketOpen,regularMarketDayHigh,regularMarketDayLow,regularMarketPreviousClose,regularMarketVolume,averageDailyVolume10Day,averageDailyVolume3Month,fiftyTwoWeekHigh,fiftyTwoWeekLow')
             for r in ((j or {}).get('quoteResponse') or {}).get('result') or []:
                 d = DAY.setdefault(r.get('symbol', '')[:-3], {})
-                for k, src in (('o', 'regularMarketOpen'), ('h', 'regularMarketDayHigh'), ('l', 'regularMarketDayLow'), ('pc', 'regularMarketPreviousClose'), ('v', 'regularMarketVolume')):
+                for k, src in (('o', 'regularMarketOpen'), ('h', 'regularMarketDayHigh'), ('l', 'regularMarketDayLow'), ('pc', 'regularMarketPreviousClose'), ('v', 'regularMarketVolume'), ('av', 'averageDailyVolume3Month'), ('av10', 'averageDailyVolume10Day'), ('hi52', 'fiftyTwoWeekHigh'), ('lo52', 'fiftyTwoWeekLow')):
                     if isinstance(r.get(src), (int, float)) and r[src] > 0:
                         d[k] = r[src]
     except Exception as e:
@@ -771,27 +771,91 @@ def closed_session():
     return d
 
 
+def ex_tomorrow(nxt):
+    """Dividends going ex on the next session: the price opens lower by about the dividend."""
+    out = {}
+    for idx in ('equities', 'sme'):
+        j = getj(NSE + f'/api/corporates-corporateActions?index={idx}&from_date={nxt:%d-%m-%Y}&to_date={nxt:%d-%m-%Y}',
+                 NSE + '/companies-listing/corporate-filings-actions')
+        for r in j if isinstance(j, list) else []:
+            sub = str(r.get('subject') or '').strip()
+            m = re.search(r'R[SE]\.?\s*([\d.]+)', sub, re.I)
+            if r.get('symbol') and re.search(r'dividend', sub, re.I) and m:
+                out[r['symbol']] = out.get(r['symbol'], 0) + float(m.group(1))
+    return out
+
+
 def tomorrow_watch(stocks, res, old_tw):
-    """After the close: the last session's biggest real moves among companies worth ₹1,000 Cr or more."""
+    """After the close: stocks whose close carries a signal for the NEXT session (research, not advice).
+    May rise: closed near the day's high on a real move with heavy volume, or broke out to a 52-week high.
+    May fall: closed near the day's low on a real fall with heavy volume, broke to a 52-week low,
+    or goes ex-dividend next session (the price opens lower by about the dividend)."""
     sess = closed_session()
     if not sess or len(stocks) < 200:
         return old_tw
+    nxt = sess + dt.timedelta(days=1)
+    while nxt.weekday() >= 5:
+        nxt += dt.timedelta(days=1)
+    try:
+        exd = ex_tomorrow(nxt)
+    except Exception as e:
+        print('ex-dividend lookup failed', e); exd = {}
     big = [s for s in stocks if (s.get('mc') or 0) >= 1000]
+    day = f"{sess.day} {sess:%b}"
 
-    def item(s):
-        r = res.get(s['s'])
-        why = f"{'Up' if s['p'] >= 0 else 'Down'} {abs(s['p']):.2f}% at the {sess.day} {sess:%b} close"
-        if r:
-            why += f"; results on {short(r)}"
-        it = {'s': s['s'], 'n': s['n'], 'c': s['c'], 'p': s['p'], 'why': why,
-              'tag': 'Results due' if r else ('Big rise' if s['p'] >= 0 else 'Big fall')}
+    def facts(s):
+        d = DAY.get(s['s']) or {}
+        h, l, c = d.get('h'), d.get('l'), s['c']
+        clv = (c - l) / (h - l) if h and l and h > l else None
+        av = d.get('av') or d.get('av10')
+        vr = d['v'] / av if d.get('v') and av else None
+        return clv, vr, d.get('hi52'), d.get('lo52')
+
+    up, dn = [], []
+    for s in big:
+        clv, vr, hi, lo = facts(s)
+        p, c, why, sc = s['p'], s['c'], [], 0.0
+        if 1.5 <= p <= 15:
+            if clv is not None and clv >= 0.8:
+                sc += 2; why.append("closed near the day's high")
+            if vr and vr >= 1.5:
+                sc += min(vr, 5) * 0.8; why.append(f'{vr:.1f}× its usual volume')
+            if hi and c >= hi * 0.995:
+                sc += 2; why.append('at a new 52-week high')
+            if sc >= 3:
+                sc += min(p, 8) / 2
+                r = res.get(s['s'])
+                if r:
+                    why.append(f'results on {short(r)}')
+                up.append((sc, s, f"Up {p:.2f}% on {day}, " + ', '.join(why),
+                           'Breakout' if hi and c >= hi * 0.995 else 'Volume surge' if vr and vr >= 2 else 'Strong close'))
+        why, sc = [], 0.0
+        if -15 <= p <= -1.5:
+            if clv is not None and clv <= 0.2:
+                sc += 2; why.append("closed near the day's low")
+            if vr and vr >= 1.5:
+                sc += min(vr, 5) * 0.8; why.append(f'{vr:.1f}× its usual volume')
+            if lo and c <= lo * 1.005:
+                sc += 2; why.append('at a new 52-week low')
+            if sc >= 3:
+                sc += min(-p, 8) / 2
+                dn.append((sc, s, f"Down {abs(p):.2f}% on {day}, " + ', '.join(why),
+                           'Breakdown' if lo and c <= lo * 1.005 else 'Volume surge' if vr and vr >= 2 else 'Weak close'))
+    for s in big:
+        dv = exd.get(s['s'])
+        if dv and s['c'] and dv / s['c'] >= 0.01 and not any(x[1]['s'] == s['s'] for x in dn):
+            dn.append((5 + dv / s['c'] * 100, s, f"Goes ex-dividend on {nxt.day} {nxt:%b}: ₹{dv:g} a share ({dv / s['c'] * 100:.1f}% of the price) comes off at the open", 'Ex-dividend'))
+
+    def item(t):
+        sc, s, why, tag = t
+        it = {'s': s['s'], 'n': s['n'], 'c': s['c'], 'p': s['p'], 'why': why[0].upper() + why[1:] + '.', 'tag': tag, 'sc': round(sc, 1)}
         if s.get('sec'):
             it['sec'] = s['sec']
         return it
-
-    up = [item(s) for s in sorted([s for s in big if s['p'] >= 4], key=lambda x: -x['p'])[:15]]
-    dn = [item(s) for s in sorted([s for s in big if s['p'] <= -4], key=lambda x: x['p'])[:15]]
-    return {'t': NOW.astimezone(dt.timezone.utc).isoformat(timespec='seconds'), 'd': sess.isoformat(),
+    up = [item(t) for t in sorted(up, key=lambda t: -t[0])[:15]]
+    dn = [item(t) for t in sorted(dn, key=lambda t: -t[0])[:15]]
+    print('tomorrow watch:', len(up), 'may rise,', len(dn), 'may fall; ex-dividend next session:', len(exd))
+    return {'t': NOW.astimezone(dt.timezone.utc).isoformat(timespec='seconds'), 'd': sess.isoformat(), 'nx': nxt.isoformat(),
             'up': up, 'dn': dn}
 
 

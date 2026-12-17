@@ -339,6 +339,8 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .evh{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:16px 0 4px;font-weight:600}.evy{font-size:12px;color:var(--mut);margin:12px 0 2px;font-weight:600}
 .evr{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}.evd{flex:none;width:46px;text-align:center;border-radius:10px;background:var(--sf2);padding:6px 0;line-height:1.1}.evd b{display:block;font-size:17px}.evd small{font-size:11px;color:var(--mut)}
 .evm{flex:1;min-width:0}.evt{font-weight:600;font-size:14.5px}.evs{font-size:12.5px;color:var(--mut);margin-top:2px}.evc{flex:none;font-size:11px;padding:3px 8px;border-radius:999px;color:var(--k);border:1px solid color-mix(in srgb,var(--k) 45%,transparent)}
+.lotc,.lotx{margin-top:16px;border-top:1px solid var(--ln);padding-top:12px}.lotc h3,.lotx h3{font-size:15px;margin:0 0 8px}.lotr{display:flex;align-items:center;gap:12px;margin-bottom:10px}.lotr button{width:38px;height:38px;border-radius:12px;border:1px solid var(--ln);background:var(--sf2);color:var(--ink);font-size:20px}.lotr b{font-size:22px;min-width:34px;text-align:center}.lotr span{color:var(--mut)}
+.lotx ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55}.lotx li{margin:0 0 7px}
 </style>
 </head>
 <body>
@@ -535,7 +537,8 @@ function renderStockPage(sym){if(isRE(sym)){location.replace('#stocks');return}s
  </div>
  <div class="sppane" data-p="nw"><div class="card"><h2>News</h2><div id="spNewsB"><div class="empty">Loading…</div></div></div></div>
  <div class="sppane" data-p="ev"><div class="card"><h2>Events</h2><div id="spEvB"><div class="empty">Loading…</div></div></div></div>
- ${fo?`<div class="sppane" data-p="fo"><div class="card"><h2>F&amp;O</h2><div class="kf"><div><span>Lot size</span><b>${fo.lot}</b></div><div><span>1 lot costs</span><b>${inr(fo.fp*fo.lot)}</b></div><div><span>Open interest</span><b class="${cls(fo.oi)}">${pc(fo.oi)}</b></div><div><span>Results</span><b>${esc(fo.res||'–')}</b></div></div><a class="oc" href="https://www.nseindia.com/get-quotes/derivatives?symbol=${encodeURIComponent(sym)}" target="_blank" rel="noopener">Option chain on NSE ↗</a><p class="note">9 out of 10 individual F&amp;O traders lose money (SEBI study).</p></div></div>`:''}
+ ${fo?`<div class="sppane" data-p="fo"><div class="card"><h2>F&amp;O</h2><div class="kf"><div><span>Lot size</span><b>${fo.lot}</b></div><div><span>1 lot costs</span><b>${inr(fo.fp*fo.lot)}</b></div><div><span>Open interest</span><b class="${cls(fo.oi)}">${pc(fo.oi)}</b></div><div><span>Results</span><b>${esc(fo.res||'–')}</b></div></div><div class="lotc" data-lot="${fo.lot}" data-px="${fo.fp}"><h3>Lots calculator</h3><div class="lotr"><button type="button" data-d="-1" aria-label="One lot less">−</button><b class="lotn">1</b><span>lot</span><button type="button" data-d="1" aria-label="One lot more">+</button></div><div class="kf lotk"></div></div>
+ <div class="lotx"><h3>How lots work for ${esc(sym)}</h3><ul><li>F&amp;O is traded only in lots. <b>1 lot of ${esc(sym)} = ${num(fo.lot).toLocaleString('en-IN')} shares</b>, set by NSE. You can't buy half a lot.</li><li><b>Contract value</b> = lot size × price = ${num(fo.lot).toLocaleString('en-IN')} × ₹${f2(fo.fp)} = <b>${inr(fo.fp*fo.lot)}</b> per lot.</li><li><b>Futures:</b> you don't pay the full value. The broker blocks a <b>margin</b>, usually about 15–25% of the contract value (NSE sets it daily for each stock), so roughly ${inr(fo.fp*fo.lot*.15)}–${inr(fo.fp*fo.lot*.25)} for one lot. Profit and loss are on the full value: a ₹1 move = ₹${num(fo.lot).toLocaleString('en-IN')} per lot.</li><li><b>Buying options:</b> you pay only the premium × ${num(fo.lot).toLocaleString('en-IN')}. A ₹10 premium costs ₹${(10*num(fo.lot)).toLocaleString('en-IN')} per lot, and that premium is the most you can lose.</li><li><b>Selling options</b> needs futures-like margin and the loss can be much bigger than the premium.</li><li>Stock F&amp;O contracts expire on the last Tuesday of the month and are settled by physical delivery if held to expiry.</li></ul></div><a class="oc" href="https://www.nseindia.com/get-quotes/derivatives?symbol=${encodeURIComponent(sym)}" target="_blank" rel="noopener">Option chain on NSE ↗</a><p class="note">9 out of 10 individual F&amp;O traders lose money (SEBI study).</p></div></div>`:''}
  <a class="btn" href="https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(sym)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">NSE quote ↗</a>`;
  const setTab=k=>{spTab=k;[...$('#spTabs').children].forEach(x=>x.classList.toggle('on',x.dataset.t===k));document.querySelectorAll('#p-stock .sppane').forEach(p=>p.hidden=p.dataset.p!==k)};setTab(spTab);
  $('#spTabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
@@ -615,6 +618,11 @@ async function renderEvents(sym,i,fo){const box=$('#spEvB');if(!box)return;const
   const mo=$('#evMore');if(mo)mo.onclick=()=>{evAll=true;draw()}};
  evF='all';evAll=false;draw()}
 const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+/* lots calculator on the stock page's F&O tab */
+document.addEventListener('click',e=>{const b=e.target.closest('.lotc button');if(!b)return;const c=b.closest('.lotc'),n=c.querySelector('.lotn');n.textContent=Math.max(1,Math.min(500,+n.textContent+ +b.dataset.d));lotDraw(c)});
+function lotDraw(c){if(!c)return;const L=+c.dataset.lot,P=+c.dataset.px,n=+c.querySelector('.lotn').textContent,v=L*P*n;c.querySelector('.lotr span').textContent=n>1?'lots':'lot';
+ c.querySelector('.lotk').innerHTML=`<div><span>Shares</span><b>${(L*n).toLocaleString('en-IN')}</b></div><div><span>Contract value</span><b>${inr(v)}</b></div><div><span>Futures margin (approx.)</span><b>${inr(v*.15)}–${inr(v*.25)}</b></div><div><span>Each ₹1 move</span><b>₹${(L*n).toLocaleString('en-IN')}</b></div>`}
+new MutationObserver(()=>{const c=document.querySelector('.lotc:not([data-on])');if(c){c.dataset.on=1;lotDraw(c)}}).observe(document.body,{childList:true,subtree:true});
 function rangeFill(){}
 /* ---------- stock page: financials, shareholding, events, similar stocks, news ---------- */
 let finMode='q',finKind='r';
@@ -723,17 +731,17 @@ function renderToday(){const el=$('#p-today');
 /* ---------- Tomorrow ---------- */
 let twK='up';
 function renderTomorrow(){const w=D?.tw;if(!w)return;
- $('#p-tomorrow').innerHTML=band({lbl:`<span class="dot"></span>Updated ${when(w.t)}`,title:"Tomorrow's watch",p:'Stocks with signals for the next session: today\'s biggest closing moves and results due. Research signals, not advice.',seal:'₹50',seed:2})+`
+ $('#p-tomorrow').innerHTML=band({lbl:`<span class="dot"></span>Updated ${when(w.t)}`,title:"Tomorrow's watch",p:`Signals for ${w.nx?new Date(w.nx+'T00:00:00').toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}):'the next session'}: a strong or weak close on heavy volume, 52-week breakouts and breakdowns, and dividends going ex. Research signals, not advice.`,seal:'₹50',seed:2})+`
  ${segs('twSeg',[['up',`May rise<i>${w.up.length}</i>`],['dn',`May fall<i>${w.dn.length}</i>`]],twK)}<div id="twList"></div>
  <div class="card"><h2>Track record</h2><div style="display:flex;align-items:baseline;gap:8px"><span class="big" style="font-size:30px">${num(w.rec?.hit)}/${num(w.rec?.tot)}</span><span class="mut">calls went the right way</span></div><div class="bar2"><i style="width:${num(w.rec?.tot)?Math.min(100,num(w.rec.hit)/num(w.rec.tot)*100):0}%"></i></div><p class="note">Checked after the close against the next session's move, every trading day.</p></div>`;
- const draw=k=>{const a=[...w[k]].sort((x,y)=>k==='up'?y.p-x.p:x.p-y.p);
+ const draw=k=>{const a=[...w[k]].sort((x,y)=>(y.sc??0)-(x.sc??0)||(k==='up'?y.p-x.p:x.p-y.p));
   $('#twList').innerHTML=a.map((s,i)=>`<div class="sc ${s.p>=0?'su':'sd'}" data-sym="${esc(s.s)}"><div class="row" style="grid-template-columns:18px 40px minmax(0,1fr) auto"><span class="rank">${i+1}</span>${logo(s)}<div><div class="nm">${esc(s.n)}</div><div class="sub">${vs(s)}${esc(s.s)}</div></div><div class="rt"><div class="px">₹${f2(s.c)}</div>${badge(s)}</div></div>${s.tag?`<span class="tag">${esc(s.tag)}</span>`:''}<div class="why">${esc(s.why)}</div></div>`).join('')||'<div class="empty">No signals for tomorrow yet.</div>'};
  onSeg('twSeg',k=>{twK=k;draw(k)});draw(twK)}
 
 /* ---------- F&O ---------- */
 let foK='up';
 function renderFno(){const f=D?.fno;if(!f)return;
- $('#p-fno').innerHTML=band({lbl:lv(),title:'Futures &amp; options',p:`${f.length} F&amp;O stocks with lot sizes and the cost of one lot.`,seal:'₹2000',seed:3})+`<div class="warn"><b>9 out of 10 individual F&amp;O traders lose money</b> (SEBI study). Research signals only, not tips.</div>
+ $('#p-fno').innerHTML=band({lbl:lv(),title:'Futures &amp; options',p:`${f.length} F&amp;O stocks with lot sizes and the cost of one lot.`,seal:'₹2000',seed:3})+`<div class="warn"><b>9 out of 10 individual F&amp;O traders lose money</b> (SEBI study). Research signals only, not tips.</div><div class="card"><h2>How F&amp;O lots work</h2><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.55"><li>Each stock trades in a fixed <b>lot</b> (number of shares) set by NSE, shown on every row.</li><li><b>1 lot ≈</b> is the contract value: lot size × price. Futures need a margin of roughly 15–25% of it; buying options needs only premium × lot size.</li><li>Open a stock and tap <b>F&amp;O</b> for a lots calculator: shares, contract value, approx. margin and how much each ₹1 move is worth.</li></ul></div>
  <div class="card">${segs('foSeg',[['up','Today'],['nx','Next day'],['all','All · lots']],foK)}<div id="foList"></div></div>`;
  const row=s=>`<div class="row" data-sym="${esc(s.s)}">${logo(s)}<div><div class="nm">${esc(s.n)}</div><div class="sub" style="white-space:normal">${vs(s)}${s.lot?`Lot ${num(s.lot)} · 1 lot ≈ ${inr(num(s.fp)*num(s.lot))}`:'Lot –'}${s.res?` · <b style="color:var(--c)">Results ${esc(s.res)}</b>`:''}</div></div><div class="rt"><div class="px">₹${f2(s.c)}</div><div class="bdg ${cls(s.p)}">${pc(s.p)}</div><div class="sub">OI ${pc(s.oi)}</div></div></div>`;
  const draw=k=>{let a=[...f];
