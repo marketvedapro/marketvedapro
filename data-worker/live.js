@@ -212,3 +212,9 @@ export async function nseChart(sym, r, ohlc) {
   return { s: sym + ".NS", r, t: D.map(x => x.t), c: D.map(x => r2(x.c)), ...(ohlc ? { o: D.map(x => r2(x.o ?? x.c)), h: D.map(x => r2(x.h ?? x.c)), l: D.map(x => r2(x.l ?? x.c)), v: D.map(x => x.v) } : {}),
     cur: D[D.length - 1].c, prev: D[0].c, hi52: r === "1y" ? hi : undefined, lo52: r === "1y" ? lo : undefined, ccy: "INR", src: "NSE" };
 }
+
+export async function nseProbe(path) { // temporary check of which NSE pages answer from here
+  const c = await nseCookie();
+  const r = await fetch(NSE + path, { headers: { "User-Agent": UA, Accept: "application/json, text/plain, */*", "Accept-Language": "en-IN,en;q=0.9", Referer: NSE + "/get-quotes/equity?symbol=RAPPID", Cookie: c } });
+  return { status: r.status, body: (await r.text()).slice(0, 300) };
+}
