@@ -322,6 +322,38 @@ def reg_ids(ipos, old):
     print('registrar ids:', sum(1 for i in ipos if i.get('rid')))
 
 
+def listing_prices(ipos):
+    """Listing price = the opening price on listing day, from NSE's bhavcopy for that date, where no source gave it."""
+    miss = [i for i in ipos if i.get('st') == 'listed' and not i.get('lp') and i.get('sym') and i.get('list')]
+    days = {}
+    for i in miss:
+        d = None
+        for y in (dt.date.today().year, dt.date.today().year - 1):
+            try:
+                d = dt.datetime.strptime(f"{i['list']} {y}", '%d %b %Y').date()
+            except Exception:
+                continue
+            if d <= dt.date.today():
+                break
+        if d:
+            days.setdefault(d, []).append(i)
+    n = 0
+    for d, L in days.items():
+        t = get(f'https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{d:%d%m%Y}.csv', NSE + '/', tries=2)
+        if not t or t.lstrip()[:1] == '<':
+            continue
+        rows = list(csv.reader(io.StringIO(t)))
+        h = [x.strip().upper() for x in rows[0]]
+        if 'SYMBOL' not in h or 'OPEN_PRICE' not in h:
+            continue
+        cs, co = h.index('SYMBOL'), h.index('OPEN_PRICE')
+        op = {r[cs].strip(): fnum(r[co].strip()) for r in rows[1:] if len(r) > co}
+        for i in L:
+            if op.get(i['sym']):
+                i['lp'] = op[i['sym']]; n += 1
+    print('listing prices filled from bhavcopy:', n, 'of', len(miss))
+
+
 def nse_date(s):
     for f in ('%d-%b-%Y', '%d-%B-%Y', '%d %b %Y', '%Y-%m-%d'):
         try:
@@ -820,6 +852,7 @@ def main():
     data['ipos'] = ipos(old.get('ipos')) or old.get('ipos', [])
     try:
         reg_ids(data['ipos'], old.get('ipos'))
+        listing_prices(data['ipos'])
     except Exception as e:
         print('registrar ids failed', e)
     data['gold'] = dp_rates() or old.get('gold')
