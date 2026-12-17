@@ -63,6 +63,8 @@
   /* ---------- toast ---------- */
   let toastEl = null, toastT = null;
   function toast(title, sub, action){
+    // the app's own banner, when it has one, so only one style of message ever shows
+    if (typeof window.MVP_TOAST === "function"){ try { window.MVP_TOAST({t:title, b:sub || "", k:"up"}, action ? 30000 : 3500, action); return; } catch(e){} }
     if (!toastEl){ toastEl = document.createElement("div"); toastEl.className = "pwa-x pwa-toast"; toastEl.setAttribute("role", "status"); document.body.appendChild(toastEl); }
     toastEl.innerHTML = `<span><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${action ? `<button class="pwa-btn" type="button">${esc(action.label)}</button>` : ""}<button class="pwa-cl" type="button" aria-label="Dismiss">×</button>`;
     const hide = () => toastEl.classList.remove("on");
