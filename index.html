@@ -40,7 +40,7 @@ html[data-sec=today]{--c:#a99bff}html[data-sec=tomorrow]{--c:#4cb9e6}html[data-s
 html.light[data-sec=today]{--c:#6a58e0}html.light[data-sec=tomorrow]{--c:#1678a8}html.light[data-sec=fno]{--c:#b42a72}html.light[data-sec=markets]{--c:#5f7a12}html.light[data-sec=stocks]{--c:#9a5a2a}html.light[data-sec=ipos]{--c:#b4610a}html.light[data-sec=allot]{--c:#6b6656}html.light[data-sec=gold]{--c:#93700c}html.light[data-sec=watch]{--c:#b3454a}html.light[data-sec=faq]{--c:#6a58e0}
 html{--ct:color-mix(in srgb,var(--c) 15%,transparent);overscroll-behavior-y:none;overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
-body{font:400 15px/1.5 Hind,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;overflow-x:clip;padding-bottom:calc(78px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+body{padding-top:var(--hdrH,96px);font:400 15px/1.5 Hind,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100vh;overflow-x:clip;padding-bottom:calc(78px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 ::selection{background:var(--c);color:#111}
 :focus-visible{outline:2px solid var(--c);outline-offset:2px;border-radius:8px}
 a{color:inherit}button{font:inherit;color:inherit}
@@ -49,7 +49,7 @@ a{color:inherit}button{font:inherit;color:inherit}
 .up{color:var(--up)}.dn{color:var(--dn)}.mut{color:var(--mut)}
 h1,h2,h3,.big{font-family:Martel,Georgia,serif;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
 /* top bar */
-.top{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top)}
+.top{position:fixed;left:0;right:0;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top)}
 .bar{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px}
 .logo{display:flex;align-items:center;gap:9px;text-decoration:none;flex:1}
 .logo img{width:34px;height:34px;border-radius:10px;flex:none}
@@ -257,6 +257,8 @@ html.light .dock a.on{--k:var(--c)}
 #ipS i{margin-left:3px;font-size:11px}
 @media (max-width:380px){#ipS button{font-size:12px;padding:8px 2px}#ipS i{display:block;margin:1px 0 0}
  .dock a{font-size:10px}.dock a i{width:40px}}
+
+html{scroll-padding-top:var(--hdrH,96px)}
 </style>
 </head>
 <body>
@@ -318,6 +320,19 @@ const XPAGES=[['faq','FAQ','faq help questions pan safe install'],['news','News'
 const MORE_OF=new Set(['more','news','subs','charges','apps','learn','faq']);
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const arr=p=>`<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${p>=0?'M6 2l4 6H2z':'M6 10l4-6H2z'}" fill="currentColor"/></svg>`;
+/* Header (logo + index ticker) and bottom bar stay put; only the page between them scrolls.
+   iPhone Safari can leave fixed bars stuck mid-screen when its toolbar shows or hides,
+   so both are pinned to what is actually visible. */
+(()=>{const vv=window.visualViewport,dk=document.querySelector('.dock'),tp=document.querySelector('.top');
+ const setH=()=>{if(tp)document.documentElement.style.setProperty('--hdrH',tp.offsetHeight+'px')};
+ setH();if(tp&&window.ResizeObserver)new ResizeObserver(setH).observe(tp);addEventListener('resize',setH);
+ if(!vv||!dk)return;let raf=0;
+ const fit=()=>{raf=0;const H=document.documentElement.clientHeight,zoom=vv.scale>1.01;
+  const bt=vv.offsetTop+vv.height-dk.offsetHeight,normal=H-dk.offsetHeight;
+  if(!zoom&&Math.abs(bt-normal)<2){dk.style.top='';dk.style.bottom=''}else{dk.style.top=Math.round(bt)+'px';dk.style.bottom='auto'}
+  if(tp)tp.style.top=!zoom&&Math.abs(vv.offsetTop)<2?'':Math.round(vv.offsetTop)+'px'};
+ const q=()=>{if(!raf)raf=requestAnimationFrame(fit)};
+ vv.addEventListener('resize',q);vv.addEventListener('scroll',q);addEventListener('scroll',q,{passive:true});addEventListener('orientationchange',()=>setTimeout(()=>{setH();fit()},300));addEventListener('pageshow',q);q()})();
 const DOCK_MAIN=new Set(['today','tomorrow','fno','stocks','ipos','gold','more']);
 $('#dock').innerHTML=[...PAGES,['more','More']].map(([k,t])=>`<a href="#${k}" data-k="${k}" class="${DOCK_MAIN.has(k)?'':'xw'}"><i>${svg(k)}</i>${t}</a>`).join('');
 
