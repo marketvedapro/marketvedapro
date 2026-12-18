@@ -410,6 +410,43 @@ def lot_sizes():
     return out
 
 
+def _ymd(v):
+    for f in ('%d-%b-%Y', '%d-%b-%Y %H:%M:%S'):
+        try:
+            return dt.datetime.strptime(str(v).strip(), f).strftime('%Y-%m-%d')
+        except Exception:
+            pass
+    return None
+
+
+def market_events():
+    """Every stock's corporate actions and board meetings from a few days ago to six weeks ahead (NSE), for the Events page."""
+    ist = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
+    a, b = (ist - dt.timedelta(days=7)).date(), (ist + dt.timedelta(days=45)).date()
+    ref = NSE + '/companies-listing/corporate-filings-actions'
+    out, seen = [], set()
+    for idx in ('equities', 'sme'):
+        j = getj(NSE + '/api/corporates-corporateActions?index=%s&from_date=%s&to_date=%s' % (idx, a.strftime('%d-%m-%Y'), b.strftime('%d-%m-%Y')), ref)
+        for r in (j.get('data') if isinstance(j, dict) else j) or []:
+            d, sub = _ymd(r.get('exDate')), re.sub(r'\s+', ' ', str(r.get('subject') or '')).strip()
+            k = ('a', d, r.get('symbol'), sub.lower())
+            if d and sub and r.get('symbol') and k not in seen:
+                seen.add(k); out.append(['a', d, r['symbol'], sub, _ymd(r.get('recDate')) or ''])
+        j = getj(NSE + '/api/corporate-board-meetings?index=%s&from_date=%s&to_date=%s' % (idx, a.strftime('%d-%m-%Y'), b.strftime('%d-%m-%Y')), ref)
+        for r in (j.get('data') if isinstance(j, dict) else j) or []:
+            d, pu, de = _ymd(r.get('bm_date')), str(r.get('bm_purpose') or '').strip(), str(r.get('bm_desc') or '').strip()
+            if len(pu) > 60 and len(de) < 60:
+                pu, de = de, pu
+            k = ('m', d, r.get('bm_symbol'))
+            if d and pu and r.get('bm_symbol') and pu.lower() != 'board meeting intimation' and k not in seen:
+                seen.add(k); out.append(['m', d, r['bm_symbol'], pu, de[:200]])
+    out.sort(key=lambda x: (x[1], x[2]))
+    if out:
+        with open('data/events.json', 'w') as f:
+            json.dump({'t': dt.datetime.now(dt.timezone.utc).isoformat(), 'e': out}, f, separators=(',', ':'))
+    print('market events', len(out))
+
+
 OC_IDX = ('NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTYNXT50')
 
 
@@ -985,6 +1022,10 @@ def main():
         print('day ranges failed', e)
     res = results_due()
     data['fno'] = fno_list(res, data['stocks']) or old.get('fno', [])
+    try:
+        market_events()
+    except Exception as e:
+        print('market events', e)
     try:
         ist = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
         option_chains(data['fno'], ist.weekday() < 5 and (9, 15) <= (ist.hour, ist.minute) <= (15, 30))
