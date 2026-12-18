@@ -200,8 +200,15 @@ export async function ocApi(ctx, sym, exp, n) {
   if (hit) return [await hit.json()];
   const cookie = await nseCookie();
   const ref = "/option-chain";
-  const info = await nseJson(`/api/option-chain-contract-info?symbol=${encodeURIComponent(sym)}`, ref, cookie);
-  const exps = (info && info.expiryDates) || [];
+  // expiry list changes rarely: keep it 30 min so a chain needs one NSE call, not two
+  const ek = new Request(`https://mvp.cache/ocx?s=${encodeURIComponent(sym)}`);
+  let exps = null; const eh = await caches.default.match(ek);
+  if (eh) exps = await eh.json();
+  if (!exps) {
+    const info = await nseJson(`/api/option-chain-contract-info?symbol=${encodeURIComponent(sym)}`, ref, cookie);
+    exps = (info && info.expiryDates) || [];
+    if (exps.length) ctx.waitUntil(caches.default.put(ek, new Response(JSON.stringify(exps), { headers: { "Cache-Control": "max-age=1800" } })));
+  }
   if (!exps.length) return [{ error: "no option contracts", s: sym }, 404];
   const e = exps.includes(exp) ? exp : exps[0];
   const type = OC_IDX.has(sym) ? "Indices" : "Equity";
