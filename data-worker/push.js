@@ -81,7 +81,11 @@ export async function pushApi(req, env, path) {
     const qd = new URL(req.url).searchParams.get("day"), day = /^\d{4}-\d\d-\d\d$/.test(qd || "") ? qd : ymd(IST()), o = {};
     for (const s of ["am", "mid", "pm"]) for (const t of ["mkt", "metal"]) { const e = await env.PUSH.get(`ev:${t}-${s}-${day}`, "json"); if (e) o[`${t}-${s}`] = { done: !!e.done, sent: e.sent, codes: e.codes }; }
     const k = await env.PUSH.get("kick", "json");
-    return [{ day, sent: o, lastErr: await env.PUSH.get("lastErr", "json"), now: IST().toISOString(), dataKick: k ? { on: !!env.GH_DISPATCH, last: k.data && new Date(k.data).toISOString(), code: k.dataCode, histCode: k.histCode } : { on: !!env.GH_DISPATCH } }];
+    const ipo = {};
+    for (const k of (await env.PUSH.list({ prefix: "ev:", limit: 200 })).keys) {
+      if (/^ev:(op|cl|up|al|ls)-/.test(k.name)) { const e = await env.PUSH.get(k.name, "json"); if (e && e.at && Date.now() - e.at < 3 * 864e5) ipo[k.name.slice(3)] = { sent: e.sent, codes: e.codes, at: new Date(e.at + 330 * 60000).toISOString().slice(0, 16) }; }
+    }
+    return [{ day, sent: o, ipo, lastErr: await env.PUSH.get("lastErr", "json"), now: IST().toISOString(), dataKick: k ? { on: !!env.GH_DISPATCH, last: k.data && new Date(k.data).toISOString(), code: k.dataCode, histCode: k.histCode } : { on: !!env.GH_DISPATCH } }];
   }
   if (req.method !== "POST") return [{ error: "use POST" }, 405];
   const body = await req.json().catch(() => ({}));
