@@ -194,6 +194,20 @@ export async function ipoLiveApi(ctx) {
 // ---- option chain: calls and puts around the current price, for an index or an F&O stock ----
 const OC_IDX = new Set(["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50"]);
 export async function ocApi(ctx, sym, exp, n) {
+  const lastKey = new Request(`https://mvp.cache/oclast?s=${encodeURIComponent(String(sym || "NIFTY").toUpperCase())}&e=${encodeURIComponent(exp || "")}`);
+  let err;
+  for (let t = 0; t < 2; t++) {
+    try {
+      const [b, st] = await ocFetch(ctx, sym, exp, n);
+      if (!st) ctx.waitUntil(caches.default.put(lastKey, new Response(JSON.stringify(b), { headers: { "Cache-Control": "max-age=86400" } })));
+      return [b, st];
+    } catch (e) { err = e; SESS = null; }
+  }
+  const last = await caches.default.match(lastKey);
+  if (last) { const b = await last.json(); b.stale = 1; return [b]; }
+  return [{ error: String(err && err.message || err) }, 502];
+}
+async function ocFetch(ctx, sym, exp, n) {
   sym = String(sym || "NIFTY").toUpperCase().replace(/[^A-Z0-9&-]/g, "");
   const key = new Request(`https://mvp.cache/oc?s=${encodeURIComponent(sym)}&e=${encodeURIComponent(exp || "")}`);
   const hit = await caches.default.match(key);

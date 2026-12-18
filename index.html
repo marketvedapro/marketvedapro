@@ -795,7 +795,7 @@ function ocDraw(el,j,lot){const u=j.u,rows=j.rows,nm=IXN[j.s]||j.s;
   body+=`<button type="button" class="gr" data-i="${i}"><span class="gc${r.k<u?' itm':''}">${cell(r.c)}</span><span class="ock">${num(r.k).toLocaleString('en-IN')}<i><em class="bc" style="width:${(r.c?.oi||0)/mx*100}%"></em><em class="bp" style="width:${(r.p?.oi||0)/mx*100}%"></em></i></span><span class="gp${r.k>u?' itm':''}">${cell(r.p)}</span></button>`});
  el.innerHTML=`<div class="gtop"><select aria-label="Expiry">${j.exps.map(x=>`<option value="${x}"${x===j.e?' selected':''}>${ocE(x)}${x===j.e?` · ${dl===0?'today':dl+'d left'}`:''}</option>`).join('')}</select><span class="gseg"><button type="button" data-m="p" class="${ocMode==='p'?'on':''}">Price</button><button type="button" data-m="l" class="${ocMode==='l'?'on':''}">1 lot cost</button></span></div>
  <div class="ghd"><span>Call LTP</span><span>Strike</span><span>Put LTP</span></div><div class="grows">${body}</div>
- <div class="gft">${j.open?'<span class="ocdot"></span>Live':'Last traded'} · NSE · ${tm} · Lot ${lot||'–'}</div>`;
+ <div class="gft">${j.stale?'Saved copy (NSE busy)':j.open?'<span class="ocdot"></span>Live':'Last traded'} · NSE · ${tm} · Lot ${lot||'–'}</div>`;
  el.querySelector('select').onchange=e=>{el.querySelector('.grows').style.opacity=.35;ocLoad(el,e.target.value)};
  el.querySelector('.gseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;ocMode=b.dataset.m;ocDraw(el,j,lot)};
  el.querySelector('.grows').onclick=e=>{const b=e.target.closest('.gr');if(!b)return;const was=b.classList.contains('sel');el.querySelectorAll('.gr.sel').forEach(x=>x.classList.remove('sel'));el.querySelectorAll('.gdet').forEach(x=>x.remove());if(was)return;b.classList.add('sel');
