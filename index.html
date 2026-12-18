@@ -344,6 +344,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .lotc,.lotx{margin-top:16px;border-top:1px solid var(--ln);padding-top:12px}.lotc h3,.lotx h3{font-size:15px;margin:0 0 8px}.lotr{display:flex;align-items:center;gap:12px;margin-bottom:10px}.lotr button{width:38px;height:38px;border-radius:12px;border:1px solid var(--ln);background:var(--sf2);color:var(--ink);font-size:20px}.lotr b{font-size:22px;min-width:34px;text-align:center}.lotr span{color:var(--mut)}
 .lotx ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55}.lotx li{margin:0 0 7px}
 .pill{flex:none;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent)}.nl{color:#fbbf24;font-weight:600}
+#swb{position:fixed;left:0;top:50%;z-index:60;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--sf2,#22252c);color:var(--ink,#fff);box-shadow:0 4px 16px rgba(0,0,0,.35);opacity:0;transform:translate(-44px,-50%);pointer-events:none}#swb svg{width:22px;height:22px}#swb.go{background:var(--ac,#a99bff);color:#0c0d10}.swa{transition:transform .2s ease,opacity .2s ease}
 </style>
 </head>
 <body>
@@ -1068,6 +1069,21 @@ async function pushUI(){const box=$('#pushBox');if(!box)return;
 /* keep the server's copy fresh (browsers sometimes renew the push address) */
 setTimeout(async()=>{try{const r=await pushReg();const s=r&&await r.pushManager.getSubscription();if(s&&Notification.permission==='granted'&&Date.now()-store.get('mvp.push.at',0)>3*864e5){await pushSave(s,false);store.set('mvp.push.at',Date.now())}}catch(e){}},8000);
 /* ---------- shell ---------- */
+
+/* ---------- swipe from the left edge to go back, like Safari (the installed app has no browser gesture) ---------- */
+(()=>{const inst=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(!inst)return;
+ const el=document.createElement('div');el.id='swb';el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';document.body.appendChild(el);
+ const M=$('main.wrap'),E=28,T=90;let x0=null,y0=0,dx=0,lock=0;
+ const set=d=>{const k=Math.max(0,Math.min(d,window.innerWidth*.6));M.style.transform=k?`translateX(${k*.35}px)`:'';el.style.opacity=Math.min(1,k/T);el.style.transform=`translate(${Math.min(k,T)*.6-44}px,-50%) scale(${k>=T?1.1:.9})`;el.classList.toggle('go',k>=T)};
+ const reset=()=>{M.classList.add('swa');el.classList.add('swa');set(0);setTimeout(()=>{M.classList.remove('swa');el.classList.remove('swa');M.style.transform=''},220)};
+ addEventListener('touchstart',e=>{const t=e.touches[0];if(e.touches.length>1||t.clientX>E){x0=null;return}x0=t.clientX;y0=t.clientY;dx=0;lock=0},{passive:true});
+ addEventListener('touchmove',e=>{if(x0==null)return;const t=e.touches[0],ddx=t.clientX-x0,ddy=t.clientY-y0;
+  if(!lock){if(Math.abs(ddy)>12&&Math.abs(ddy)>Math.abs(ddx)){x0=null;return}if(ddx>10)lock=1;else return}
+  dx=ddx;if(e.cancelable)e.preventDefault();set(dx)},{passive:false});
+ addEventListener('touchend',()=>{if(x0==null)return;x0=null;const go=dx>=T;reset();if(!go)return;
+  if($('#sheetW.on')){closeSheet();return}if($('#sov.on')){$('#sov').classList.remove('on');return}if($('#adv.on')){$('#adv').classList.remove('on');return}
+  if(history.length>1&&location.hash&&location.hash!=='#today')history.back();else if(location.hash&&location.hash!=='#today')location.hash='#today'},{passive:true});
+ addEventListener('touchcancel',()=>{if(x0!=null){x0=null;reset()}},{passive:true})})();
 
 /* ---------- pull down to refresh: gets the newest version of the app and fresh prices ---------- */
 (()=>{const el=document.createElement('div');el.id='ptr';el.innerHTML='<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></i><span>Pull to refresh</span>';document.body.appendChild(el);
