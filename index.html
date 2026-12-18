@@ -657,7 +657,7 @@ async function renderEvents(sym,i,fo){const box=$('#spEvB');if(!box)return;const
 /* results: which reported period a results board meeting covers, and a sheet with its numbers */
 const crS=v=>{const c=v/1e7,a=Math.abs(c);return (c<0?'−':'')+'₹'+(a>=1e5?(a/1e5).toFixed(2)+' L Cr':a>=100?Math.round(a).toLocaleString('en-IN')+' Cr':a.toFixed(a>=10?1:2)+' Cr')};
 function resFor(F,d){if(!F)return null;const t=new Date(d+'T00:00:00').getTime();let best=null;
- for(const A of[F.qr,F.yr])for(const[e,v]of A||[]){const g=(t-new Date(e+'T00:00:00').getTime())/864e5;if(g>=0&&g<=120&&(!best||e>best.d))best={d:e,q:A===F.qr}}
+ for(const A of[F.qr,F.yr])for(const[e,v]of A||[]){const g=(t-new Date(e+'T00:00:00').getTime())/864e5;if(g>=7&&g<=120&&(!best||e>best.d))best={d:e,q:A===F.qr}}
  if(!best)return null;const x=(A,e)=>{const z=(A||[]).find(q=>q[0]===e);return z?z[1]:null},q=best.q&&x(F.qr,best.d)!=null;
  const t2=new Date(best.d+'T00:00:00'),lab=q?(F.h?'Half year to ':'Quarter to ')+t2.toLocaleDateString('en-IN',{month:'short',year:'numeric'}):'FY'+String(t2.getFullYear()+(t2.getMonth()>=3?1:0)).slice(2);
  return{d:best.d,q,lab,r:x(q?F.qr:F.yr,best.d),p:x(q?F.qp:F.yp,best.d),e:x(q?F.qe:F.ye,best.d)}}

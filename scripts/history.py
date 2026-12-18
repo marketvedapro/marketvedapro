@@ -517,6 +517,8 @@ def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
                 continue
             done.add(to)
             for end, days, rv, pf, nw, eps in got:
+                if 100 < days < 300 and not (sme and days <= 190):
+                    continue  # year-to-date (6 or 9 months), not one quarter
                 D_ = y if days >= 300 else q
                 if end not in D_ or days < D_[end]['days']:  # the shortest period for that end: the quarter (or half), not year-to-date
                     D_[end] = {'end': end, 'rev': rv, 'pat': pf, 'nw': nw, 'eps': eps, 'days': days, 'c': 1 if cons else 0}
