@@ -2,47 +2,90 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0c10">
 <title>Admin · MarketVedaPro</title>
 <link rel="icon" href="../icons/favicon-64.png">
 <style>
-:root{--bg:#0f1115;--card:#171a21;--ln:#262a33;--mut:#8b909c;--tx:#eef0f4;--ac:#f0a35a;--up:#38c98b;--dn:#ef5b5b}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
-.w{max-width:760px;margin:0 auto}h1{font-size:24px;margin:4px 0 2px}h2{font-size:17px;margin:0 0 12px}.sub{color:var(--mut);font-size:13px;margin:0 0 16px}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px;margin:0 0 14px}
-input{width:100%;background:#0c0e12;border:1px solid var(--ln);border-radius:12px;color:var(--tx);font:inherit;padding:12px;margin:0 0 10px}
-button{background:var(--ac);color:#1a1205;border:0;border-radius:12px;font:600 15px inherit;font-family:inherit;padding:11px 16px;cursor:pointer}button.g{background:#232733;color:var(--tx)}button:disabled{opacity:.5}
-.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.k div{background:#12151b;border:1px solid var(--ln);border-radius:12px;padding:10px}.k b{display:block;font-size:22px}.k small{color:var(--mut);font-size:12px}
-@media(max-width:520px){.k{grid-template-columns:repeat(2,1fr)}}
-.bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin:8px 0 4px}.bars i{flex:1;background:linear-gradient(#f0a35a,#b9733a);border-radius:4px 4px 0 0;min-height:2px;position:relative}.bars i.t{background:linear-gradient(#ffd08f,#f0a35a)}
-.ax{display:flex;justify-content:space-between;color:var(--mut);font-size:11px}
-.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--ln);font-size:14px}.row:last-child{border:0}.row span{color:var(--mut)}
-.fb{border-bottom:1px solid var(--ln);padding:12px 0}.fb:last-child{border:0}.fb p{margin:4px 0;white-space:pre-wrap;word-break:break-word}.fb small{color:var(--mut)}.st{color:#f5b942}
-.fb .x{float:right;background:#232733;color:var(--mut);padding:5px 10px;font-size:12px;border-radius:9px}
-.err{color:var(--dn);font-size:14px;min-height:1.2em}.tabs{display:flex;gap:6px;margin:0 0 12px}.tabs button{flex:1}
-</style></head><body><div class="w">
-<a href="../#more" style="color:var(--mut);text-decoration:none;font-size:14px">← Back to app</a>
-<h1>Admin</h1><p class="sub">Only for the owner. Visitors are counted once per device per day; no names or IP addresses are kept.</p>
-<div id="sign" class="card"><h2>Sign in as admin</h2><p class="sub">Sign in to MarketVedaPro with the admin email (support.proapps@gmail.com), then come back here. In the app: More → My account.</p>
- <a href="../#account"><button>Go to sign in</button></a> <button class="g" id="useKey">Use admin key instead</button><p class="err" id="e3"></p></div>
-<div id="lock" class="card" hidden><h2>Enter admin key</h2>
- <input id="key" type="password" autocomplete="current-password" placeholder="Admin key">
- <button id="go">Open</button> <p class="err" id="e1"></p>
- <p class="sub" style="margin:8px 0 0">The key is the ADMIN_KEY secret you saved in GitHub. It is remembered on this device only.</p></div>
+@font-face{font-family:Martel;src:url(../fonts/Martel-ExtraBold.woff) format('woff');font-weight:700 900;font-display:swap}
+@font-face{font-family:Hind;src:url(../fonts/Hind-Regular.woff) format('woff');font-weight:400;font-display:swap}
+@font-face{font-family:Hind;src:url(../fonts/Hind-SemiBold.woff) format('woff');font-weight:600;font-display:swap}
+@font-face{font-family:Hind;src:url(../fonts/Hind-Bold.woff) format('woff');font-weight:700;font-display:swap}
+:root{--bg:#0b0c10;--sf:#14161c;--sf2:#1b1e26;--ln:rgba(255,255,255,.07);--ink:#f2efe6;--mut:#9a9890;--up:#3fd08f;--dn:#ff6f7d;--c:#8b9dff;--g:#e7a53a;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}a.btn{text-decoration:none}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Hind,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:max(12px,env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
+.w{max-width:820px;margin:0 auto;position:relative}
+.bg{position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(600px 300px at 15% -5%,rgba(139,157,255,.22),transparent),radial-gradient(500px 280px at 95% 10%,rgba(63,208,143,.12),transparent)}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;align-items:center;gap:10px;margin:4px 0 18px}
+.back{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--sf);border:1px solid var(--ln);color:var(--ink);text-decoration:none}
+.back svg{transform:rotate(180deg)}
+.tt{flex:1;min-width:0}.tt h1{font:800 24px/1.1 Martel,serif;margin:0;letter-spacing:-.2px}.tt small{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 0 rgba(63,208,143,.6);animation:pu 2s infinite;flex:none}@keyframes pu{70%{box-shadow:0 0 0 7px rgba(63,208,143,0)}}
+.ib{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--sf);border:1px solid var(--ln);color:var(--ink);cursor:pointer}.ib.spin svg{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:4px;margin:0 0 14px}.seg button{position:relative;z-index:1;border:0;background:none;color:var(--mut);font:600 14px Hind;padding:9px;cursor:pointer}.seg button.on{color:var(--ink)}
+.seg .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:10px;background:var(--sf2);box-shadow:0 2px 10px rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.3,.8,.3,1)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}@media(max-width:620px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{position:relative;overflow:hidden;background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:14px}
+.kpi .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;margin-bottom:12px;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent)}
+.kpi b{display:block;font:800 26px/1 Martel,serif;letter-spacing:-.5px}.kpi small{display:block;color:var(--mut);font-size:12.5px;margin-top:6px}
+.kpi .dl{position:absolute;top:14px;right:12px;font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:99px}.dl.up{color:var(--up);background:rgba(63,208,143,.12)}.dl.dn{color:var(--dn);background:rgba(255,111,125,.12)}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:22px;padding:16px;margin:0 0 14px}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.ch h2{font:700 16px Hind;margin:0}.ch span{color:var(--mut);font-size:12.5px}
+.chart{position:relative;height:190px}.chart svg{width:100%;height:100%;display:block;overflow:visible}
+.tip{position:absolute;top:0;transform:translateX(-50%);background:#232733;border:1px solid var(--ln);border-radius:10px;padding:5px 9px;font-size:12px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}.tip b{font-size:14px}
+.ax{display:flex;justify-content:space-between;color:var(--mut);font-size:11.5px;margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:620px){.two{grid-template-columns:1fr}.two .card{margin:0}.two{gap:14px;margin-bottom:14px}}
+.donut{display:flex;align-items:center;gap:16px}.donut svg{width:110px;height:110px;flex:none}.lg{flex:1;min-width:0}.lg div{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span{margin-left:auto;color:var(--mut);font-size:13px}
+.bars div{margin:0 0 10px}.bars p{display:flex;justify-content:space-between;margin:0 0 5px;font-size:13.5px}.bars p span{color:var(--mut)}.bars em{display:block;height:7px;border-radius:7px;background:var(--sf2);overflow:hidden}.bars em i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--c),#3fd08f)}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--mut);padding:18px 8px;font-size:13.5px}.empty svg{width:34px;height:34px;margin-bottom:8px;opacity:.6}
+.fb{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--ln)}.fb:last-child{border-bottom:0;padding-bottom:2px}
+.av{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;flex:none;font-weight:700;color:#fff;background:linear-gradient(140deg,#5b6cff,#1f9d84)}
+.fbb{flex:1;min-width:0}.fbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.st{color:#f5b942;letter-spacing:1px;font-size:13px}.tm{color:var(--mut);font-size:12px}
+.chip{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--sf2);color:var(--mut)}
+.fbb p{margin:6px 0 8px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts a,.acts button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);background:var(--sf2);color:var(--ink);font:600 12.5px Hind;padding:6px 11px;border-radius:10px;text-decoration:none;cursor:pointer}.acts svg{width:14px;height:14px}.acts .del{color:var(--dn)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:13px 18px;font:700 15px Hind;color:#0e0f14;cursor:pointer;background:linear-gradient(135deg,var(--c),#6fd3b0)}.btn.g{background:var(--sf2);color:var(--ink);border:1px solid var(--ln)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.msg{font-size:13.5px;margin:10px 0 0;min-height:1px}.msg.ok{color:var(--up)}.msg.bad{color:var(--dn)}
+.gate{position:relative;overflow:hidden;text-align:center;border-radius:28px;padding:34px 22px;margin:20px 0 14px;background:linear-gradient(170deg,rgba(139,157,255,.16),var(--sf) 75%);border:1px solid rgba(139,157,255,.28)}
+.gate .lk{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 14px;border-radius:20px;color:#1a1205;background:linear-gradient(135deg,#ffd27a,#e7a53a);box-shadow:0 14px 36px -12px rgba(231,165,58,.8)}.gate .lk svg{width:28px;height:28px}
+.gate h2{font:800 22px Martel,serif;margin:0 0 6px}.gate p{color:var(--mut);margin:0 auto 18px;max-width:360px}
+input{width:100%;background:var(--sf2);border:1.5px solid transparent;border-radius:14px;color:var(--ink);font:500 16px Hind;padding:13px 14px;margin:0 0 10px;outline:0}input:focus{border-color:var(--c)}
+.sk{border-radius:12px;background:linear-gradient(90deg,var(--sf2),#232733,var(--sf2));background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
+.foot{color:var(--mut);font-size:12px;text-align:center;margin:18px 0 0}
+</style></head><body><div class="bg"></div><div class="w">
+<div class="top"><a class="back" href="../#account" aria-label="Back to app"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
+ <div class="tt"><h1>Admin</h1><small id="who"><span class="live"></span>MarketVedaPro</small></div>
+ <button class="ib" id="ref" aria-label="Refresh" hidden><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button></div>
+
+<div id="sign" class="gate" hidden><div class="lk"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+ <h2>Owner only</h2><p>Sign in to MarketVedaPro with the admin email to open the dashboard.</p>
+ <div class="row" style="justify-content:center"><a class="btn" href="../#account">Go to sign in</a><button class="btn g" id="useKey">Use admin key</button></div><p class="msg bad" id="e3"></p></div>
+<div id="lock" class="gate" hidden><div class="lk"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9.2-9.2M16 7l3 3M14 9l2 2"/></svg></div>
+ <h2>Admin key</h2><p>The ADMIN_KEY secret saved in GitHub. It is remembered on this device only.</p>
+ <div style="max-width:360px;margin:0 auto"><input id="key" type="password" autocomplete="current-password" placeholder="Admin key"><button class="btn" id="go" style="width:100%">Open dashboard</button></div><p class="msg bad" id="e1"></p></div>
+
+<div id="load" hidden><div class="sk" style="height:46px;margin-bottom:14px"></div><div class="kpis"><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div></div><div class="sk" style="height:260px"></div></div>
+
 <div id="app" hidden>
- <div class="card"><div class="tabs"><button class="g" data-d="7">7 days</button><button data-d="30">30 days</button><button class="g" data-d="60">60 days</button></div>
-  <div class="k" id="kp"></div><div class="bars" id="bars"></div><div class="ax" id="ax"></div></div>
- <div class="card" id="accC" hidden><h2>Accounts</h2><div class="k" id="acK"></div><p class="sub" style="margin:10px 0 0">People who created a MarketVedaPro login. Only counts are shown here.</p></div>
- <div class="card"><h2>Devices & sources</h2><div id="mix"></div></div>
- <div class="card"><h2>Feedback <span id="fbn" class="sub"></span></h2><div id="fbl"></div></div>
- <div class="card"><h2>Feedback alerts on this phone</h2><p class="sub">Get a notification for every new feedback. Turn on notifications in the MarketVedaPro app on this phone first.</p>
-  <button id="ph">Alert me on this phone</button> <button class="g" id="phOff">Stop</button><p class="err" id="e2"></p></div>
- <button class="g" id="out">Account & sign out</button>
+ <div class="seg" id="seg"><span class="ind"></span><button data-d="7">7 days</button><button data-d="30" class="on">30 days</button><button data-d="60">60 days</button></div>
+ <div class="kpis" id="kp"></div>
+ <div class="card"><div class="ch"><h2>Visitors per day</h2><span id="avg"></span></div><div class="chart" id="chart"><div class="tip" id="tip"></div></div><div class="ax" id="ax"></div></div>
+ <div class="two"><div class="card"><div class="ch"><h2>Devices</h2></div><div id="dev"></div></div><div class="card"><div class="ch"><h2>Came from</h2></div><div id="ref2"></div></div></div>
+ <div class="card" id="accC" hidden><div class="ch"><h2>Accounts</h2><span>Logins created on MarketVedaPro</span></div><div class="kpis" id="acK" style="margin:0"></div></div>
+ <div class="card"><div class="ch"><h2>Feedback</h2><span id="fbn"></span></div><div id="fbl"></div></div>
+ <div class="card"><div class="ch"><h2>Feedback alerts</h2></div><p style="color:var(--mut);margin:0 0 12px;font-size:14px">Get a notification on this phone for every new feedback. Turn on notifications in the app first (bell icon).</p>
+  <div class="row"><button class="btn" id="ph">Alert me on this phone</button><button class="btn g" id="phOff">Stop</button></div><p class="msg" id="e2"></p></div>
+ <p class="foot">Visitors are counted once per device per day. No names or IP addresses are kept.</p>
 </div></div>
 <script>
 const DS='https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev',$=s=>document.querySelector(s);
+const SB_URL='https://abepvnyunreausmanvum.supabase.co',SB_KEY='sb_publishable_bZ2ym_CembVZ_B2tY7K8ig_jyEqvK9I';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I=(p,c='i')=>`<svg class="${c}" viewBox="0 0 24 24">${p}</svg>`;
+const P={eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',usr:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',sp:'<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>',app:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 21h4"/>',msg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 let KEY='';try{KEY=localStorage.getItem('mvp.admin')||''}catch(e){}
-const SB_URL='https://abepvnyunreausmanvum.supabase.co',SB_KEY='sb_publishable_bZ2ym_CembVZ_B2tY7K8ig_jyEqvK9I';let SESS=null;try{SESS=JSON.parse(localStorage.getItem('mvp.sb'))}catch(e){}
+let SESS=null;try{SESS=JSON.parse(localStorage.getItem('mvp.sb'))}catch(e){}
 async function tok(){if(!SESS)return null;if(SESS.expires_at-60>Date.now()/1000)return SESS.access_token;
  const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SESS.refresh_token})});
  if(!r.ok){SESS=null;return null}const j=await r.json();SESS={...SESS,access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:j.user||SESS.user};try{localStorage.setItem('mvp.sb',JSON.stringify(SESS))}catch(e){}return SESS.access_token}
@@ -50,31 +93,55 @@ let days=30,DATA=null;
 async function api(p,body){const t=await tok(),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;if(KEY)h['X-Admin-Key']=KEY;
  const r=await fetch(DS+p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
-async function load(){DATA=await api('/admin/stats?days='+days);$('#lock').hidden=true;$('#sign').hidden=true;$('#app').hidden=false;draw();accounts()}
+const show=id=>['sign','lock','load','app'].forEach(k=>$('#'+k).hidden=k!==id);
+async function load(first){if(first)show('load');$('#ref').classList.add('spin');
+ try{DATA=await api('/admin/stats?days='+days);show('app');$('#ref').hidden=false;$('#who').innerHTML='<span class="live"></span>'+esc(SESS&&SESS.user&&SESS.user.email||'Admin key')+' · updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});draw();accounts()}
+ finally{$('#ref').classList.remove('spin')}}
 async function accounts(){const t=await tok();if(!t)return;try{const r=await fetch(SB_URL+'/rest/v1/rpc/marketvedapro_account_stats',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)return;const a=await r.json();
- $('#accC').hidden=false;$('#acK').innerHTML=[[a.accounts,'Accounts'],[a.new7,'New, 7 days'],[a.active7,'Active, 7 days'],[(a.byDay||[]).slice(-1)[0]?.n||0,'Newest day']].map(([v,l])=>`<div><b>${(+v||0).toLocaleString('en-IN')}</b><small>${l}</small></div>`).join('')}catch(e){}}
+ $('#accC').hidden=false;$('#acK').innerHTML=kpi(P.usr,a.accounts,'Total accounts','#8b9dff')+kpi(P.sp,a.new7,'New, last 7 days','#3fd08f')+kpi(P.chart,a.active7,'Active, last 7 days','#e7a53a')+kpi(P.cal,(a.byDay||[]).slice(-1)[0]?.n||0,'On the newest day','#e58ac0')}catch(e){}}
 const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
-function draw(){const D=DATA.days.slice().reverse(),sum=k=>D.reduce((a,x)=>a+x[k],0),t=D[D.length-1]||{visitors:0},y=D[D.length-2]||{visitors:0},mx=Math.max(1,...D.map(x=>x.visitors));
- $('#kp').innerHTML=[[t.visitors,'Today'],[y.visitors,'Yesterday'],[sum('visitors'),'Visits, '+days+' days'],[sum('new'),'New devices'],[sum('app'),'Opened as app'],[DATA.alertsOn,'Phones with alerts on'],[Math.round(sum('visitors')/Math.max(1,D.length)),'Average per day'],[DATA.feedback.length,'Feedback']].map(([v,l])=>`<div><b>${(+v).toLocaleString('en-IN')}</b><small>${l}</small></div>`).join('');
- $('#bars').innerHTML=D.map((x,i)=>`<i class="${i===D.length-1?'t':''}" style="height:${x.visitors/mx*100}%" title="${fmtD(x.day)}: ${x.visitors}"></i>`).join('');
- $('#ax').innerHTML=`<span>${D[0]?fmtD(D[0].day):''}</span><span>${t.day?fmtD(t.day):''}</span>`;
- const os={},ref={};D.forEach(x=>{for(const k in x.os)os[k]=(os[k]||0)+x.os[k];for(const k in x.ref)ref[k]=(ref[k]||0)+x.ref[k]});const tot=Math.max(1,sum('visitors'));
- const nm={ios:'iPhone / iPad',android:'Android',desktop:'Computer',other:'Other'};
- $('#mix').innerHTML=Object.entries(os).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row">${nm[k]||k}<span>${v} · ${Math.round(v/tot*100)}%</span></div>`).join('')+
-  (Object.keys(ref).length?'<p class="sub" style="margin:12px 0 4px">Came from</p>'+Object.entries(ref).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>`<div class="row">${esc(k)}<span>${v}</span></div>`).join(''):'<p class="sub" style="margin:12px 0 0">Most visits are direct (typed, app or shared link).</p>')||'<p class="sub">No visits yet.</p>';
- const F=DATA.feedback;$('#fbn').textContent=F.length?'· '+F.length:'';
- $('#fbl').innerHTML=F.length?F.map(f=>`<div class="fb"><button class="x" data-k="${esc(f.k)}">Delete</button>${f.s?`<span class="st">${'★'.repeat(f.s)}</span> `:''}<small>${new Date(f.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${esc(f.o||'')} · #${esc(f.p||'')}</small><p>${esc(f.m)}</p>${f.c?`<small>Reply to: ${esc(f.c)}</small>`:''}</div>`).join(''):'<p class="sub">No feedback yet.</p>'}
-$('#go').onclick=async()=>{KEY=$('#key').value.trim();$('#e1').textContent='';$('#go').disabled=true;
- try{await load();try{localStorage.setItem('mvp.admin',KEY)}catch(e){}}catch(e){$('#e1').textContent=e.message}$('#go').disabled=false};
-$('#key').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
-document.querySelector('.tabs').onclick=async e=>{const b=e.target.closest('[data-d]');if(!b)return;days=+b.dataset.d;document.querySelectorAll('.tabs button').forEach(x=>x.className=x===b?'':'g');await load()};
+const n=v=>(+v||0).toLocaleString('en-IN');
+function kpi(ic,v,l,k,d){return `<div class="kpi" style="--k:${k}"><span class="ic">${I(ic)}</span>${d!=null&&isFinite(d)?`<span class="dl ${d>=0?'up':'dn'}">${d>=0?'▲':'▼'} ${Math.abs(d)}%</span>`:''}<b>${n(v)}</b><small>${l}</small></div>`}
+function draw(){const D=DATA.days.slice().reverse(),sum=k=>D.reduce((a,x)=>a+x[k],0),t=D[D.length-1]||{visitors:0},y=D[D.length-2]||{visitors:0};
+ const dlt=y.visitors?Math.round((t.visitors-y.visitors)/y.visitors*100):null;
+ $('#kp').innerHTML=kpi(P.eye,t.visitors,'Visitors today','#8b9dff',dlt)+kpi(P.usr,sum('new'),'New devices · '+days+'d','#3fd08f')+kpi(P.app,sum('app'),'Opened as app · '+days+'d','#e7a53a')+kpi(P.bell,DATA.alertsOn,'Phones with alerts','#e58ac0');
+ $('#avg').textContent='peak '+n(Math.max(0,...D.map(x=>x.visitors)))+' · avg '+n(Math.round(sum('visitors')/Math.max(1,D.length)))+' / day · total '+n(sum('visitors'));
+ // area chart
+ const W=600,H=180,pad=8,mx=Math.max(4,...D.map(x=>x.visitors)),N=D.length,X=i=>N<2?W/2:pad+i*(W-2*pad)/(N-1),Y=v=>H-6-(v/mx)*(H-24);
+ const pts=D.map((x,i)=>[X(i),Y(x.visitors)]),line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+ const grid=[.25,.5,.75,1].map(f=>`<line x1="0" x2="${W}" y1="${Y(mx*f)}" y2="${Y(mx*f)}" stroke="rgba(255,255,255,.06)"/>`).join('');
+ $('#chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b9dff" stop-opacity=".45"/><stop offset="1" stop-color="#8b9dff" stop-opacity="0"/></linearGradient><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#8b9dff"/><stop offset="1" stop-color="#3fd08f"/></linearGradient></defs>${grid}
+  ${N>1?`<path d="${line} L${X(N-1)} ${H} L${X(0)} ${H}Z" fill="url(#ga)"/><path d="${line}" fill="none" stroke="url(#gl)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`:''}
+  ${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===N-1?4.5:0}" fill="#3fd08f" stroke="#0b0c10" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}<line id="cx" y1="0" y2="${H}" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 3" opacity="0"/></svg><div class="tip" id="tip"></div>`;
+ const ch=$('#chart'),tip=$('#tip'),cx=$('#cx');const mv=e=>{const r=ch.getBoundingClientRect(),xx=((e.touches?e.touches[0].clientX:e.clientX)-r.left)/r.width,i=Math.max(0,Math.min(N-1,Math.round(xx*(N-1))));const px=N<2?.5:i/(N-1);
+  tip.style.left=(px*100)+'%';tip.style.opacity=1;tip.innerHTML=`<b>${n(D[i].visitors)}</b> · ${fmtD(D[i].day)}`;cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cx.setAttribute('opacity',1)};
+ ch.onmousemove=mv;ch.ontouchstart=mv;ch.ontouchmove=mv;ch.onmouseleave=()=>{tip.style.opacity=0;cx.setAttribute('opacity',0)};
+ $('#ax').innerHTML=`<span>${D[0]?fmtD(D[0].day):''}</span><span>${D[Math.floor(N/2)]?fmtD(D[Math.floor(N/2)].day):''}</span><span>Today</span>`;
+ // donut
+ const os={},ref={};D.forEach(x=>{for(const k in x.os)os[k]=(os[k]||0)+x.os[k];for(const k in x.ref)ref[k]=(ref[k]||0)+x.ref[k]});const tot=Object.values(os).reduce((a,b)=>a+b,0);
+ const C={ios:['iPhone / iPad','#8b9dff'],android:['Android','#3fd08f'],desktop:['Computer','#e7a53a'],other:['Other','#e58ac0']};
+ if(!tot)$('#dev').innerHTML=`<div class="empty">${I(P.app)}No visits yet</div>`;
+ else{let a0=-Math.PI/2;const arcs=Object.entries(os).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const a1=a0+v/tot*Math.PI*2,lg=a1-a0>Math.PI?1:0,R=42,p=(a)=>[55+R*Math.cos(a),55+R*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(Math.min(a1,a0+Math.PI*2-.001));a0=a1;
+   return `<path d="M${x0} ${y0} A${R} ${R} 0 ${lg} 1 ${x1} ${y1}" fill="none" stroke="${(C[k]||C.other)[1]}" stroke-width="14" stroke-linecap="butt"/>`}).join('');
+  $('#dev').innerHTML=`<div class="donut"><svg viewBox="0 0 110 110">${arcs}<text x="55" y="53" text-anchor="middle" fill="#f2efe6" font-size="19" font-weight="800" font-family="Martel">${n(tot)}</text><text x="55" y="68" text-anchor="middle" fill="#9a9890" font-size="9">visits</text></svg><div class="lg">${Object.entries(os).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><i style="background:${(C[k]||C.other)[1]}"></i>${(C[k]||C.other)[0]}<span>${Math.round(v/tot*100)}%</span></div>`).join('')}</div></div>`}
+ const R=Object.entries(ref).sort((a,b)=>b[1]-a[1]).slice(0,6),rm=Math.max(1,...R.map(x=>x[1]));
+ $('#ref2').innerHTML=R.length?`<div class="bars">${R.map(([k,v])=>`<div><p>${esc(k)}<span>${n(v)}</span></p><em><i style="width:${v/rm*100}%"></i></em></div>`).join('')}</div>`:`<div class="empty">${I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>')}Mostly direct: typed, the app, or a shared link</div>`;
+ // feedback
+ const F=DATA.feedback;$('#fbn').textContent=F.length?F.length+' total':'';
+ const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
+ $('#fbl').innerHTML=F.length?F.map(f=>{const em=/@/.test(f.c||'');return `<div class="fb"><span class="av">${esc((f.c||'?')[0].toUpperCase())}</span><div class="fbb"><div class="fbh">${f.s?`<span class="st">${'★'.repeat(f.s)}<span style="opacity:.25">${'★'.repeat(5-f.s)}</span></span>`:''}<span class="tm">${ago(f.at)}</span>${f.o?`<span class="chip">${esc(f.o)}</span>`:''}${f.p?`<span class="chip">#${esc(f.p)}</span>`:''}</div><p>${esc(f.m)}</p><div class="acts">${f.c?(em?`<a href="mailto:${esc(f.c)}?subject=${encodeURIComponent('Your MarketVedaPro feedback')}">${I(P.mail)}Reply to ${esc(f.c)}</a>`:`<a href="tel:${esc(f.c.replace(/[^+\d]/g,''))}">${I(P.msg)}${esc(f.c)}</a>`):''}<button class="del" data-k="${esc(f.k)}">${I(P.del)}Delete</button></div></div></div>`}).join(''):`<div class="empty">${I(P.msg)}No feedback yet. It appears here as soon as someone sends it.</div>`}
+document.querySelector('#seg').onclick=async e=>{const b=e.target.closest('[data-d]');if(!b)return;days=+b.dataset.d;const bs=[...document.querySelectorAll('#seg button')];bs.forEach(x=>x.classList.toggle('on',x===b));$('#seg .ind').style.transform=`translateX(${bs.indexOf(b)*100}%)`;await load().catch(()=>{})};
+$('#seg .ind').style.transform='translateX(100%)';
+$('#ref').onclick=()=>load().catch(()=>{});
 $('#fbl').onclick=async e=>{const b=e.target.closest('[data-k]');if(!b||!confirm('Delete this feedback?'))return;b.disabled=true;await api('/admin/fbdel',{k:b.dataset.k});DATA.feedback=DATA.feedback.filter(f=>f.k!==b.dataset.k);draw()};
-async function phone(off){$('#e2').textContent='';try{const r=await navigator.serviceWorker.getRegistration('/');const s=r&&await r.pushManager.getSubscription();
- if(!s)throw new Error('Notifications are not on for this phone yet. Open the MarketVedaPro app, tap the bell, turn on notifications, then come back.');
- await api('/admin/phone',{sub:s.toJSON(),off:off?1:0});$('#e2').style.color='var(--up)';$('#e2').textContent=off?'Feedback alerts stopped on this phone.':'Done. This phone will get feedback alerts.'}
- catch(e){$('#e2').style.color='';$('#e2').textContent=e.message}}
+async function phone(off){const m=$('#e2');m.className='msg';m.textContent='';try{const r=await navigator.serviceWorker.getRegistration('/');const s=r&&await r.pushManager.getSubscription();
+ if(!s)throw new Error('Notifications are not on for this phone yet. In the app, tap the bell, turn on notifications, then come back.');
+ await api('/admin/phone',{sub:s.toJSON(),off:off?1:0});m.className='msg ok';m.textContent=off?'Feedback alerts stopped on this phone.':'Done. This phone will get feedback alerts.'}
+ catch(e){m.className='msg bad';m.textContent=e.message}}
 $('#ph').onclick=()=>phone(0);$('#phOff').onclick=()=>phone(1);
-$('#out').onclick=()=>{try{localStorage.removeItem('mvp.admin')}catch(e){}location.href='../#account'};
-$('#useKey').onclick=()=>{$('#sign').hidden=true;$('#lock').hidden=false};
-if(SESS||KEY)load().catch(e=>{$('#e3').textContent=SESS?(SESS.user&&SESS.user.email?'Signed in as '+SESS.user.email+'. ':'')+e.message:'';if(KEY&&!SESS){$('#sign').hidden=true;$('#lock').hidden=false;$('#e1').textContent=e.message}});
+$('#useKey').onclick=()=>{show('lock');$('#key').focus()};
+$('#go').onclick=async()=>{KEY=$('#key').value.trim();$('#e1').textContent='';$('#go').disabled=true;
+ try{await load(1);try{localStorage.setItem('mvp.admin',KEY)}catch(e){}}catch(e){show('lock');$('#e1').textContent=e.message}$('#go').disabled=false};
+$('#key').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+if(SESS||KEY)load(1).catch(e=>{if(KEY&&!SESS){show('lock');$('#e1').textContent=e.message}else{show('sign');$('#e3').textContent=(SESS&&SESS.user?'Signed in as '+SESS.user.email+'. ':'')+e.message}});else show('sign');
 </script></body></html>
