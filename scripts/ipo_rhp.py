@@ -316,7 +316,7 @@ def logos(info, budget=60):
     for k, d in info.items():
         if time.time() - start > budget:
             break
-        if not d.get('web') or (d.get('lg') and d.get('lgw') == d['web'] and d.get('lgq', 99) >= 48):
+        if not d.get('web') or (d.get('lg') and d.get('lgw') == d['web'] and d.get('lgq', 0) >= 48 and d.get('lgv') == 2):
             continue
         if d.get('lgt') and time.time() - d['lgt'] < 86400 * 3 and d.get('lgw') == d['web'] and d.get('lgv') == 2:
             continue
