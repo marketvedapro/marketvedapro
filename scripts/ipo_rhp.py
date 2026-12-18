@@ -262,6 +262,14 @@ def company_logo(web):
                 if src and not src.startswith('data:'):
                     cands.append((60, 'img', urljoin(base, src)))
                     break
+        # share image, when it is clearly the logo (file named after the company or "logo")
+        stem = re.sub(r'[^a-z]', '', web.split('.')[0].lower())[:6]
+        for m in re.finditer(r'<meta\b[^>]*(?:og:image|twitter:image)[^>]*>', h, re.I):
+            u = (re.search(r'content=["\']([^"\']+)', m.group(0), re.I) or [None, ''])[1]
+            fn = re.sub(r'[^a-z]', '', u.lower().rsplit('/', 1)[-1])
+            if u and ('logo' in fn or (len(stem) >= 4 and stem in fn)):
+                cands.append((57, 'img', urljoin(base, u)))
+                break
         # header logo drawn as inline SVG
         for m in re.finditer(r'<(?:a|div|span|header)\b[^>]*(?:logo|brand|href=["\']/["\'])[^>]*>\s*(?:<[^>]+>\s*){0,3}?(<svg\b.*?</svg>)', h[:200000], re.I | re.S):
             svg = m.group(1)
@@ -295,10 +303,13 @@ def company_logo(web):
         im = _img(raw)
         if im is None:
             continue
+        bb = im.getchannel('A').getbbox()
+        if bb and bb != (0, 0) + im.size:
+            im = im.crop(bb)
         w, hgt = im.size
         if w < 16 or (kind == 'icon' and w / max(hgt, 1) > 1.6):
             continue
-        q = min(w, hgt) if w / max(hgt, 1) <= 1.6 else min(w, hgt) // 2
+        q = min(w, hgt) if w / max(hgt, 1) <= 1.6 else min(w, hgt) // 4
         if best is None or q > best[0]:
             best = (q, 'png', im)
         if q >= 96:
@@ -316,11 +327,11 @@ def logos(info, budget=60):
     for k, d in info.items():
         if time.time() - start > budget:
             break
-        if not d.get('web') or (d.get('lg') and d.get('lgw') == d['web'] and d.get('lgq', 0) >= 48 and d.get('lgv') == 2):
+        if not d.get('web') or (d.get('lg') and d.get('lgw') == d['web'] and d.get('lgq', 0) >= 48 and d.get('lgv') == 3):
             continue
-        if d.get('lgt') and time.time() - d['lgt'] < 86400 * 3 and d.get('lgw') == d['web'] and d.get('lgv') == 2:
+        if d.get('lgt') and time.time() - d['lgt'] < 86400 * 3 and d.get('lgw') == d['web'] and d.get('lgv') == 3:
             continue
-        d['lgt'], d['lgw'], d['lgv'] = int(time.time()), d['web'], 2
+        d['lgt'], d['lgw'], d['lgv'] = int(time.time()), d['web'], 3
         try:
             b = company_logo(d['web'])
         except Exception as e:
