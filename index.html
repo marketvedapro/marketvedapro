@@ -526,6 +526,7 @@ const dsCache={};
 function jget(url){if(dsCache[url])return dsCache[url];const p=fetch(url,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);dsCache[url]=p;p.then(v=>{if(!v)delete dsCache[url]});return p}
 function dsGet(path){return jget(DS+path)}
 const hGet=(k,sym)=>jget(HR+k+'/'+encodeURIComponent(sym)+'.json'+(k==='i'?'?m='+Math.floor(Date.now()/3e5):''));
+const istMin=()=>{const d=new Date(Date.now()+19800000);return d.getUTCHours()*60+d.getUTCMinutes()};
 const istDay=ts=>new Date((ts+19800)*1000).toISOString().slice(0,10);
 /* chart series for a range, from the hist branch (built by Actions from Yahoo Finance); the data service is the fallback */
 async function series(sym,r){let o=null;
@@ -938,7 +939,7 @@ function gmpLine(i){if(i.gmp==null)return'';const H=hiP(i),pct=H?i.gmp/H*100:nul
  if(pl!=null&&H)return `<span class="${cl}"><b>${pl>0?'+':pl<0?'−':''}${inr(Math.abs(pl))}</b> per ${lots>1?lots+' lots':'lot'} (${pct>=0?'+':''}${pct.toFixed(1)}%)</span>`;
  return `<span class="${cl}"><b>${i.gmp>0?'+':''}₹${fN(i.gmp)}</b>${H?` (${pct>=0?'+':''}${pct.toFixed(1)}%)`:''}</span>`}
 function ipoChip(i){const c=dDiff(i.close),o=dDiff(i.open),a=dDiff(i.allot),l=dDiff(i.list);
- if(i.st==='open'){if(c===0)return'<span class="chip hot">Closes today · apply by 5 PM</span>';if(o===0)return'<span class="chip hot">Opens today</span>';return`<span class="chip g">Open · closes ${esc(dayLbl(i.close))}</span>`}
+ if(i.st==='open'){if(c===0)return istMin()>=17*60?'<span class="chip">Bidding closed today</span>':'<span class="chip hot">Closes today · apply by 5 PM</span>';if(o===0)return'<span class="chip hot">Opens today</span>';return`<span class="chip g">Open · closes ${esc(dayLbl(i.close))}</span>`}
  if(i.st==='upcoming')return`<span class="chip${o===1?' hot':''}">Opens ${esc(dayLbl(i.open))}</span>`;
  if(i.st==='closed')return`<span class="chip${a===0?' hot':''}">Allotment ${esc(dayLbl(i.allot))}</span>`;
  if(i.st==='allot')return`<span class="chip g">Allotment out</span><span class="chip${dDiff(i.list)===0?' hot':''}">Lists ${esc(dayLbl(i.list))}${dDiff(i.list)===0?' 10 AM':''}</span>`;
@@ -987,7 +988,7 @@ function renderIpos(){const L=D?.ipos;if(!L)return;
  if(!ipoS)ipoS=grp('open').length?'open':grp('upcoming').length?'upcoming':'allot';
  const out=L.filter(i=>i.st==='allot'),closing=L.filter(i=>i.st==='open'&&dDiff(i.close)===0);
  $('#p-ipos').innerHTML=band({lbl:`${L.filter(i=>i.st==='open').length} open now · ${L.filter(i=>i.st==='upcoming').length} upcoming`,title:'Every IPO in one place',p:'Mainboard, NSE SME and BSE SME issues with price, lot, issue size, IPO Buzz, subscription and every date.',seed:6})+`
- ${closing.length?`<div class="ban" style="cursor:pointer" data-ipo="${esc(closing[0].id)}"><b>Last day to apply: ${closing.map(i=>esc(i.n.replace(/ Limited$/i,''))).join(', ')}</b><span class="sub">Approve the UPI mandate in your bank app before 5 PM today.</span></div>`:''}
+ ${closing.length&&istMin()<17*60?`<div class="ban" style="cursor:pointer" data-ipo="${esc(closing[0].id)}"><b>Last day to apply: ${closing.map(i=>esc(i.n.replace(/ Limited$/i,''))).join(', ')}</b><span class="sub">Approve the UPI mandate in your bank app before 5 PM today.</span></div>`:''}
  ${out.length?`<a class="ban" href="#allot"><b>${out.length} allotment${out.length>1?'s are':' is'} out</b><span class="sub">${out.map(i=>esc(i.n)).join(' · ')}</span><span class="up" style="font-weight:600">Check for my family →</span></a>`:''}
  ${segs('ipT',[['A',`All`],['M',`Mainboard`],['S',`SME`]],ipoT)}
  ${segs('ipS',Object.entries(STN).map(([k,v])=>[k,`${v}<i>${grp(k).length}</i>`]),ipoS)}
@@ -1155,7 +1156,7 @@ const EVT=[['div','Dividend'],['bon','Bonus'],['spl','Split'],['rsp','Reverse Sp
 function mevKey(y){const t=(y.ti+' '+(y.de||'')).toLowerCase();
  if(/demerger|de-merger/.test(t))return 'dem';if(/amalgamation|merger/.test(t))return 'mer';if(/reduction of (share )?capital|capital reduction/.test(t))return 'red';
  if(y.k==='spl'&&/consolidat|reverse/.test(t))return 'rsp';return ['div','bon','spl','rig','buy','res','agm'].includes(y.k)?y.k:'oth'}
-function mevCap(s){const m=s&&s.mc;return !m?'':m>=20000e7?'L':m>=5000e7?'M':'S'}
+function mevCap(s){const m=s&&s.mc;return !m?'':m>=20000?'L':m>=5000?'M':'S'}
 
 function evShort(y){const u=(y.raw||'').toUpperCase();let m;const k=mevKey(y);
  if(k==='div'&&(m=u.match(/R[SE]\.?\s*([\d.]+)/)))return '₹'+(+m[1]).toLocaleString('en-IN',{maximumFractionDigits:2});
@@ -1250,7 +1251,7 @@ function doS(q){q=q.trim().toLowerCase();const today=istDay(Math.floor(Date.now(
  if(!MEV)mevLoad().then(()=>{if($('#sov').classList.contains('on'))doS($('#sIn').value)});
  const evOf=sym=>(MEV||[]).filter(y=>y.s===sym&&y.d>=today).slice(0,2);
  const row=s=>{const ev=evOf(s.s);return`<div class="row srow" data-sym="${esc(s.s)}">${logo(s)}<div style="min-width:0"><div class="nm">${esc(s.n||s.s)}</div><div class="sub">${esc(s.s)}${ev.length?ev.map(y=>` · <span class="sev" style="--k:${(EVK[y.k]||EVK.oth)[1]}">${esc((EVK[y.k]||EVK.oth)[0])} ${new Date(y.d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</span>`).join(''):''}</div></div><div class="rt"><div class="px">₹${f2(s.c)}</div>${badge(s)}</div></div>`};
- if(!q){const rec=store.get('mvp.recent',[]).map(x=>(D?.stocks||[]).find(s=>s.s===x)).filter(Boolean).slice(0,6),tr=moversPool().filter(x=>(x.mc||0)>=5000e7).sort((a,b)=>Math.abs(b.p)-Math.abs(a.p)).slice(0,6);
+ if(!q){const rec=store.get('mvp.recent',[]).map(x=>(D?.stocks||[]).find(s=>s.s===x)).filter(Boolean).slice(0,6),tr=moversPool().filter(x=>(x.mc||0)>=5000).sort((a,b)=>Math.abs(b.p)-Math.abs(a.p)).slice(0,6);
   $('#sRes').innerHTML=(rec.length?'<h4>Recent searches</h4>'+rec.map(row).join(''):'')+(tr.length?'<h4>Trending today</h4>'+tr.map(row).join(''):'');return}
  const sc=s=>{const y=s.s.toLowerCase(),n=(s.n||'').toLowerCase();return y===q?0:y.startsWith(q)?1:n.startsWith(q)?2:n.split(/\s+/).some(w=>w.startsWith(q))?3:y.includes(q)||n.includes(q)?4:9};
  const st=(D?.stocks||[]).map(s=>[sc(s),s]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||(b[1].mc||0)-(a[1].mc||0)).slice(0,25).map(x=>x[1]);
@@ -1262,7 +1263,7 @@ $('#nBtn').onclick=()=>{if(!D){openSheet('<h2 style="font-size:20px">Alerts</h2>
   const n=new Date(Date.now()+(330+new Date().getTimezoneOffset())*6e4),td=n.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][n.getMonth()];
   const ip=D.ipos||[],it=[];
   ip.filter(i=>i.open===td&&i.st==='open').forEach(i=>it.push(['Opens today',i.n,(i.pr||'')+' · closes '+(i.close||''),'#ipos']));
-  ip.filter(i=>i.close===td&&i.st==='open').forEach(i=>it.push(['Last day to apply',i.n,(i.pr||'')+(i.sub!=null?' · subscribed '+i.sub+'×':''),'#ipos']));
+  ip.filter(i=>i.close===td&&i.st==='open'&&istMin()<17*60).forEach(i=>it.push(['Last day to apply',i.n,(i.pr||'')+(i.sub!=null?' · subscribed '+i.sub+'×':''),'#ipos']));
   ip.filter(i=>i.st==='allot').forEach(i=>it.push(['Allotment out',i.n,'Check your status','#allot']));
   ip.filter(i=>i.list===td).forEach(i=>it.push(['Lists today',i.n,i.pr||'','#ipos']));
   const W=store.get('mvp.watch',[]),bySym={};(D.stocks||[]).forEach(s=>bySym[s.s]=s);

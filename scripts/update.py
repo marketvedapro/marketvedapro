@@ -138,6 +138,38 @@ def nse_session():
     get(NSE + '/market-data/live-equity-market', NSE + '/')
 
 
+
+def ca_factors():
+    """Bonus / split / consolidation going ex today, as {symbol: price factor}: NSE's live list still compares
+    with the old, unadjusted close on the ex-date, so a 1:1 bonus would show as a -50% fall."""
+    day, f = NOW.date().isoformat(), {}
+    try:
+        ev = json.load(open('data/events.json')).get('e') or []
+    except Exception:
+        return f
+    for e in ev:
+        if e[0] != 'a' or e[1] != day:
+            continue
+        t, r = str(e[3]), 1.0
+        m = re.search(r'bonus\D*?(\d+)\s*:\s*(\d+)', t, re.I)
+        if m and int(m.group(2)) > 0:
+            r *= (int(m.group(1)) + int(m.group(2))) / int(m.group(2))
+        m = re.search(r'from\s*r[se]\.?\s*([\d.]+)[^\d]*?to\s*r[se]\.?\s*([\d.]+)', t, re.I)
+        if m and float(m.group(1)) > 0 and float(m.group(2)) > 0:
+            r *= float(m.group(1)) / float(m.group(2))
+        if r != 1:
+            f[e[2]] = f.get(e[2], 1) * r
+    return f
+
+
+def ca_adj(sym, p, F):
+    f = F.get(sym)
+    if not f or p is None:
+        return p
+    a = (1 + p / 100) * f
+    return round((a - 1) * 100, 2) if 0.6 < a < 1.6 else p
+
+
 def size(mcap_cr):
     if mcap_cr is None:
         return None
@@ -212,7 +244,7 @@ def nse_stocks():
         print('stocksTraded sample row:', {k: rows[0].get(k) for k in ('symbol', 'lastPrice', 'totalMarketCap', 'issuedCap')})
     names = equity_names()
     print('equity names:', len(names))
-    out = {}
+    out, CA = {}, ca_factors()
     for r in rows:
         try:
             DAY.setdefault(r['symbol'], {}).update({'v': fnum(r.get('totalTradedVolume')), 'val': fnum(r.get('totalTradedValue'))})
@@ -229,7 +261,7 @@ def nse_stocks():
                 sh = fnum(r.get('issuedCap'))  # shares issued
                 mc = round(sh * c / 1e7, 0) if sh else None  # ₹ crore
             sym = r['symbol']
-            out[sym] = {'s': sym, 'n': names.get(sym) or sym, 'c': c, 'p': round(float(r['pchange']), 2),
+            out[sym] = {'s': sym, 'n': names.get(sym) or sym, 'c': c, 'p': ca_adj(r['symbol'], round(float(r['pchange']), 2), CA),
                         'mc': mc, 'z': size(mc)}
             if FV.get(sym):
                 out[sym]['fv'] = FV[sym]

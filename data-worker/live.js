@@ -33,6 +33,33 @@ async function nseJson(path, ref, cookie) {
   return r.json();
 }
 
+
+/* Bonus / split / consolidation going ex today: NSE's live list still compares with the old, unadjusted close,
+   so a 1:1 bonus shows as a -50% fall. Adjust with the ratio from the corporate actions file. */
+let CAF = { day: "", f: {} };
+function caRatio(t) {
+  t = String(t || ""); let f = 1, m;
+  if ((m = t.match(/bonus\D*?(\d+)\s*:\s*(\d+)/i)) && +m[2] > 0) f *= (+m[1] + +m[2]) / +m[2];
+  if ((m = t.match(/from\s*r[se]\.?\s*([\d.]+)[^\d]*?to\s*r[se]\.?\s*([\d.]+)/i)) && +m[1] > 0 && +m[2] > 0) f *= +m[1] / +m[2];
+  return f;
+}
+async function caFactors() {
+  const day = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  if (CAF.day === day) return CAF.f;
+  const f = {};
+  try {
+    const j = await (await fetch("https://marketvedapro.com/data/events.json", { cf: { cacheTtl: 1800 } })).json();
+    for (const e of j.e || []) if (e[0] === "a" && e[1] === day) { const r = caRatio(e[3]); if (r !== 1) f[e[2]] = (f[e[2]] || 1) * r; }
+  } catch { return {}; }
+  CAF = { day, f }; return f;
+}
+// adjusted % change; only when the raw move matches the ratio (in case the feed is already adjusted)
+function caAdj(sym, p, F) {
+  const f = F && F[sym]; if (!f || p == null) return p;
+  const a = (1 + p / 100) * f;
+  return a > 0.6 && a < 1.6 ? +((a - 1) * 100).toFixed(2) : p;
+}
+
 async function fromNse() {
   const cookie = await nseSession();
   const [st, ai] = await Promise.all([
@@ -40,10 +67,10 @@ async function fromNse() {
     nseJson("/api/allIndices", "/market-data/live-market-indices", cookie).catch(() => null),
   ]);
   const rows = st?.total?.data || [];
-  const q = {};
+  const q = {}, CA = await caFactors();
   for (const r of rows) {
     if (!SERIES.has(r.series) || /-RE\d*$/.test(r.symbol)) continue; // rights entitlements are not shares
-    const c = num(r.lastPrice), p = num(r.pchange);
+    const c = num(r.lastPrice), p = caAdj(r.symbol, num(r.pchange), CA);
     if (c == null || p == null) continue;
     const mc = num(r.totalMarketCap);
     q[r.symbol] = mc ? [c, +p.toFixed(2), Math.round(mc / 100)] : [c, +p.toFixed(2)];
@@ -157,9 +184,11 @@ export async function tickApi(ctx, s) {
     }
     // NSE's per-stock quote page refuses Cloudflare (403), so read the whole live list (one NSE call every 3 s shared by everyone)
     const r = await tradedRow(sym, cookie);
-    if (r) { const c = num(r.lastPrice), pc = num(r.previousClose) ?? (c != null && num(r.change) != null ? c - num(r.change) : null);
-      return { s: sym, t: new Date().toISOString(), at: null, open: marketOpen(), c, ch: num(r.change) ?? (pc != null ? +(c - pc).toFixed(2) : null),
-        p: +num(r.pchange).toFixed(2), pc, src: "nse" }; }
+    if (r) { const c = num(r.lastPrice); let pc = num(r.previousClose) ?? (c != null && num(r.change) != null ? c - num(r.change) : null);
+      const F = await caFactors(), p0 = +num(r.pchange).toFixed(2), p = caAdj(sym, p0, F);
+      if (p !== p0 && pc) pc = +(pc / F[sym]).toFixed(2);
+      return { s: sym, t: new Date().toISOString(), at: null, open: marketOpen(), c, ch: p !== p0 && pc ? +(c - pc).toFixed(2) : num(r.change) ?? (pc != null ? +(c - pc).toFixed(2) : null),
+        p, pc, src: "nse" }; }
     const j = await nseJson("/api/quote-equity?symbol=" + encodeURIComponent(sym), "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie).catch(() => null);
     const p = j?.priceInfo;
     if (!p || num(p.lastPrice) == null) return await yahooTick(sym);
