@@ -1,5 +1,5 @@
 /* MarketVedaPro: network first (never the browser's HTTP cache), so a new version always shows; the last copy opens when offline. */
-const V = 'marketvedapro-r84';
+const V = 'marketvedapro-r85';
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(['./','index.html','manifest.webmanifest','pwa.js','icons/icon-192.png','fonts/Martel-ExtraBold.woff','fonts/Hind-Regular.woff','fonts/Hind-SemiBold.woff'].map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });

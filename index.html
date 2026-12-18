@@ -734,7 +734,7 @@ const GUIDES=[
 /* ---------- More: every section and tool in one place ---------- */
 const DOCKC={events:'#4fc3a1',today:'#a99bff',tomorrow:'#4cb9e6',fno:'#e85aa3',markets:'#b7d14f',stocks:'#d99a66',ipos:'#f3a03f',allot:'#bdb8a6',gold:'#e7c350',watch:'#e58a8a'};
 function renderMore(){$('#p-more').innerHTML=band({title:'Everything in MarketVedaPro',p:'All sections and tools.',seed:11})+
- `<div class="mgrid">${[...PAGES.map(p=>[p[0],p[1]]),['events','Events'],['news','News'],['subs','IPO subscription'],['charges','Charges calculator'],['apps','My applications'],['learn','IPO guides'],['faq','FAQ'],['terms','Terms & disclaimer']].map(([k,t])=>`<a href="#${k}" style="--k:${DOCKC[k]||'#8fc7b5'}"><i>${svg(k)}</i>${t}</a>`).join('')}<a href="welcome.html"><i>${svg('today')}</i>Watch intro</a><a href="#" data-fb style="--k:#f0b35a"><i>${svg('fb')}</i>Send feedback</a></div>`;
+ `<div class="mgrid">${[...PAGES.map(p=>[p[0],p[1]]),['events','Events'],['news','News'],['subs','IPO subscription'],['charges','Charges calculator'],['apps','My applications'],['learn','IPO guides'],['faq','FAQ'],['terms','Terms & disclaimer']].map(([k,t])=>`<a href="#${k}" style="--k:${DOCKC[k]||'#8fc7b5'}"><i>${svg(k)}</i>${t}</a>`).join('')}<a href="welcome.html"><i>${svg('today')}</i>Watch intro</a><a href="#" data-fb style="--k:#f0b35a"><i>${svg('fb')}</i>Send feedback</a>${(()=>{try{return localStorage.getItem('mvp.admin')}catch(e){}})()?`<a href="admin/" style="--k:#9aa7ff"><i>${svg('faq')}</i>Admin</a>`:''}</div>`;
  renderNews();renderSubs();renderCharges();renderApps();renderLearn();renderTerms()}
 /* ---------- News (Google News, refreshed every 15 minutes in market hours) ---------- */
 let newsTag='All';
@@ -1229,6 +1229,8 @@ function openFo(sym){const fo=(D?.fno||[]).find(x=>x.s===sym);if(!fo)return;cons
  $('#foStk').onclick=()=>{closeSheet();spTab='ov';openStock(s)}}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-fo]');if(r){e.stopPropagation();openFo(r.dataset.fo)}},true);
 function openSheet(h){$('#sheet').innerHTML='<div class="shx"><span class="shg"></span><button type="button" class="shc" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+h;$('#sheet').scrollTop=0;$('#sheetW').classList.add('on')}
+/* owner only: tap the PRO badge 5 times quickly to open the admin page (inside the installed app too) */
+(()=>{let n=0,t=0;document.querySelector('.logo i')?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;location.href='admin/'}})})();
 /* ---------- Feedback (stored on our data service; the owner reads it on the admin page) ---------- */
 function openFb(){let st=0;
  openSheet(`<h2 style="margin:4px 0 4px">Send feedback</h2><p class="sub" style="margin:0 0 14px">Tell us what to fix or add. We read every message.</p>
