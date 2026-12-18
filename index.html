@@ -576,7 +576,7 @@ function renderStockPage(sym){if(isRE(sym)){location.replace('#stocks');return}s
  </div>
  <div class="sppane" data-p="nw"><div class="card"><h2>News</h2><div id="spNewsB"><div class="empty">Loading…</div></div></div></div>
  <div class="sppane" data-p="ev"><div class="card"><h2>Events</h2><div id="spEvB"><div class="empty">Loading…</div></div></div></div>
- ${fo?`<div class="sppane" data-p="fo"><div class="card"><h2>F&amp;O</h2>${foBody(sym,fo)}<a class="oc" href="https://www.nseindia.com/get-quotes/derivatives?symbol=${encodeURIComponent(sym)}" target="_blank" rel="noopener">Option chain on NSE ↗</a><p class="note">9 out of 10 individual F&amp;O traders lose money (SEBI study).</p></div></div>`:''}
+ ${fo?`<div class="sppane" data-p="fo"><div class="card"><h2>Calls &amp; puts</h2>${ocBlock(sym)}</div><div class="card"><h2>F&amp;O</h2>${foBody(sym,fo)}<a class="oc" href="https://www.nseindia.com/get-quotes/derivatives?symbol=${encodeURIComponent(sym)}" target="_blank" rel="noopener">Option chain on NSE ↗</a><p class="note">9 out of 10 individual F&amp;O traders lose money (SEBI study).</p></div></div>`:''}
  <a class="btn" href="https://www.nseindia.com/get-quotes/equity?symbol=${encodeURIComponent(sym)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">NSE quote ↗</a>`;
  const setTab=k=>{spTab=k;[...$('#spTabs').children].forEach(x=>x.classList.toggle('on',x.dataset.t===k));document.querySelectorAll('#p-stock .sppane').forEach(p=>p.hidden=p.dataset.p!==k)};setTab(spTab);if(spJump){spJump=false;setTimeout(()=>{const t=$('#spTabs');if(t)scrollTo({top:t.getBoundingClientRect().top+scrollY-120,behavior:'smooth'})},120)}
  $('#spTabs').onclick=e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)};
@@ -829,7 +829,7 @@ const OCC={};function ocGet(sym,exp){const k=sym+'|'+(exp||''),h=OCC[k];if(h&&Da
 document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-fo]');if(r)ocGet(r.dataset.fo)},true);
 async function ocLoad(el,exp){const sym=el.dataset.s,lot=ocLot(sym);
  try{const j=await ocGet(sym,exp);el._j=j;ocDraw(el,j,lot)}
- catch(e){if(!el._rt){el._rt=1;return setTimeout(()=>ocLoad(el,exp),1500)}el._rt=0;el.innerHTML=`<div class="ocm">Couldn't load the option chain right now.<small style="display:block;opacity:.6">${esc(String(e&&e.message||e))}</small> <button type="button" class="btn" data-ocr>Try again</button></div>`;el.querySelector('[data-ocr]').onclick=()=>{el.innerHTML=ocSk();ocLoad(el,exp)}}}
+ catch(e){if(!el._rt){el._rt=1;return setTimeout(()=>ocLoad(el,exp),1500)}el._rt=0;el.innerHTML=`<div class="ocm">Couldn't load the option chain right now.<small style="display:block;opacity:.6">${/fetch|network|load/i.test(String(e&&e.message||e))?'No internet connection, or NSE is busy.':'NSE is busy. Please try again in a minute.'}</small> <button type="button" class="btn" data-ocr>Try again</button></div>`;el.querySelector('[data-ocr]').onclick=()=>{el.innerHTML=ocSk();ocLoad(el,exp)}}}
 function ocDays(e){const m={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11},[d,mo,y]=e.split('-');return Math.max(0,Math.ceil((Date.UTC(+y,m[mo],+d,10)-Date.now())/864e5))}
 const ocN=v=>num(v).toLocaleString('en-IN',{maximumFractionDigits:2});
 const ocE=e=>{const [d,m]=e.split('-');return +d+' '+m};
