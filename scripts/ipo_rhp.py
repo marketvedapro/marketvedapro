@@ -8,7 +8,7 @@ import io, json, os, re, sys, time, urllib.request, zipfile
 OUT = 'data/ipo_info.json'
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 BUDGET = float(os.environ.get('RHP_BUDGET', '270'))
-VER = 3
+VER = 4
 
 
 def fetch(url):
@@ -22,7 +22,7 @@ def fetch(url):
     return None
 
 
-def pdf_text(raw, pages=110):
+def pdf_text(raw, pages=150):
     from pypdf import PdfReader
     rd = PdfReader(io.BytesIO(raw))
     out = []
@@ -82,7 +82,7 @@ def promoters(cover):
 
 
 def about(text):
-    pat = r'(?:Summary of (?:the )?(?:our )?(?:primary )?business(?: of our Company)?|Primary business of our Company|Overview of (?:our )?business)\s*[:.]?\s*(.{200,2000})'
+    pat = r'(?:Summary of (?:the )?(?:our )?(?:primary )?business(?: of our Company)?|Primary business of (?:our|the) Company|Overview of (?:our )?business|Business overview|Brief (?:summary|overview) of (?:our )?business)\s*[:.]?\s*(.{200,2000})'
     for m in re.finditer(pat, text, re.I | re.S):
         t = clean(m.group(1))
         if re.match(r'^[\d .]{0,8}(?:SUMMARY|Summary of|\.{3,})', t) or '....' in t[:120]:
@@ -132,6 +132,22 @@ def col_labels(head):
     return labs
 
 
+def _key(l):
+    MO = {'Mar': 3, 'Jun': 6, 'Sep': 9, 'Dec': 12}
+    if l.startswith('FY'):
+        return (2000 + int(l[2:]), 3)
+    mo, yr = l.split()
+    return (int(yr), MO.get(mo, 0))
+
+
+def _desc(labs):
+    try:
+        k = [_key(l) for l in labs]
+    except Exception:
+        return False
+    return len(set(k)) == len(k) and all(a > b for a, b in zip(k, k[1:]))
+
+
 def fin_summary(text):
     for m in re.finditer(r'Summary of (?:the )?(?:selected )?(?:restated )?(?:consolidated |standalone )?financial (?:information|statements|data)', text, re.I):
         win = text[m.start():m.start() + 7000]
@@ -147,6 +163,8 @@ def fin_summary(text):
         if len(labs) < n:
             continue  # cannot tell which year each number is: leave it out
         labs = labs[-n:] if len(labs) > n else labs
+        if not _desc(labs):
+            continue  # the year labels do not line up with the numbers: never show unsure figures
         f = {'unit': unit_of(win), 'cols': labs, 'rev': rev}
         if pat and len(pat) == n:
             f['pat'] = pat
