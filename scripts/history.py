@@ -479,7 +479,7 @@ def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
             continue
         if o.get('finV') != 4 or time.time() - o.get('finAt', 0) > 6 * 86400:
             todo.append((o.get('finV') == 4, o.get('finAt', 0), -(o.get('mcap') or 0), s, o))
-    todo.sort(key=lambda t: (t[0], -t[2] if not t[0] else t[1]))  # not yet on this version: biggest first; then oldest refresh
+    todo.sort(key=lambda t: (t[0], t[2] if not t[0] else t[1]))  # not yet on this version: biggest first; then oldest refresh
     todo = [(a, s, o) for _, a, _, s, o in todo]
     if not todo:
         return
