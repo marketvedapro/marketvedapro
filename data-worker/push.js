@@ -83,21 +83,6 @@ export async function pushApi(req, env, path) {
     const k = await env.PUSH.get("kick", "json");
     return [{ day, sent: o, lastErr: await env.PUSH.get("lastErr", "json"), now: IST().toISOString(), dataKick: k ? { on: !!env.GH_DISPATCH, last: k.data && new Date(k.data).toISOString(), code: k.dataCode, histCode: k.histCode } : { on: !!env.GH_DISPATCH } }];
   }
-  if (path === "/push/selftest") { // one-off check of the market alert format (works once, on 18 Dec 2026 only)
-    if (ymd(IST()) !== "2026-12-18" || await env.PUSH.get("selftest1")) return [{ error: "used" }, 410];
-    await env.PUSH.put("selftest1", "1", { expirationTtl: 30 * 86400 });
-    let L = {}; try { L = await (await fetch(LIVE + "?n=" + Date.now())).json(); } catch {}
-    const evs = (await marketEvents(env, L, IST(), "pm")).filter(e => e.type === "mkt");
-    const page = await env.PUSH.list({ prefix: "s:", limit: 20 }), res = [];
-    for (const e of evs) for (const k of page.keys) {
-      const rec = await env.PUSH.get(k.name, "json"); if (!rec) continue;
-      const msg = { t: "Test · " + e.t, b: e.b, u: e.u, tag: "selftest", k: e.k, a: e.a };
-      const full = await send(env, rec.sub, msg).catch(x => String(x));
-      const err = await env.PUSH.get("lastErr", "json");
-      res.push({ full, size: JSON.stringify(msg).length, err: full >= 200 && full < 300 ? null : err, msg });
-    }
-    return [{ res }];
-  }
   if (req.method !== "POST") return [{ error: "use POST" }, 405];
   const body = await req.json().catch(() => ({}));
   if (!okSub(body.sub)) return [{ error: "bad subscription" }, 400];
@@ -247,12 +232,12 @@ function ipoEvents(L, now) {
   const td = dmy(now), out = [];
   for (const i of L.ipos || []) {
     const sub = i.sub != null ? ` · ${(+i.sub).toFixed(2)}x subscribed` : "", pr = i.pr || "";
-    if (i.open === td && i.st === "open") out.push({ id: `op-${i.id}-${td}`, type: "ipo", t: `🚀 ${short(i.n)} IPO opens today`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.seg || (i.t === "SME" ? "SME" : "Mainboard")} · ${pr}${i.gmp != null && i.gmp > 0 ? ` · Buzz +₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
+    if (i.open === td && i.st === "open") out.push({ id: `op-${i.id}-${td}`, type: "ipo", t: `🚀 ${short(i.n)} IPO opens today`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? (i.seg || "SME") : "Mainboard"} · ${pr}${i.gmp != null && i.gmp > 0 ? ` · Buzz +₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
     if (i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${i.id}-${td}`, type: "ipo", t: `⏰ Last day: ${short(i.n)} IPO closes today`, k: "urgent", sticky: 1, a: [{ a: "ipo", t: "Apply details", u: SITE + "#ipos" }], b: `Last day to bid. Approve the UPI mandate in your bank app before 5 PM.${sub}`, u: SITE + "#ipos" });
     const tmr = dmy(new Date(now.getTime() + 864e5));
     if (i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${i.id}-${td}`, type: "ipo", t: `🗓️ ${short(i.n)} IPO opens tomorrow`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
     const ad = daysSince(i.allot, now);
-    if (i.st === "allot" && ad != null && ad >= 1 && ad <= 3) out.push({ id: `al-${i.id}`, type: "ipo", t: `🎯 ${short(i.n)} allotment is out`, k: "allot", sticky: 1, a: [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }], b: `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot" });
+    if ((i.st === "allot" && ad != null && ad >= 1 && ad <= 3) || (i.allot === td && i.st === "closed" && m >= 19 * 60)) out.push({ id: `al-${i.id}`, type: "ipo", t: `🎯 ${short(i.n)} allotment is out`, k: "allot", sticky: 1, a: [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }], b: `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot" });
     if (i.list === td && m < 11 * 60) out.push({ id: `ls-${i.id}-${td}`, type: "ipo", t: `🔔 ${short(i.n)} lists today at 10 AM`, k: "ipo", a: [{ a: "ipo", t: "Listing price", u: SITE + "#ipos" }], b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
   }
   return out;
