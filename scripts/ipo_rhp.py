@@ -7,8 +7,8 @@ import io, json, os, re, sys, time, urllib.request, zipfile
 
 OUT = 'data/ipo_info.json'
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
-BUDGET = float(os.environ.get('RHP_BUDGET', '240'))
-VER = 2
+BUDGET = float(os.environ.get('RHP_BUDGET', '270'))
+VER = 3
 
 
 def fetch(url):
@@ -53,6 +53,17 @@ SKIP_DOMAINS = re.compile(r'sebi|nseindia|bseindia|registrar|kfin|linkintime|muf
 
 
 def website(cover):
+    w = _website(cover)
+    if w:
+        return w
+    for m in re.finditer(r'[A-Za-z0-9._%+-]+@([a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)+)', cover, re.I):
+        d = m.group(1).lower()
+        if not SKIP_DOMAINS.search(d) and not re.search(r'gmail|yahoo|hotmail|outlook|rediff', d):
+            return d
+    return None
+
+
+def _website(cover):
     for m in re.finditer(r'(?:Website|Web\s*site)\s*[:\-]?\s*((?:https?://)?(?:www\.)?[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)+)', cover, re.I):
         d = re.sub(r'^https?://', '', m.group(1).lower()).rstrip('.;,')
         d = re.sub(r'^www\.', '', d)
@@ -71,20 +82,23 @@ def promoters(cover):
 
 
 def about(text):
-    for pat in (r'Summary of (?:the )?primary business[^\n]*?\n?(.{200,1600})', r'(?:Our Company|We) (?:is|are) (?:an?|one of)[^\n].{150,1400}'):
-        m = re.search(pat, text, re.I | re.S)
-        if m:
-            t = clean(m.group(1) if m.groups() else m.group(0))
-            t = re.split(r'(?:Summary of (?:the )?(?:Industry|Objects|Offer)|For further details|Name of the Promoters)', t, flags=re.I)[0]
-            sents = re.split(r'(?<=[.!])\s+', t)
-            outp = ''
-            for s_ in sents:
-                if len(outp) + len(s_) > 700:
-                    break
-                outp += s_ + ' '
-            outp = outp.strip()
-            if len(outp) > 80:
-                return outp
+    pat = r'(?:Summary of (?:the )?(?:our )?(?:primary )?business(?: of our Company)?|Primary business of our Company|Overview of (?:our )?business)\s*[:.]?\s*(.{200,2000})'
+    for m in re.finditer(pat, text, re.I | re.S):
+        t = clean(m.group(1))
+        if re.match(r'^[\d .]{0,8}(?:SUMMARY|Summary of|\.{3,})', t) or '....' in t[:120]:
+            continue  # table of contents
+        if not re.search(r'\b(?:We|Our Company|The Company|is engaged|are engaged|is a|are a|is one|are one)\b', t[:260]):
+            continue
+        t = re.split(r'(?:Summary of (?:the )?(?:Industry|Objects|Offer|outstanding)|For further details|Name of the Promoters?|Our Promoters? (?:are|is))', t, flags=re.I)[0]
+        sents = re.split(r'(?<=[.!])\s+', t)
+        outp = ''
+        for s_ in sents:
+            if len(outp) + len(s_) > 700:
+                break
+            outp += s_ + ' '
+        outp = outp.strip()
+        if len(outp) > 80:
+            return outp
     return None
 
 
@@ -94,37 +108,53 @@ def unit_of(win):
     return 'mn' if u.startswith('mill') else 'lakh' if u.startswith(('lakh', 'lac')) else 'cr' if u.startswith('crore') else None
 
 
-NUM = r'\(?-?[\d,]+\.?\d*\)?'
+NUM = r'\(?-?\d[\d,]*\.\d+\)?|\(?-?\d{1,3}(?:,\d{2,3})+\)?'
 
 
 def row(win, label):
     m = re.search(label + r'[^\n\d(]{0,90}?\s(' + NUM + r')\s+(' + NUM + r')(?:\s+(' + NUM + r'))?(?:\s+(' + NUM + r'))?', win, re.I)
     if not m:
-        return None
+        return None, None
     vals = [num(x) for x in m.groups() if x]
-    return vals if len(vals) >= 2 and all(v is not None for v in vals) else None
+    return (vals, m.start()) if len(vals) >= 2 and all(v is not None for v in vals) else (None, None)
+
+
+def col_labels(head):
+    labs = []
+    for mm in re.finditer(r'((?:three|six|nine)\s+months?\s+(?:period\s+)?ended\s+)?((?:March|June|September|December)\s+\d{1,2},\s*\d{4})|(?:Fiscal|FY|Financial Year)\s*(\d{4})', head, re.I):
+        part, dte, fy = mm.groups()
+        if fy:
+            l = 'FY' + fy[2:]
+        else:
+            mo, yr = re.match(r'(\w+)\s+\d{1,2},\s*(\d{4})', dte).groups()
+            l = ('FY' + yr[2:]) if mo == 'March' and not part else mo[:3] + ' ' + yr
+        labs.append(l)
+    return labs
 
 
 def fin_summary(text):
-    m = re.search(r'Summary of (?:the )?(?:selected )?(?:restated )?(?:consolidated |standalone )?financial (?:information|statements)', text, re.I)
-    if not m:
-        return None
-    win = text[m.start():m.start() + 6000]
-    f = {'unit': unit_of(win)}
-    f['rev'] = row(win, r'Revenue from operations')
-    f['tot'] = row(win, r'Total income')
-    f['pat'] = row(win, r'(?:Restated )?(?:net )?(?:profit|loss|profit\s*/\s*\(loss\)|profit\s*\(loss\))\s*(?:after tax|for the (?:year|period))')
-    f['nw'] = row(win, r'Net\s*worth')
-    cols = re.findall(r'(?:(?:three|six|nine)\s+months?\s+(?:period\s+)?ended\s+)?((?:March|June|September|December)\s+\d{1,2},\s+\d{4})|(?:Fiscal|FY|Financial Year)\s*(\d{4})', win[:3000])
-    labs = []
-    for a, b in cols:
-        l = ('FY' + b[2:]) if b else a
-        if l not in labs:
-            labs.append(l)
-    f['cols'] = labs[:4]
-    if not (f['rev'] or f['pat']):
-        return None
-    return {k: v for k, v in f.items() if v}
+    for m in re.finditer(r'Summary of (?:the )?(?:selected )?(?:restated )?(?:consolidated |standalone )?financial (?:information|statements|data)', text, re.I):
+        win = text[m.start():m.start() + 7000]
+        rev, rp = row(win, r'Revenue from operations')
+        if not rev:
+            rev, rp = row(win, r'Total (?:revenue|income)')
+        if not rev:
+            continue
+        pat, _ = row(win, r'(?:Restated\s+)?(?:Net\s+)?Profit[^\n\d]{0,45}?(?:after tax|for the (?:period|year))')
+        nw, _ = row(win, r'Net\s*worth')
+        labs = col_labels(win[max(0, rp - 1500):rp])
+        n = len(rev)
+        if len(labs) < n:
+            continue  # cannot tell which year each number is: leave it out
+        labs = labs[-n:] if len(labs) > n else labs
+        f = {'unit': unit_of(win), 'cols': labs, 'rev': rev}
+        if pat and len(pat) == n:
+            f['pat'] = pat
+        if nw and len(nw) == n:
+            f['nw'] = nw
+        if f['unit']:
+            return f
+    return None
 
 
 def objects(text):
@@ -154,7 +184,7 @@ def one(i):
             return None
         raw = z.read(pdfs[0])
     pages = pdf_text(raw)
-    cover = '\n'.join(pages[:2])
+    cover = '\n'.join(pages[:4])
     text = '\n'.join(pages)
     d = {'v': VER, 'at': int(time.time())}
     for k, fn, src in (('web', website, cover), ('prom', promoters, cover), ('about', about, text), ('fin', fin_summary, text), ('obj', objects, text)):
