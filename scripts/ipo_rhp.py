@@ -244,6 +244,7 @@ def company_logo(web):
     """Best square-ish logo for a company website: big site icons first, then the header logo."""
     from urllib.parse import urljoin
     cands = []  # (score, kind, url)
+    inline_svg = []
     html, base, _ = get('https://' + web)
     if html is None:
         html, base, _ = get('https://www.' + web)
@@ -261,10 +262,29 @@ def company_logo(web):
                 if src and not src.startswith('data:'):
                     cands.append((60, 'img', urljoin(base, src)))
                     break
+        # header logo drawn as inline SVG
+        for m in re.finditer(r'<(?:a|div|span|header)\b[^>]*(?:logo|brand|href=["\']/["\'])[^>]*>\s*(?:<[^>]+>\s*){0,3}?(<svg\b.*?</svg>)', h[:200000], re.I | re.S):
+            svg = m.group(1)
+            if 400 < len(svg) < 200000 and '<use' not in svg[:2000]:
+                if 'xmlns=' not in svg[:300]:
+                    svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"', 1)
+                inline_svg.append(svg)
+                break
+        # logo as a CSS background (in the page or its first stylesheets)
+        css = h
+        for href in re.findall(r'<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)', h, re.I)[:4]:
+            raw, _, _ = get(urljoin(base, href), 10)
+            if raw:
+                css += raw.decode('utf-8', 'ignore')[:600000]
+                base_css = urljoin(base, href)
+                for u in re.findall(r'url\(["\']?([^)"\']*logo[^)"\']*)', raw.decode('utf-8', 'ignore'), re.I)[:2]:
+                    cands.append((58, 'img', urljoin(base_css, u)))
+        for u in re.findall(r'url\(["\']?([^)"\']*logo[^)"\']*)', h, re.I)[:2]:
+            cands.append((58, 'img', urljoin(base, u)))
     cands.append((40, 'g', f'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://{web}&size=128'))
     cands.append((16, 'ico', f'https://{web}/favicon.ico'))
     best = None
-    for score, kind, url in sorted(cands, key=lambda c: -c[0])[:6]:
+    for score, kind, url in sorted(cands, key=lambda c: -c[0])[:8]:
         raw, _, ct = get(url)
         if not raw:
             continue
@@ -283,6 +303,8 @@ def company_logo(web):
             best = (q, 'png', im)
         if q >= 96:
             break
+    if inline_svg and (best is None or best[0] < 48):
+        best = (64, 'svg', inline_svg[0].encode())
     if not best:
         return None
     os.makedirs(LOGO_DIR, exist_ok=True)
@@ -294,11 +316,11 @@ def logos(info, budget=60):
     for k, d in info.items():
         if time.time() - start > budget:
             break
-        if not d.get('web') or (d.get('lg') and d.get('lgw') == d['web']):
+        if not d.get('web') or (d.get('lg') and d.get('lgw') == d['web'] and d.get('lgq', 99) >= 48):
             continue
-        if d.get('lgt') and time.time() - d['lgt'] < 86400 * 3 and d.get('lgw') == d['web']:
+        if d.get('lgt') and time.time() - d['lgt'] < 86400 * 3 and d.get('lgw') == d['web'] and d.get('lgv') == 2:
             continue
-        d['lgt'], d['lgw'] = int(time.time()), d['web']
+        d['lgt'], d['lgw'], d['lgv'] = int(time.time()), d['web'], 2
         try:
             b = company_logo(d['web'])
         except Exception as e:
@@ -318,7 +340,7 @@ def logos(info, budget=60):
         else:
             v.thumbnail((128, 128))
             v.save(f'{LOGO_DIR}/{k}.png')
-        d['lg'] = f'{k}.{ext}?{int(time.time())}'
+        d['lg'], d['lgq'] = f'{k}.{ext}?{int(time.time())}', q
         print('logo', k, ext, q)
 
 
@@ -347,7 +369,7 @@ def main():
         if d:
             old = info.get(i['id']) or {}
             if old.get('lgw') == d.get('web'):
-                d.update({x: old[x] for x in ('lg', 'lgt', 'lgw') if x in old})
+                d.update({x: old[x] for x in ('lg', 'lgt', 'lgw', 'lgq', 'lgv') if x in old})
             info[i['id']] = d
             print('rhp', i['id'], {k: (v if k != 'about' else v[:80]) for k, v in d.items() if k not in ('v', 'at')})
     try:
