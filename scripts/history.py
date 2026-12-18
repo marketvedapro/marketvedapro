@@ -525,6 +525,17 @@ def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
                 if nw and end in y and not y[end].get('nw'):
                     y[end]['nw'] = nw
         q, y = list(q.values()), list(y.values())
+        # a quarter far above all the others is a year-to-date total filed under a quarter's dates: drop it
+        rv = [v['rev'] for v in q if v.get('rev')]
+        if len(rv) >= 4:
+            def _med(a):
+                a = sorted(a)
+                return a[len(a) // 2]
+            def _big(x):
+                o = list(rv)
+                o.remove(x)
+                return x > 2.2 * _med(o)
+            q = [v for v in q if not (v.get('rev') and _big(v['rev']))]
         ser = lambda L, k, n: [[v['end'], v[k]] for v in sorted(L, key=lambda v: v['end']) if v.get(k) is not None][-n:] or None
         fin = {'qr': ser(q, 'rev', 8), 'qp': ser(q, 'pat', 8), 'qe': ser(q, 'eps', 8), 'yr': ser(y, 'rev', 5), 'yp': ser(y, 'pat', 5), 'yn': ser(y, 'nw', 5), 'ye': ser(y, 'eps', 5)}
         fin = {k: v for k, v in fin.items() if v}

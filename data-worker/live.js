@@ -254,7 +254,8 @@ async function ocFetch(ctx, sym, exp, n, alt) {
   const w = Math.max(5, Math.min(40, n || 15));
   const near = rows.slice(Math.max(0, at - w), at + w);
   const tot = (side) => rows.reduce((s, r) => s + ((r[side] && r[side].oi) || 0), 0);
-  const top = side => rows.reduce((b, r) => ((r[side] && r[side].oi) || 0) > ((b && b[side] && b[side].oi) || 0) ? r : b, null);
+  // resistance: biggest call OI at or above the price; support: biggest put OI at or below it
+  const top = side => rows.filter(r => side === "c" ? r.k >= u : r.k <= u).reduce((b, r) => ((r[side] && r[side].oi) || 0) > ((b && b[side] && b[side].oi) || 0) ? r : b, null);
   const sr = top("c"), sp = top("p");
   const body = { s: sym, type, u, e, exps: exps.slice(0, 8), rows: near, res: sr && sr.k, sup: sp && sp.k, pcr: tot("c") ? +(tot("p") / tot("c")).toFixed(2) : null, t: new Date().toISOString(), open: marketOpen() };
   ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { "Cache-Control": `max-age=${body.open ? 20 : 600}` } })));

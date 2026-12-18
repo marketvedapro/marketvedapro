@@ -483,7 +483,7 @@ def option_chain(sym, opened):
         return None
     rows.sort(key=lambda r: r['k'])
     at = next((i for i, r in enumerate(rows) if r['k'] >= u), len(rows) - 1)
-    top = lambda side: max(rows, key=lambda r: (r[side] or {}).get('oi') or 0)['k']
+    top = lambda side: max([r for r in rows if (r['k'] >= u if side == 'c' else r['k'] <= u)] or rows, key=lambda r: (r[side] or {}).get('oi') or 0)['k']
     tot = lambda side: sum(((r[side] or {}).get('oi') or 0) for r in rows)
     return {'s': sym, 'type': typ, 'u': u, 'e': e, 'exps': exps[:8], 'rows': rows[max(0, at - 10):at + 10],
             'res': top('c'), 'sup': top('p'), 'pcr': round(tot('p') / tot('c'), 2) if tot('c') else None,
