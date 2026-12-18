@@ -386,7 +386,13 @@ def results_due():
     return out
 
 
+_LOTS = None
+
+
 def lot_sizes():
+    global _LOTS
+    if _LOTS is not None:
+        return _LOTS
     t = get('https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv', NSE + '/')
     out = {}
     if not t:
@@ -400,6 +406,7 @@ def lot_sizes():
             if n:
                 out[sym] = int(n)
                 break
+    _LOTS = out
     return out
 
 
@@ -917,6 +924,12 @@ def main():
         print('day ranges failed', e)
     res = results_due()
     data['fno'] = fno_list(res, data['stocks']) or old.get('fno', [])
+    try:
+        L = lot_sizes()
+        data['ixlot'] = {k: L[k] for k in ('NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTYNXT50') if L.get(k)} or old.get('ixlot', {})
+    except Exception as e:
+        print('ixlot', e)
+        data['ixlot'] = old.get('ixlot', {})
     data['ipos'] = ipos(old.get('ipos')) or old.get('ipos', [])
     try:
         reg_ids(data['ipos'], old.get('ipos'))
