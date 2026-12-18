@@ -5,7 +5,7 @@
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
 
 import { pushApi, pushCron, dataKick } from "./push.js";
-import { liveApi, tickApi, ipoLiveApi } from "./live.js";
+import { liveApi, tickApi, ipoLiveApi, ocApi } from "./live.js";
 import { companiesApi, checkApi } from "./allot.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
@@ -78,6 +78,7 @@ export default {
       if (url.pathname === "/companies") { const [b, st] = await companiesApi(ctx, url.searchParams.get("reg")); return out(req, b, st || 200); }
       if (url.pathname === "/check" && req.method === "POST") { const [b, st] = await checkApi(req); return out(req, b, st || 200); }
       if (url.pathname === "/ipolive") { const [b, st] = await ipoLiveApi(ctx); return out(req, b, st || 200); }
+      if (url.pathname === "/oc") { const [b, st] = await ocApi(ctx, s, url.searchParams.get("e"), +url.searchParams.get("n") || 0); return out(req, b, st || 200, b.open ? 20 : 300); }
       if (url.pathname === "/tick") { const [b, st] = await tickApi(ctx, s); return out(req, b, st || 200); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (!SYM.test(s)) return out(req, { error: "bad symbol" }, 400);

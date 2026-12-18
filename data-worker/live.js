@@ -190,3 +190,32 @@ export async function ipoLiveApi(ctx) {
   return [body];
 }
 
+
+// ---- option chain: calls and puts around the current price, for an index or an F&O stock ----
+const OC_IDX = new Set(["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50"]);
+export async function ocApi(ctx, sym, exp, n) {
+  sym = String(sym || "NIFTY").toUpperCase().replace(/[^A-Z0-9&-]/g, "");
+  const key = new Request(`https://mvp.cache/oc?s=${encodeURIComponent(sym)}&e=${encodeURIComponent(exp || "")}`);
+  const hit = await caches.default.match(key);
+  if (hit) return [await hit.json()];
+  const cookie = await nseCookie();
+  const ref = "/option-chain";
+  const info = await nseJson(`/api/option-chain-contract-info?symbol=${encodeURIComponent(sym)}`, ref, cookie);
+  const exps = (info && info.expiryDates) || [];
+  if (!exps.length) return [{ error: "no option contracts", s: sym }, 404];
+  const e = exps.includes(exp) ? exp : exps[0];
+  const type = OC_IDX.has(sym) ? "Indices" : "Equity";
+  const j = await nseJson(`/api/option-chain-v3?type=${type}&symbol=${encodeURIComponent(sym)}&expiry=${encodeURIComponent(e)}`, ref, cookie);
+  const data = (j && j.records && j.records.data) || [];
+  let u = null;
+  const leg = x => x ? { l: num(x.lastPrice), ch: num(x.change), p: num(x.pChange), oi: num(x.openInterest), coi: num(x.changeinOpenInterest), iv: num(x.impliedVolatility), v: num(x.totalTradedVolume), b: num(x.buyPrice1), a: num(x.sellPrice1) } : null;
+  const rows = data.map(r => { u = u || num((r.CE || r.PE || {}).underlyingValue); return { k: num(r.strikePrice), c: leg(r.CE), p: leg(r.PE) }; }).filter(r => r.k != null).sort((a, b) => a.k - b.k);
+  u = u || num(j && j.records && j.records.underlyingValue);
+  let at = rows.findIndex(r => r.k >= u); if (at < 0) at = rows.length - 1;
+  const w = Math.max(5, Math.min(40, n || 15));
+  const near = rows.slice(Math.max(0, at - w), at + w);
+  const tot = (side) => rows.reduce((s, r) => s + ((r[side] && r[side].oi) || 0), 0);
+  const body = { s: sym, type, u, e, exps: exps.slice(0, 8), rows: near, pcr: tot("c") ? +(tot("p") / tot("c")).toFixed(2) : null, t: new Date().toISOString(), open: marketOpen() };
+  ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { "Cache-Control": `max-age=${body.open ? 20 : 600}` } })));
+  return [body];
+}
