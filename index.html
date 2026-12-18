@@ -343,6 +343,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .evm{flex:1;min-width:0}.evt{font-weight:600;font-size:14.5px}.evs{font-size:12.5px;color:var(--mut);margin-top:2px}.evc{flex:none;font-size:11px;padding:3px 8px;border-radius:999px;color:var(--k);border:1px solid color-mix(in srgb,var(--k) 45%,transparent)}
 .lotc,.lotx{margin-top:16px;border-top:1px solid var(--ln);padding-top:12px}.lotc h3,.lotx h3{font-size:15px;margin:0 0 8px}.lotr{display:flex;align-items:center;gap:12px;margin-bottom:10px}.lotr button{width:38px;height:38px;border-radius:12px;border:1px solid var(--ln);background:var(--sf2);color:var(--ink);font-size:20px}.lotr b{font-size:22px;min-width:34px;text-align:center}.lotr span{color:var(--mut)}
 .lotx ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55}.lotx li{margin:0 0 7px}
+.pill{flex:none;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent)}.nl{color:#fbbf24;font-weight:600}
 </style>
 </head>
 <body>
@@ -457,7 +458,15 @@ const logo=s=>{const ini=(s.n||s.s).replace(/[^A-Za-z ]/g,'').split(/\s+/).filte
 function loadDom(){return Promise.all([jget(HR+'dom.json'),jget(HR+'logos.json')]).then(([j,l])=>{if(j)DOM={...j,...DOMSEED};if(l)LOGOS=l;document.querySelectorAll('.lg[data-lg]').forEach(e=>{if(e.querySelector('img'))return;const t=document.createElement('div');t.innerHTML=logo({s:e.dataset.lg,n:e.textContent});const im=t.querySelector('img');if(im)e.prepend(im)})}).catch(()=>{})}
 const vs=s=>{if(!F||!F.f||!F.f[s.s])return'';const f=F.f[s.s],n=VR.filter(r=>okR(f,r)).length;return `<span class="vs ${n>=7?'hi':n>=5?'mid':''}" title="Value checklist: ${n} of 8 met">${n}/8</span>`};
 const stockRow=s=>`<div class="row" data-sym="${esc(s.s)}">${logo(s)}<div><div class="nm">${esc(s.n||s.s)}</div><div class="sub">${vs(s)}${esc(s.s)}${s.sec?' · '+esc(s.sec):''}</div></div><div class="rt"><div class="px">₹${f2(s.c)}</div>${badge(s)}</div></div>`;
-const moverCol=s=>`<div class="mv" data-sym="${esc(s.s)}">${logo(s)}<div><div class="nm">${esc(s.n||s.s)}</div><div class="sub">${vs(s)}₹${f2(s.c)}</div></div>${badge(s)}</div>`;
+/* IPOs on their listing day: the day's gain is counted from the IPO price, as investors see it */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function istLbl(t){const d=new Date(t+19800000);return d.getUTCDate()+' '+MON[d.getUTCMonth()]}
+function issueHi(i){const m=String(i.pr||'').replace(/,/g,'').match(/[\d.]+/g);return m?+m[m.length-1]:null}
+function listedToday(){const t=istLbl(Date.now()),S=new Map((D?.stocks||[]).map(x=>[x.s,x]));
+ return (D?.ipos||[]).filter(i=>i.st==='listed'&&i.sym&&String(i.list||'').trim()===t&&S.has(i.sym)&&issueHi(i)).map(i=>{const s=S.get(i.sym),ip=issueHi(i);return{...s,ip,lp:i.lp,ig:(s.c-ip)/ip*100,ipo:i}})}
+function moversPool(){const L=new Map(listedToday().map(x=>[x.s,x]));return (D?.stocks||[]).map(s=>L.has(s.s)?{...s,p:+L.get(s.s).ig.toFixed(2),newL:1}:s)}
+const zOk=(x,z)=>z==='A'||(z==='MS'?x.z!=='L':x.z===z);
+const moverCol=s=>`<div class="mv" data-sym="${esc(s.s)}">${logo(s)}<div><div class="nm">${esc(s.n||s.s)}</div><div class="sub">${s.newL?'<span class="nl">New listing</span> ':''}${vs(s)}₹${f2(s.c)}</div></div>${badge(s)}</div>`;
 function segs(id,items,cur){return `<div class="seg" id="${id}" role="tablist">${items.map(([k,v])=>`<button role="tab" data-k="${k}" class="${k===cur?'on':''}" aria-selected="${k===cur}">${v}</button>`).join('')}</div>`}
 function onSeg(id,fn){$('#'+id).onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('#'+id).children].forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});fn(b.dataset.k)}}
 const chip=(t,p)=>`<span class="chip">${esc(t)} <b class="${cls(p)}">${pc(p)}</b></span>`;
@@ -470,8 +479,15 @@ function worldCard(){if(!X2)return '';const M=[['USD / INR',X2.usdinr,'₹',2],[
  (G.length?`<div class="card"><h2>World markets</h2>${G.map(([n,v,p])=>`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto 70px"><span>${esc(n)}</span><b style="font-weight:600">${Number(v).toLocaleString('en-IN',{maximumFractionDigits:2})}</b><b class="${cls(p)}">${pc(p)}</b></div>`).join('')}<p class="note">Latest close or live level, by market.</p></div>`:'')+
  (X2.nifty8&&X2.nifty8.length>2?`<div class="card"><h2>Nifty 50, last ${X2.nifty8.length} sessions</h2>${X2.nifty8.slice().reverse().map(([d,v],i,a)=>{const pv=a[i+1]?a[i+1][1]:null,ch=pv?(v-pv)/pv*100:null;return `<div class="hb" style="grid-template-columns:minmax(0,1fr) auto 70px"><span>${esc(d)}</span><b style="font-weight:600">${f2(v)}</b><b class="${ch==null?'':cls(ch)}">${ch==null?'':pc(ch)}</b></div>`}).join('')}</div>`:'')+
  (X2.breadth?`<div class="card"><h2>Market breadth</h2><div style="display:flex;align-items:baseline;gap:8px"><span class="big" style="font-size:28px">${X2.breadth.up}/${X2.breadth.n}</span><span class="mut">${esc(X2.breadth.label)} rose today</span></div><div class="bar2"><i style="width:${X2.breadth.up/X2.breadth.n*100}%"></i></div></div>`:'')}
+let tmZ='A';
+function todayMovers(){const LT=listedToday();
+ const lt=LT.length?`<div class="card"><h2>Listed today</h2>${LT.sort((a,b)=>b.ig-a.ig).map(x=>`<div class="mv" data-sym="${esc(x.s)}">${logo(x)}<div><div class="nm">${esc(x.n||x.s)}</div><div class="sub">IPO ₹${f2(x.ip)}${x.lp?` · listed ₹${f2(x.lp)}`:''} · now ₹${f2(x.c)}</div></div>${badge({...x,p:x.ig})}</div>`).join('')}<p class="note">Gain from the IPO price, as an allottee sees it.</p></div>`:'';
+ return lt+`<div class="card" id="tmC"><h2>Top movers today</h2>${segs('tmZ',[['A','All'],['L','Large'],['M','Mid'],['S','Small']],tmZ)}<div class="cols"><div><h3 class="up">${arr(1)}Gainers</h3><div id="tmG"></div></div><div><h3 class="dn">${arr(-1)}Losers</h3><div id="tmL"></div></div></div><p class="note">Large: ₹20,000 Cr+ · Mid: ₹5,000–20,000 Cr · Small: under ₹5,000 Cr. <a href="#stocks">All movers →</a></p></div>`}
+function drawTM(){const g=$('#tmG');if(!g)return;const a=moversPool().filter(x=>zOk(x,tmZ));
+ g.innerHTML=a.filter(x=>x.p>0).sort((x,y)=>y.p-x.p).slice(0,5).map(moverCol).join('')||'<div class="empty">None.</div>';
+ $('#tmL').innerHTML=a.filter(x=>x.p<0).sort((x,y)=>x.p-y.p).slice(0,5).map(moverCol).join('')||'<div class="empty">None.</div>'}
 function homeTiles(){
- const st=D.stocks||[],g=[...st].sort((a,b)=>b.p-a.p)[0],l=[...st].sort((a,b)=>a.p-b.p)[0],w=D.tw||{up:[],dn:[]},tw0=[...w.up].sort((a,b)=>b.p-a.p)[0];
+ const st=moversPool(),g=[...st].sort((a,b)=>b.p-a.p)[0],l=[...st].sort((a,b)=>a.p-b.p)[0],w=D.tw||{up:[],dn:[]},tw0=[...w.up].sort((a,b)=>b.p-a.p)[0];
  const fo=[...(D.fno||[])].sort((a,b)=>Math.abs(b.p)-Math.abs(a.p))[0],ip=D.ipos||[],op=ip.filter(i=>i.st==='open'),al=ip.filter(i=>i.st==='allot');
  const s=D.idx?.SENSEX,bn=D.idx?.BANKNIFTY,P=store.get('mvp.pans',[]),W=getW(),G=D.gold;
  const T=(k,title,big,sub,wide)=>`<a class="ht${wide?' wide':''}" data-k="${k}" href="#${k}"><span class="hh">${svg(k)}${title}</span><b>${big}</b><div class="sub">${sub}</div></a>`;
@@ -710,7 +726,7 @@ function renderToday(){const el=$('#p-today');
  if(!D){el.innerHTML='<div class="card"><p class="mut">Loading live prices…</p></div>';return}
  const n=D.idx?.NIFTY||{},open=marketOpen()&&fresh(),w=D.tw||{up:[],dn:[]},ix=k=>D.idx?.[k]?.p;
  const fno=D.fno||[],fu=fno.filter(x=>x.p>=0).sort((a,b)=>b.p-a.p),fd=fno.filter(x=>x.p<0).sort((a,b)=>a.p-b.p);
- el.innerHTML=band({lbl:lv(),title:`Nifty ${n.p>=0?(open?'is up':'gained'):(open?'is down':'slipped')} ${open?'right now':(sessToday()?'today':'last session')}`,big:`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${pc(n.p)}</span>`,h:n.h,hp:n.p,seal:'₹100',seed:1})+homeTiles()+`
+ el.innerHTML=band({lbl:lv(),title:`Nifty ${n.p>=0?(open?'is up':'gained'):(open?'is down':'slipped')} ${open?'right now':(sessToday()?'today':'last session')}`,big:`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${pc(n.p)}</span>`,h:n.h,hp:n.p,seal:'₹100',seed:1})+homeTiles()+todayMovers()+`
  <div class="card"><h2>Today's brief</h2><ul class="brief">
   <li>Sensex <b class="${cls(ix('SENSEX'))}">${pc(ix('SENSEX'))}</b>, Bank Nifty <b class="${cls(ix('BANKNIFTY'))}">${pc(ix('BANKNIFTY'))}</b>.</li>
   <li>Midcaps <b class="${cls(ix('MIDCAP'))}">${pc(ix('MIDCAP'))}</b>, smallcaps <b class="${cls(ix('SMALLCAP'))}">${pc(ix('SMALLCAP'))}</b>. India VIX at <b>${f2(D.idx?.VIX?.c)}</b>.</li>
@@ -726,7 +742,7 @@ function renderToday(){const el=$('#p-today');
    <p class="note" style="margin:0 0 4px">Live during market hours · scanning ${fno.length} F&amp;O stocks · biggest move first</p>
    ${(todSig==='up'?fu:fd).map(sigCard).join('')||'<div class="empty">No signals right now.</div>'}`;onSeg('todS',k=>{todSig=k;draw()});return}
   const a=[...w[todTab]].sort((x,y)=>todTab==='up'?y.p-x.p:x.p-y.p);$('#todL').innerHTML=a.map(sigCard).join('')||'<div class="empty">No signals today</div>'};
- onSeg('todT',k=>{todTab=k;draw()});draw();
+ onSeg('todT',k=>{todTab=k;draw()});draw();onSeg('tmZ',k=>{tmZ=k;drawTM()});drawTM();
  $('#shr').onclick=()=>{const tx=`Today's outlook on MarketVedaPro: ${w.up.length} bullish and ${w.dn.length} bearish signals. ${location.href.split('#')[0]}`;if(navigator.share)navigator.share({text:tx}).catch(()=>{});else navigator.clipboard?.writeText(tx).then(()=>{$('#shr').textContent='Copied'}).catch(()=>{})};
 }
 
@@ -765,12 +781,12 @@ let stZ='A';
 function renderStocks(){if(!D)return;
  $('#p-stocks').innerHTML=band({lbl:lv(),title:'Stocks',p:'Every stock traded on NSE, with its price and key figures.',seal:'₹10',seed:5})+`
  <button class="sfield" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search all NSE stocks</button><div style="height:12px"></div>
- <div class="card"><h2>Today's top movers</h2>${segs('stZ',[['A','All'],['L','Large cap'],['MS','Mid &amp; small']],stZ)}
+ <div class="card"><h2>Today's top movers</h2>${segs('stZ',[['A','All'],['L','Large'],['M','Mid'],['S','Small']],stZ)}
   <div class="cols"><div><h3 class="up">${arr(1)}Top gainers</h3><div id="gL"></div></div><div><h3 class="dn">${arr(-1)}Top losers</h3><div id="lL"></div></div></div>
   <p class="note">Large: ₹20,000 Cr and above · Mid: ₹5,000–20,000 Cr · Small: under ₹5,000 Cr</p>
   <button class="btn" id="stMore">Show 50 more</button><button class="btn" id="stAll">Show all</button></div>
  <div class="card" id="valC"><h2>Value picks<small>8-point checklist</small></h2><div id="valB"><p class="mut">Loading company figures…</p></div></div>`;
- let n=10;const draw=()=>{const a=(D.stocks||[]).filter(x=>stZ==='A'||(stZ==='L'?x.z==='L':x.z!=='L'));
+ let n=10;const draw=()=>{const a=moversPool().filter(x=>zOk(x,stZ));
   const g=a.filter(x=>x.p>0).sort((x,y)=>y.p-x.p),l=a.filter(x=>x.p<0).sort((x,y)=>x.p-y.p);
   $('#gL').innerHTML=g.slice(0,n).map(moverCol).join('')||'<div class="empty">None.</div>';$('#lL').innerHTML=l.slice(0,n).map(moverCol).join('')||'<div class="empty">None.</div>';
   $('#stMore').hidden=$('#stAll').hidden=!(g.length>n||l.length>n)};
