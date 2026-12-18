@@ -198,35 +198,53 @@ export async function ocApi(ctx, sym, exp, n) {
   let err;
   for (let t = 0; t < 2; t++) {
     try {
-      const [b, st] = await ocFetch(ctx, sym, exp, n);
+      const [b, st] = await ocFetch(ctx, sym, exp, n, t === 1);
       if (!st) ctx.waitUntil(caches.default.put(lastKey, new Response(JSON.stringify(b), { headers: { "Cache-Control": "max-age=86400" } })));
       return [b, st];
     } catch (e) { err = e; SESS = null; }
   }
+  // NSE refused us: use the copy our GitHub job saves (nearest expiry), then the last good copy
+  try {
+    const r = await fetch(`https://marketvedapro.com/data/oc/${encodeURIComponent(String(sym || "NIFTY").toUpperCase())}.json`, { cf: { cacheTtl: 60 } });
+    if (r.ok) { const b = await r.json(); if (!exp || exp === b.e) { b.stale = 1; return [b]; } }
+  } catch (e) {}
   const last = await caches.default.match(lastKey);
   if (last) { const b = await last.json(); b.stale = 1; return [b]; }
   return [{ error: String(err && err.message || err) }, 502];
 }
-async function ocFetch(ctx, sym, exp, n) {
+async function ocFetch(ctx, sym, exp, n, alt) {
+  // alt: NSE's second domain, which sometimes answers when the first refuses
+  const H = alt ? "https://www.nseindia.in" : NSE;
+  const jget = async (path, ref, cookie) => {
+    const r = await fetch(H + path, { headers: { "User-Agent": UA, Accept: "application/json, text/plain, */*", "Accept-Language": "en-IN,en;q=0.9", Referer: H + ref, Cookie: cookie } });
+    if (!r.ok) throw new Error("NSE " + r.status);
+    return r.json();
+  };
+  const sess = async () => {
+    if (!alt) return nseCookie();
+    const r = await fetch(H + "/", { headers: { "User-Agent": UA, Accept: "text/html", "Accept-Language": "en-IN,en;q=0.9" } });
+    const set = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+    return set.map(c => c.split(";")[0].trim()).filter(Boolean).join("; ");
+  };
   sym = String(sym || "NIFTY").toUpperCase().replace(/[^A-Z0-9&-]/g, "");
   const key = new Request(`https://mvp.cache/oc?s=${encodeURIComponent(sym)}&e=${encodeURIComponent(exp || "")}`);
   const hit = await caches.default.match(key);
   if (hit) return [await hit.json()];
-  const cookie = await nseCookie();
+  const cookie = await sess();
   const ref = "/option-chain";
   // expiry list changes rarely: keep it 30 min so a chain needs one NSE call, not two
   const ek = new Request(`https://mvp.cache/ocx?s=${encodeURIComponent(sym)}`);
   let exps = null; const eh = await caches.default.match(ek);
   if (eh) exps = await eh.json();
   if (!exps) {
-    const info = await nseJson(`/api/option-chain-contract-info?symbol=${encodeURIComponent(sym)}`, ref, cookie);
+    const info = await jget(`/api/option-chain-contract-info?symbol=${encodeURIComponent(sym)}`, ref, cookie);
     exps = (info && info.expiryDates) || [];
     if (exps.length) ctx.waitUntil(caches.default.put(ek, new Response(JSON.stringify(exps), { headers: { "Cache-Control": "max-age=1800" } })));
   }
   if (!exps.length) return [{ error: "no option contracts", s: sym }, 404];
   const e = exps.includes(exp) ? exp : exps[0];
   const type = OC_IDX.has(sym) ? "Indices" : "Equity";
-  const j = await nseJson(`/api/option-chain-v3?type=${type}&symbol=${encodeURIComponent(sym)}&expiry=${encodeURIComponent(e)}`, ref, cookie);
+  const j = await jget(`/api/option-chain-v3?type=${type}&symbol=${encodeURIComponent(sym)}&expiry=${encodeURIComponent(e)}`, ref, cookie);
   const data = (j && j.records && j.records.data) || [];
   let u = null;
   const leg = x => x ? { l: num(x.lastPrice), ch: num(x.change), p: num(x.pChange), oi: num(x.openInterest), coi: num(x.changeinOpenInterest), iv: num(x.impliedVolatility), v: num(x.totalTradedVolume), b: num(x.buyPrice1), a: num(x.sellPrice1) } : null;

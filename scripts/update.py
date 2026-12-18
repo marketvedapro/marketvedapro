@@ -410,6 +410,67 @@ def lot_sizes():
     return out
 
 
+OC_IDX = ('NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTYNXT50')
+
+
+def _ocf(v):
+    try:
+        return None if v in (None, '', '-') else round(float(v), 2)
+    except Exception:
+        return None
+
+
+def option_chain(sym, opened):
+    """Calls and puts around the current price for the nearest expiry (same shape as the data server's /oc)."""
+    q = urllib.parse.quote(sym)
+    info = getj(NSE + '/api/option-chain-contract-info?symbol=' + q, NSE + '/option-chain')
+    exps = (info or {}).get('expiryDates') or []
+    if not exps:
+        return None
+    e = exps[0]
+    typ = 'Indices' if sym in OC_IDX else 'Equity'
+    j = getj(NSE + '/api/option-chain-v3?type=%s&symbol=%s&expiry=%s' % (typ, q, urllib.parse.quote(e)), NSE + '/option-chain')
+    data = ((j or {}).get('records') or {}).get('data') or []
+    if not data:
+        return None
+    leg = lambda x: {'l': _ocf(x.get('lastPrice')), 'ch': _ocf(x.get('change')), 'p': _ocf(x.get('pChange')), 'oi': _ocf(x.get('openInterest')),
+                     'coi': _ocf(x.get('changeinOpenInterest')), 'iv': _ocf(x.get('impliedVolatility')), 'v': _ocf(x.get('totalTradedVolume')),
+                     'b': _ocf(x.get('buyPrice1')), 'a': _ocf(x.get('sellPrice1'))} if x else None
+    rows, u = [], None
+    for r in data:
+        if r.get('strikePrice') is None:
+            continue
+        u = u or _ocf((r.get('CE') or r.get('PE') or {}).get('underlyingValue'))
+        rows.append({'k': _ocf(r['strikePrice']), 'c': leg(r.get('CE')), 'p': leg(r.get('PE'))})
+    if not rows or not u:
+        return None
+    rows.sort(key=lambda r: r['k'])
+    at = next((i for i, r in enumerate(rows) if r['k'] >= u), len(rows) - 1)
+    top = lambda side: max(rows, key=lambda r: (r[side] or {}).get('oi') or 0)['k']
+    tot = lambda side: sum(((r[side] or {}).get('oi') or 0) for r in rows)
+    return {'s': sym, 'type': typ, 'u': u, 'e': e, 'exps': exps[:8], 'rows': rows[max(0, at - 10):at + 10],
+            'res': top('c'), 'sup': top('p'), 'pcr': round(tot('p') / tot('c'), 2) if tot('c') else None,
+            't': dt.datetime.now(dt.timezone.utc).isoformat(), 'open': opened, 'snap': 1}
+
+
+def option_chains(fno, opened):
+    """Saved copies the app falls back to when NSE refuses the data server."""
+    os.makedirs('data/oc', exist_ok=True)
+    syms = list(OC_IDX) + [x['s'] for x in sorted(fno or [], key=lambda x: -abs(x.get('p') or 0))[:30]]
+    n = 0
+    for sym in syms:
+        try:
+            oc = option_chain(sym, opened)
+        except Exception as e:
+            print('oc', sym, e)
+            oc = None
+        if oc:
+            with open('data/oc/%s.json' % re.sub(r'[^A-Z0-9&-]', '', sym), 'w') as f:
+                json.dump(oc, f, separators=(',', ':'))
+            n += 1
+    print('option chains saved', n)
+
+
 def oi_change():
     j = getj(NSE + '/api/live-analysis-oi-spurts-underlyings', NSE + '/market-data/oi-spurts')
     out = {}
@@ -924,6 +985,11 @@ def main():
         print('day ranges failed', e)
     res = results_due()
     data['fno'] = fno_list(res, data['stocks']) or old.get('fno', [])
+    try:
+        ist = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
+        option_chains(data['fno'], ist.weekday() < 5 and (9, 15) <= (ist.hour, ist.minute) <= (15, 30))
+    except Exception as e:
+        print('option chains', e)
     try:
         L = lot_sizes()
         data['ixlot'] = {k: L[k] for k in ('NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTYNXT50') if L.get(k)} or old.get('ixlot', {})
