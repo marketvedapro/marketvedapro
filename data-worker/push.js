@@ -83,7 +83,7 @@ export async function pushApi(req, env, path) {
     const k = await env.PUSH.get("kick", "json");
     const ipo = {};
     for (const k of (await env.PUSH.list({ prefix: "ev:", limit: 200 })).keys) {
-      if (/^ev:(op|cl|up|al|ls)-/.test(k.name)) { const e = await env.PUSH.get(k.name, "json"); if (e && e.at && Date.now() - e.at < 3 * 864e5) ipo[k.name.slice(3)] = { sent: e.sent, codes: e.codes, at: new Date(e.at + 330 * 60000).toISOString().slice(0, 16) }; }
+      if (/^ev:(op|cl|up|al|ls|ipo)-/.test(k.name)) { const e = await env.PUSH.get(k.name, "json"); if (e && e.at && Date.now() - e.at < 3 * 864e5) ipo[k.name.slice(3)] = { sent: e.sent, codes: e.codes, at: new Date(e.at + 330 * 60000).toISOString().slice(0, 16) }; }
     }
     return [{ day, sent: o, ipo, lastErr: await env.PUSH.get("lastErr", "json"), now: IST().toISOString(), dataKick: k ? { on: !!env.GH_DISPATCH, last: k.data && new Date(k.data).toISOString(), code: k.dataCode, histCode: k.histCode } : { on: !!env.GH_DISPATCH } }];
   }
@@ -230,19 +230,21 @@ async function marketEvents(env, L, now, force) {
   return out;
 }
 
+// one key per company, whichever source named the issue (ids differ between data sources)
+const ik = i => String(i.n || i.id).toLowerCase().replace(/\b(limited|ltd|ipo|the)\b/g, "").replace(/[^a-z0-9]/g, "").slice(0, 16) || i.id;
 function ipoEvents(L, now) {
   const m = now.getUTCHours() * 60 + now.getUTCMinutes();
   if (m < 8 * 60 + 30 || m >= 21 * 60) return []; // no IPO alerts at night
   const td = dmy(now), out = [];
   for (const i of L.ipos || []) {
     const sub = i.sub != null ? ` · ${(+i.sub).toFixed(2)}x subscribed` : "", pr = i.pr || "";
-    if (i.open === td && i.st === "open") out.push({ id: `op-${i.id}-${td}`, type: "ipo", t: `🚀 ${short(i.n)} IPO opens today`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? (i.seg || "SME") : "Mainboard"} · ${pr}${i.gmp != null && i.gmp > 0 ? ` · Buzz +₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
-    if (i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${i.id}-${td}`, type: "ipo", t: `⏰ Last day: ${short(i.n)} IPO closes today`, k: "urgent", sticky: 1, a: [{ a: "ipo", t: "Apply details", u: SITE + "#ipos" }], b: `Last day to bid. Approve the UPI mandate in your bank app before 5 PM.${sub}`, u: SITE + "#ipos" });
+    if (i.open === td && i.st === "open") out.push({ id: `op-${ik(i)}-${td}`, old: `op-${i.id}-${td}`, type: "ipo", t: `🚀 ${short(i.n)} IPO opens today`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? (i.seg || "SME") : "Mainboard"} · ${pr}${i.gmp != null && i.gmp > 0 ? ` · Buzz +₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
+    if (i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${ik(i)}-${td}`, old: `cl-${i.id}-${td}`, type: "ipo", t: `⏰ Last day: ${short(i.n)} IPO closes today`, k: "urgent", sticky: 1, a: [{ a: "ipo", t: "Apply details", u: SITE + "#ipos" }], b: `Last day to bid. Approve the UPI mandate in your bank app before 5 PM.${sub}`, u: SITE + "#ipos" });
     const tmr = dmy(new Date(now.getTime() + 864e5));
-    if (i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${i.id}-${td}`, type: "ipo", t: `🗓️ ${short(i.n)} IPO opens tomorrow`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
+    if (i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${ik(i)}-${td}`, old: `up-${i.id}-${td}`, type: "ipo", t: `🗓️ ${short(i.n)} IPO opens tomorrow`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
     const ad = daysSince(i.allot, now);
-    if ((i.st === "allot" && ad != null && ad >= 1 && ad <= 3) || (i.allot === td && i.st === "closed" && m >= 19 * 60)) out.push({ id: `al-${i.id}`, type: "ipo", t: `🎯 ${short(i.n)} allotment is out`, k: "allot", sticky: 1, a: [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }], b: `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot" });
-    if (i.list === td && m < 11 * 60) out.push({ id: `ls-${i.id}-${td}`, type: "ipo", t: `🔔 ${short(i.n)} lists today at 10 AM`, k: "ipo", a: [{ a: "ipo", t: "Listing price", u: SITE + "#ipos" }], b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
+    if ((i.st === "allot" && ad != null && ad >= 1 && ad <= 3) || (i.allot === td && i.st === "closed" && m >= 19 * 60)) out.push({ id: `al-${ik(i)}`, old: `al-${i.id}`, type: "ipo", t: `🎯 ${short(i.n)} allotment is out`, k: "allot", sticky: 1, a: [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }], b: `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot" });
+    if (i.list === td && m < 11 * 60) out.push({ id: `ls-${ik(i)}-${td}`, old: `ls-${i.id}-${td}`, type: "ipo", t: `🔔 ${short(i.n)} lists today at 10 AM`, k: "ipo", a: [{ a: "ipo", t: "Listing price", u: SITE + "#ipos" }], b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
   }
   return out;
 }
@@ -260,7 +262,7 @@ async function broadcast(env, ev, budget) {
       const rec = await env.PUSH.get(k.name, "json"); budget--;
       if (!rec || !(rec.types || TYPES).includes(ev.type)) continue;
       let code = await send(env, rec.sub, msg).catch(() => 0);
-      if (code === 400 || code === 413) code = await send(env, rec.sub, { t: msg.t, b: msg.b, u: msg.u, tag: msg.tag, k: msg.k }).catch(() => 0);
+      if (code === 400 || code === 413) { await new Promise(r => setTimeout(r, 1500)); code = await send(env, rec.sub, { t: msg.t, b: msg.b, u: msg.u, tag: msg.tag, k: msg.k }).catch(() => 0); }
       codes[code] = (codes[code] || 0) + 1;
       if (okCode(code)) sent++; else if (goneCode(code)) await env.PUSH.delete(k.name);
     }
@@ -273,6 +275,17 @@ async function broadcast(env, ev, budget) {
     if (budget <= 0) await env.PUSH.put(key, JSON.stringify({ cursor, sent, codes }), { expirationTtl: 3 * 86400 });
   }
   return budget;
+}
+
+
+// one notification for several IPO alerts of the same moment
+function digestText(fresh) {
+  const kind = e => e.id.split("-")[0], kinds = [...new Set(fresh.map(kind))], n = fresh.length;
+  const name = e => e.t.replace(/^\S+\s+/, "").replace(/^Last day:\s*/, "").replace(/\s+(IPO )?(closes today|opens today|opens tomorrow|allotment is out|lists today at 10 AM)$/, "").replace(/ IPO$/, "");
+  const T = { cl: `⏰ Last day for ${n} IPOs`, op: `🚀 ${n} IPOs open today`, up: `🗓️ ${n} IPOs open tomorrow`, al: `🎯 Allotment out for ${n} IPOs`, ls: `🔔 ${n} IPOs list today` };
+  const tail = { cl: "Approve the UPI mandate in your bank app before 5 PM.", al: "Tap to check allotment for everyone in your family.", ls: "Listing at 10 AM." };
+  if (kinds.length === 1) return { t: T[kinds[0]], b: [fresh.slice(0, 5).map(name).join(" · ") + (n > 5 ? ` +${n - 5} more` : ""), tail[kinds[0]] || ""].filter(Boolean).join("\n") };
+  return { t: `🔔 ${n} IPO updates today`, b: fresh.slice(0, 6).map(e => e.t).join("\n") };
 }
 
 export async function pushCron(env) {
@@ -293,5 +306,20 @@ export async function pushCron(env) {
     } catch {}
   }
   let budget = PER_RUN;
-  for (const ev of [...await marketEvents(env, L, now), ...ipoEvents(L, now)]) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
+  for (const ev of await marketEvents(env, L, now)) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
+  // IPO alerts: several at once go out as one notification, not a burst
+  const fresh = [];
+  for (const e of ipoEvents(L, now)) {
+    const st = await env.PUSH.get("ev:" + e.id, "json"), so = e.old && e.old !== e.id ? await env.PUSH.get("ev:" + e.old, "json") : null;
+    if (!(st && st.done) && !(so && so.done)) fresh.push(e);
+  }
+  if (fresh.length >= 2) {
+    const id = "ipo-" + ymd(now) + "-" + await sha(fresh.map(e => e.id).sort().join("|"));
+    const hot = fresh.some(e => e.k === "urgent" || e.k === "allot");
+    const ev = { id, type: "ipo", k: hot ? (fresh.find(e => e.k === "urgent") ? "urgent" : "allot") : "ipo", sticky: hot ? 1 : 0,
+      ...digestText(fresh), u: SITE + "#ipos",
+      a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }].concat(fresh.some(e => e.k === "allot") ? [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }] : []),
+      after: () => Promise.all(fresh.map(e => env.PUSH.put("ev:" + e.id, JSON.stringify({ done: true, via: id, at: Date.now() }), { expirationTtl: 20 * 86400 }))) };
+    if (budget > 0) await broadcast(env, ev, budget);
+  } else for (const ev of fresh) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
 }
