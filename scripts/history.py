@@ -437,7 +437,8 @@ def xbrl_vals(url):
                 except ValueError:
                     pass
         return out
-    rv, pf = vals('RevenueFromOperations'), vals('ProfitLossForThePeriod')
+    rv = vals('RevenueFromOperations') or vals('Income')  # banks report total income
+    pf = vals('ProfitLossForThePeriod') or vals('ProfitLossForPeriod') or vals('ProfitLossAfterTaxesMinorityInterestAndShareOfProfitLossOfAssociates')
     eps = vals('BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations') or vals('BasicEarningsLossPerShareFromContinuingOperations')
     # net worth = share capital + other equity (reserves), as reported for the period end
     cap = vals('PaidUpValueOfEquityShareCapital') or vals('EquityShareCapital')
@@ -476,8 +477,8 @@ def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
             o = json.load(open(f'{OUT}/f/{s}.json'))
         except Exception:
             continue
-        if o.get('finV') != 3 or time.time() - o.get('finAt', 0) > 6 * 86400:
-            todo.append((o.get('finV') == 3, o.get('finAt', 0), -(o.get('mcap') or 0), s, o))
+        if o.get('finV') != 4 or time.time() - o.get('finAt', 0) > 6 * 86400:
+            todo.append((o.get('finV') == 4, o.get('finAt', 0), -(o.get('mcap') or 0), s, o))
     todo.sort(key=lambda t: t[:3])  # never done first, biggest companies first
     todo = [(a, s, o) for _, a, _, s, o in todo]
     if not todo:
@@ -527,7 +528,7 @@ def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
         fin = {k: v for k, v in fin.items() if v}
         if any(v.get('c') for v in q + y):
             fin['cons'] = 1
-        o = dict(o); o['finAt'] = int(time.time()); o['finV'] = 3
+        o = dict(o); o['finAt'] = int(time.time()); o['finV'] = 4
         if fin.get('qr') or fin.get('yr'):
             if sme:
                 fin['h'] = 1  # half-yearly, not quarterly
@@ -539,7 +540,7 @@ def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
             return one(a)
         except Exception as e:  # mark it tried, so one bad filing never blocks the queue
             print('fin', a[1], e)
-            o = dict(a[2]); o['finAt'] = int(time.time()); o['finV'] = 3
+            o = dict(a[2]); o['finAt'] = int(time.time()); o['finV'] = 4
             save(f'{OUT}/f/{a[1]}.json', o)
             return 0
     done_n = [0]
