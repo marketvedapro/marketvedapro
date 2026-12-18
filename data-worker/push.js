@@ -64,6 +64,11 @@ async function send(env, sub, msg) {
   const r = await fetch(sub.endpoint, { method: "POST", body, headers: {
     Authorization: await vapidHeader(env, sub.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
     TTL: "21600", Urgency: "high", Topic: String(msg.tag || "mvp").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) } });
+  if (!(r.status >= 200 && r.status < 300) && env.PUSH) {
+    // keep the push service's reason (no personal data: status, host and its error text)
+    const why = (await r.text().catch(() => "")).slice(0, 300);
+    await env.PUSH.put("lastErr", JSON.stringify({ code: r.status, host: new URL(sub.endpoint).host, why, len: body.length, tag: msg.tag, at: new Date().toISOString() }), { expirationTtl: 30 * 86400 }).catch(() => 0);
+  }
   return r.status;
 }
 
@@ -73,10 +78,10 @@ export async function pushApi(req, env, path) {
   if (!env.PUSH) return [{ error: "push storage not set up" }, 503];
   if (path === "/push/key") return [{ key: (await vapid(env)).pub }];
   if (path === "/push/status") { // delivery counts for today (no personal data)
-    const day = ymd(IST()), o = {};
+    const qd = new URL(req.url).searchParams.get("day"), day = /^\d{4}-\d\d-\d\d$/.test(qd || "") ? qd : ymd(IST()), o = {};
     for (const s of ["am", "mid", "pm"]) for (const t of ["mkt", "metal"]) { const e = await env.PUSH.get(`ev:${t}-${s}-${day}`, "json"); if (e) o[`${t}-${s}`] = { done: !!e.done, sent: e.sent, codes: e.codes }; }
     const k = await env.PUSH.get("kick", "json");
-    return [{ day, sent: o, now: IST().toISOString(), dataKick: k ? { on: !!env.GH_DISPATCH, last: k.data && new Date(k.data).toISOString(), code: k.dataCode, histCode: k.histCode } : { on: !!env.GH_DISPATCH } }];
+    return [{ day, sent: o, lastErr: await env.PUSH.get("lastErr", "json"), now: IST().toISOString(), dataKick: k ? { on: !!env.GH_DISPATCH, last: k.data && new Date(k.data).toISOString(), code: k.dataCode, histCode: k.histCode } : { on: !!env.GH_DISPATCH } }];
   }
   if (req.method !== "POST") return [{ error: "use POST" }, 405];
   const body = await req.json().catch(() => ({}));
@@ -250,7 +255,8 @@ async function broadcast(env, ev, budget) {
     for (const k of page.keys) {
       const rec = await env.PUSH.get(k.name, "json"); budget--;
       if (!rec || !(rec.types || TYPES).includes(ev.type)) continue;
-      const code = await send(env, rec.sub, msg).catch(() => 0);
+      let code = await send(env, rec.sub, msg).catch(() => 0);
+      if (code === 400 || code === 413) code = await send(env, rec.sub, { t: msg.t, b: msg.b, u: msg.u, tag: msg.tag, k: msg.k }).catch(() => 0);
       codes[code] = (codes[code] || 0) + 1;
       if (okCode(code)) sent++; else if (goneCode(code)) await env.PUSH.delete(k.name);
     }
