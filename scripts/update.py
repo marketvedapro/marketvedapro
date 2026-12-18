@@ -422,7 +422,7 @@ def _ymd(v):
 def market_events():
     """Every stock's corporate actions and board meetings from a few days ago to six weeks ahead (NSE), for the Events page."""
     ist = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
-    a, b = (ist - dt.timedelta(days=7)).date(), (ist + dt.timedelta(days=45)).date()
+    a, b = (ist - dt.timedelta(days=30)).date(), (ist + dt.timedelta(days=60)).date()
     ref = NSE + '/companies-listing/corporate-filings-actions'
     out, seen = [], set()
     for idx in ('equities', 'sme'):
