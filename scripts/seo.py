@@ -55,7 +55,7 @@ def page(path, title, desc, body, ld=None, prio='0.7'):
 <meta property="og:type" content="website"><meta property="og:site_name" content="MarketVedaPro">
 <meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{url}">
 <meta property="og:image" content="{SITE}/icons/icon-512.png"><meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0c0d10"><link rel="icon" href="/icons/favicon-64.png?v=4"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4">
+<meta name="theme-color" content="#0c0d10"><link rel="icon" href="/icons/favicon-64.png?v=5"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=5">
 <link rel="manifest" href="/manifest.webmanifest">{lds}
 <style>body{{margin:0;background:#0c0d10;color:#f2efe6;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}}main{{max-width:760px;margin:0 auto;padding:18px 16px 60px}}
 a{{color:#a99bff}}header{{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #222}}header img{{width:34px;height:34px;border-radius:9px}}header b{{font-size:18px}}
@@ -63,7 +63,7 @@ h1{{font-size:26px;line-height:1.25;margin:18px 0 6px}}h2{{font-size:19px;margin
 table{{width:100%;border-collapse:collapse;font-size:15px}}td,th{{padding:9px 6px;border-bottom:1px solid #22252c;text-align:left}}th{{color:#a3a19a;font-weight:500}}td.r,th.r{{text-align:right}}
 .up{{color:#3fd08f}}.dn{{color:#ff6f7d}}.cta{{display:inline-block;margin:16px 0;padding:12px 18px;border-radius:12px;background:#a99bff;color:#0c0d10;font-weight:700;text-decoration:none}}
 nav.links a{{display:inline-block;margin:0 12px 8px 0}}footer{{margin-top:36px;font-size:13px;color:#a3a19a}}</style></head><body>
-<header><a href="/"><img src="/icons/icon-192.png?v=4" alt="MarketVedaPro"></a><b>MarketVedaPro</b></header><main>{body}
+<header><a href="/"><img src="/icons/icon-192.png?v=5" alt="MarketVedaPro"></a><b>MarketVedaPro</b></header><main>{body}
 <nav class="links"><h2>More on MarketVedaPro</h2><a href="/share-market-today/">Share market today</a><a href="/ipo/">IPOs</a><a href="/gold-rate-today/">Gold rate today</a><a href="/">Open the app</a></nav>
 <footer>Prices from NSE and public sources, for study and information only. MarketVedaPro does not tell you to buy or sell. <a href="/#terms">Terms</a></footer></main></body></html>'''
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
