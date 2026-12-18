@@ -306,7 +306,7 @@ def official_close(stocks):
     if len(got) < 500:
         print('official close: bhavcopy not out yet', len(got))
         return None
-    n = 0
+    n, CA = 0, ca_factors()
     for x in stocks:
         v = got.get(x['s'])
         if not v:
@@ -316,7 +316,7 @@ def official_close(stocks):
             pc = x['c'] / (1 + x['p'] / 100)
         x['c'] = c
         if pc:
-            x['p'] = round((c - pc) / pc * 100, 2)
+            x['p'] = ca_adj(x['s'], round((c - pc) / pc * 100, 2), CA)
         n += 1
     print('official close applied to', n, 'stocks')
     return ist.isoformat()
