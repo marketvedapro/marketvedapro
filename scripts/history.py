@@ -340,6 +340,7 @@ def nse_fund(S):
         if not o.get('pe') or not o.get('industry') or o.get('nseAt'):
             todo.append((s, o))
     if not todo:
+        open('fin_left.txt', 'w').write('0')
         return
     get('https://www.nseindia.com/')
     get('https://www.nseindia.com/market-data/live-equity-market')
@@ -437,7 +438,35 @@ def xbrl_vals(url):
                     pass
         return out
     rv, pf = vals('RevenueFromOperations'), vals('ProfitLossForThePeriod')
-    return [(k[0], k[1], v, pf.get(k)) for k, v in rv.items()]
+    eps = vals('BasicEarningsLossPerShareFromContinuingAndDiscontinuedOperations') or vals('BasicEarningsLossPerShareFromContinuingOperations')
+    # net worth = share capital + other equity (reserves), as reported for the period end
+    cap = vals('PaidUpValueOfEquityShareCapital') or vals('EquityShareCapital')
+    oth = vals('ReservesExcludingRevaluationReserves') or vals('OtherEquity')
+    inst = {}
+    for m in re.finditer(r'<xbrli:context id="([^"]+)">([\s\S]*?)</xbrli:context>', t):
+        if 'scenario' in m.group(2):
+            continue
+        i_ = re.search(r'<xbrli:instant>([^<]+)', m.group(2))
+        if i_:
+            inst[m.group(1)] = i_.group(1).strip()
+    def ivals(name):
+        out = {}
+        for m in re.finditer(rf'<in-[a-z-]+:{name}\b[^>]*contextRef="([^"]+)"[^>]*>([^<]+)<', t):
+            if m.group(1) in inst:
+                try:
+                    out[inst[m.group(1)]] = float(m.group(2))
+                except ValueError:
+                    pass
+        return out
+    icap, ioth = ivals('EquityShareCapital'), ivals('OtherEquity')
+    nw_at = {d: icap.get(d, 0) + ioth[d] for d in ioth}
+    res = []
+    for k, v in rv.items():
+        nw = nw_at.get(k[0])
+        if nw is None and k in oth and oth[k]:
+            nw = oth[k] + (cap.get(k) or 0)
+        res.append((k[0], k[1], v, pf.get(k), nw, eps.get(k)))
+    return res
 
 
 def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
@@ -447,9 +476,10 @@ def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
             o = json.load(open(f'{OUT}/f/{s}.json'))
         except Exception:
             continue
-        if (not o.get('fin') or o.get('finSrc') == 'nse') and (o.get('finV') != 2 or time.time() - o.get('finAt', 0) > 6 * 86400):
-            todo.append((o.get('finAt', 0), s, o))
-    todo.sort()
+        if o.get('finV') != 3 or time.time() - o.get('finAt', 0) > 6 * 86400:
+            todo.append((o.get('finV') == 3, o.get('finAt', 0), -(o.get('mcap') or 0), s, o))
+    todo.sort(key=lambda t: t[:3])  # never done first, biggest companies first
+    todo = [(a, s, o) for _, a, _, s, o in todo]
     if not todo:
         return
     get('https://www.nseindia.com/')
@@ -476,7 +506,7 @@ def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
             if k not in pick or (cons and not pick[k][0]):
                 pick[k] = (cons, x)
         q, y = {}, {}
-        ends = sorted({to for (_, to) in pick}, key=lambda d: datetime.datetime.strptime(d, '%d-%b-%Y'))[-6:]
+        ends = sorted({to for (_, to) in pick}, key=lambda d: datetime.datetime.strptime(d, '%d-%b-%Y'))[-9:]
         done = set()
         for (per, to), (cons, x) in sorted(pick.items(), key=lambda kv: (datetime.datetime.strptime(kv[0][1], '%d-%b-%Y'), kv[0][0] != 'I')):
             if to not in ends or to in done:
@@ -485,26 +515,43 @@ def nse_fin(S, budget=float(os.environ.get('FIN_BUDGET', '1500'))):
             if not got:
                 continue
             done.add(to)
-            for end, days, rv, pf in got:
+            for end, days, rv, pf, nw, eps in got:
                 D_ = y if days >= 300 else q
                 if end not in D_ or days < D_[end]['days']:  # the shortest period for that end: the quarter (or half), not year-to-date
-                    D_[end] = {'end': end, 'rev': rv, 'pat': pf, 'days': days}
+                    D_[end] = {'end': end, 'rev': rv, 'pat': pf, 'nw': nw, 'eps': eps, 'days': days, 'c': 1 if cons else 0}
+                if nw and end in y and not y[end].get('nw'):
+                    y[end]['nw'] = nw
         q, y = list(q.values()), list(y.values())
-        ser = lambda L, k: [[v['end'], v[k]] for v in sorted(L, key=lambda v: v['end']) if v[k] is not None and v['days'] >= (300 if L is y else 0)][-5:] or None
-        fin = {'qr': ser(q, 'rev'), 'qp': ser(q, 'pat'), 'yr': ser(y, 'rev'), 'yp': ser(y, 'pat')}
-        o = dict(o); o['finAt'] = int(time.time()); o['finV'] = 2
-        if any(fin.values()):
+        ser = lambda L, k, n: [[v['end'], v[k]] for v in sorted(L, key=lambda v: v['end']) if v.get(k) is not None][-n:] or None
+        fin = {'qr': ser(q, 'rev', 8), 'qp': ser(q, 'pat', 8), 'qe': ser(q, 'eps', 8), 'yr': ser(y, 'rev', 5), 'yp': ser(y, 'pat', 5), 'yn': ser(y, 'nw', 5), 'ye': ser(y, 'eps', 5)}
+        fin = {k: v for k, v in fin.items() if v}
+        if any(v.get('c') for v in q + y):
+            fin['cons'] = 1
+        o = dict(o); o['finAt'] = int(time.time()); o['finV'] = 3
+        if fin.get('qr') or fin.get('yr'):
             if sme:
                 fin['h'] = 1  # half-yearly, not quarterly
             o['fin'], o['finSrc'] = fin, 'nse'
         save(f'{OUT}/f/{s}.json', o)
-        return 1 if any(fin.values()) else 0
+        return 1 if (fin.get('qr') or fin.get('yr')) else 0
+    def safe_one(a):
+        try:
+            return one(a)
+        except Exception as e:  # mark it tried, so one bad filing never blocks the queue
+            print('fin', a[1], e)
+            o = dict(a[2]); o['finAt'] = int(time.time()); o['finV'] = 3
+            save(f'{OUT}/f/{a[1]}.json', o)
+            return 0
+    done_n = [0]
     for i in range(0, len(todo), 8):
         if time.time() - start > budget:
             break
         with ThreadPoolExecutor(4) as ex:
-            n += sum(ex.map(one, todo[i:i + 8]))
-    print('NSE results figures for', n, 'stocks;', len(todo), 'were missing')
+            n += sum(ex.map(safe_one, todo[i:i + 8]))
+        done_n[0] = i + 8
+    left = max(0, len(todo) - done_n[0])
+    print('NSE results figures for', n, 'stocks;', len(todo), 'to do,', left, 'left for the next run')
+    open('fin_left.txt', 'w').write(str(left))
 
 
 def crumb():
@@ -636,6 +683,13 @@ def info(S, budget=float(os.environ.get('INFO_BUDGET', '2700'))):
             got = list(ex.map(lambda s: info_one(s, cr), part))
         for s, o in zip(part, got):
             if o:
+                try:  # official NSE results figures win over Yahoo's
+                    prev = json.load(open(f'{OUT}/f/{s}.json'))
+                    for k in ('fin', 'finSrc', 'finV', 'finAt'):
+                        if prev.get('finSrc') == 'nse' and k in prev:
+                            o[k] = prev[k]
+                except Exception:
+                    pass
                 save(f'{OUT}/f/{s}.json', o); n += 1
                 d = domain(o.get('web'))
                 if d:

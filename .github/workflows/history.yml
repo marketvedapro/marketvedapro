@@ -20,6 +20,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   history:
@@ -62,3 +63,11 @@ jobs:
           git add -A
           git commit -q -m "Chart history $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q -f origin fresh:hist
+      - name: Continue company results until every company is done
+        if: contains(steps.m.outputs.mode, 'fin')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          L=$(cat fin_left.txt 2>/dev/null || echo 0)
+          echo "companies left: $L"
+          if [ "$L" -gt 0 ]; then gh workflow run history.yml -R ${{ github.repository }} -f mode=fin; fi
