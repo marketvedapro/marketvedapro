@@ -16,7 +16,7 @@ const SYM = /^[A-Za-z0-9^._&=-]{1,30}$/;
 
 function cors(req) {
   const o = req.headers.get("Origin") || "";
-  return { "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0], "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key", "Vary": "Origin" };
+  return { "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0], "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key, Authorization", "Vary": "Origin" };
 }
 const out = (req, body, status = 200, maxAge = 0) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": maxAge ? `public, max-age=${maxAge}` : "no-store", ...cors(req) } });

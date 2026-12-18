@@ -13,7 +13,24 @@ const ymd = d => d.toISOString().slice(0, 10);
 const clean = (s, n) => String(s == null ? "" : s).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
 const RATE = new Map(); // per-isolate limit for feedback, by a hash of the address (never stored)
 
+// The owner signs in to the app (Supabase Auth); the database says whether that login is the admin
+// (support.proapps@gmail.com, confirmed). The ADMIN_KEY secret still works as a fallback.
+const SB_URL = "https://abepvnyunreausmanvum.supabase.co", SB_KEY = "sb_publishable_bZ2ym_CembVZ_B2tY7K8ig_jyEqvK9I";
+const OK = new Map();
+async function sbAdmin(tok) {
+  const h = await sha("t|" + tok), c = OK.get(h);
+  if (c && c.exp > Date.now()) return c.ok;
+  let ok = false;
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/rpc/marketvedapro_is_admin", { method: "POST", headers: { apikey: SB_KEY, Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: "{}" });
+    ok = r.ok && (await r.json()) === true;
+  } catch { ok = false; }
+  OK.set(h, { ok, exp: Date.now() + 5 * 60e3 }); if (OK.size > 200) OK.clear();
+  return ok;
+}
 async function isAdmin(req, env) {
+  const au = req.headers.get("Authorization") || "";
+  if (/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(au) && await sbAdmin(au.slice(7))) return true;
   const k = req.headers.get("X-Admin-Key") || "";
   if (!env.ADMIN_KEY || !k) return false;
   const [a, b] = await Promise.all([sha("mvp-admin|" + k), sha("mvp-admin|" + env.ADMIN_KEY)]);
@@ -56,8 +73,7 @@ export async function adminApi(req, env, path) {
   }
 
   if (!path.startsWith("/admin/")) return [{ error: "not found" }, 404];
-  if (!env.ADMIN_KEY) return [{ error: "Admin key is not set up yet." }, 503];
-  if (!(await isAdmin(req, env))) { await new Promise(r => setTimeout(r, 800)); return [{ error: "Wrong admin key." }, 401]; }
+  if (!(await isAdmin(req, env))) { await new Promise(r => setTimeout(r, 800)); return [{ error: "Not allowed. Sign in to the app with the admin email." }, 401]; }
 
   if (path === "/admin/stats") {
     const days = Math.min(60, Math.max(1, +new URL(req.url).searchParams.get("days") || 30));

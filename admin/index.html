@@ -22,27 +22,37 @@ button{background:var(--ac);color:#1a1205;border:0;border-radius:12px;font:600 1
 </style></head><body><div class="w">
 <a href="../#more" style="color:var(--mut);text-decoration:none;font-size:14px">← Back to app</a>
 <h1>Admin</h1><p class="sub">Only for the owner. Visitors are counted once per device per day; no names or IP addresses are kept.</p>
-<div id="lock" class="card"><h2>Enter admin key</h2>
+<div id="sign" class="card"><h2>Sign in as admin</h2><p class="sub">Sign in to MarketVedaPro with the admin email (support.proapps@gmail.com), then come back here. In the app: More → My account.</p>
+ <a href="../#account"><button>Go to sign in</button></a> <button class="g" id="useKey">Use admin key instead</button><p class="err" id="e3"></p></div>
+<div id="lock" class="card" hidden><h2>Enter admin key</h2>
  <input id="key" type="password" autocomplete="current-password" placeholder="Admin key">
  <button id="go">Open</button> <p class="err" id="e1"></p>
  <p class="sub" style="margin:8px 0 0">The key is the ADMIN_KEY secret you saved in GitHub. It is remembered on this device only.</p></div>
 <div id="app" hidden>
  <div class="card"><div class="tabs"><button class="g" data-d="7">7 days</button><button data-d="30">30 days</button><button class="g" data-d="60">60 days</button></div>
   <div class="k" id="kp"></div><div class="bars" id="bars"></div><div class="ax" id="ax"></div></div>
+ <div class="card" id="accC" hidden><h2>Accounts</h2><div class="k" id="acK"></div><p class="sub" style="margin:10px 0 0">People who created a MarketVedaPro login. Only counts are shown here.</p></div>
  <div class="card"><h2>Devices & sources</h2><div id="mix"></div></div>
  <div class="card"><h2>Feedback <span id="fbn" class="sub"></span></h2><div id="fbl"></div></div>
  <div class="card"><h2>Feedback alerts on this phone</h2><p class="sub">Get a notification for every new feedback. Turn on notifications in the MarketVedaPro app on this phone first.</p>
   <button id="ph">Alert me on this phone</button> <button class="g" id="phOff">Stop</button><p class="err" id="e2"></p></div>
- <button class="g" id="out">Lock this device</button>
+ <button class="g" id="out">Account & sign out</button>
 </div></div>
 <script>
 const DS='https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev',$=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let KEY='';try{KEY=localStorage.getItem('mvp.admin')||''}catch(e){}
+const SB_URL='https://abepvnyunreausmanvum.supabase.co',SB_KEY='sb_publishable_bZ2ym_CembVZ_B2tY7K8ig_jyEqvK9I';let SESS=null;try{SESS=JSON.parse(localStorage.getItem('mvp.sb'))}catch(e){}
+async function tok(){if(!SESS)return null;if(SESS.expires_at-60>Date.now()/1000)return SESS.access_token;
+ const r=await fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:SESS.refresh_token})});
+ if(!r.ok){SESS=null;return null}const j=await r.json();SESS={...SESS,access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),user:j.user||SESS.user};try{localStorage.setItem('mvp.sb',JSON.stringify(SESS))}catch(e){}return SESS.access_token}
 let days=30,DATA=null;
-async function api(p,body){const r=await fetch(DS+p,{method:body?'POST':'GET',headers:{'X-Admin-Key':KEY,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+async function api(p,body){const t=await tok(),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;if(KEY)h['X-Admin-Key']=KEY;
+ const r=await fetch(DS+p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
-async function load(){DATA=await api('/admin/stats?days='+days);$('#lock').hidden=true;$('#app').hidden=false;draw()}
+async function load(){DATA=await api('/admin/stats?days='+days);$('#lock').hidden=true;$('#sign').hidden=true;$('#app').hidden=false;draw();accounts()}
+async function accounts(){const t=await tok();if(!t)return;try{const r=await fetch(SB_URL+'/rest/v1/rpc/marketvedapro_account_stats',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)return;const a=await r.json();
+ $('#accC').hidden=false;$('#acK').innerHTML=[[a.accounts,'Accounts'],[a.new7,'New, 7 days'],[a.active7,'Active, 7 days'],[(a.byDay||[]).slice(-1)[0]?.n||0,'Newest day']].map(([v,l])=>`<div><b>${(+v||0).toLocaleString('en-IN')}</b><small>${l}</small></div>`).join('')}catch(e){}}
 const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 function draw(){const D=DATA.days.slice().reverse(),sum=k=>D.reduce((a,x)=>a+x[k],0),t=D[D.length-1]||{visitors:0},y=D[D.length-2]||{visitors:0},mx=Math.max(1,...D.map(x=>x.visitors));
  $('#kp').innerHTML=[[t.visitors,'Today'],[y.visitors,'Yesterday'],[sum('visitors'),'Visits, '+days+' days'],[sum('new'),'New devices'],[sum('app'),'Opened as app'],[DATA.alertsOn,'Phones with alerts on'],[Math.round(sum('visitors')/Math.max(1,D.length)),'Average per day'],[DATA.feedback.length,'Feedback']].map(([v,l])=>`<div><b>${(+v).toLocaleString('en-IN')}</b><small>${l}</small></div>`).join('');
@@ -64,6 +74,7 @@ async function phone(off){$('#e2').textContent='';try{const r=await navigator.se
  await api('/admin/phone',{sub:s.toJSON(),off:off?1:0});$('#e2').style.color='var(--up)';$('#e2').textContent=off?'Feedback alerts stopped on this phone.':'Done. This phone will get feedback alerts.'}
  catch(e){$('#e2').style.color='';$('#e2').textContent=e.message}}
 $('#ph').onclick=()=>phone(0);$('#phOff').onclick=()=>phone(1);
-$('#out').onclick=()=>{try{localStorage.removeItem('mvp.admin')}catch(e){}location.reload()};
-if(KEY)load().catch(e=>{$('#e1').textContent=e.message});
+$('#out').onclick=()=>{try{localStorage.removeItem('mvp.admin')}catch(e){}location.href='../#account'};
+$('#useKey').onclick=()=>{$('#sign').hidden=true;$('#lock').hidden=false};
+if(SESS||KEY)load().catch(e=>{$('#e3').textContent=SESS?(SESS.user&&SESS.user.email?'Signed in as '+SESS.user.email+'. ':'')+e.message:'';if(KEY&&!SESS){$('#sign').hidden=true;$('#lock').hidden=false;$('#e1').textContent=e.message}});
 </script></body></html>
