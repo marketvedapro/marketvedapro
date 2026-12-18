@@ -777,12 +777,12 @@ const ocCost=(v,lot)=>v>0&&lot?lakh(v*lot):'';
 const ocSk=()=>`<div class="ocld"><span class="ocsp"></span>Loading calls &amp; puts from NSE…</div><table class="oct ocsk"><tbody>${'<tr><td><i></i></td><td class="k"><i></i></td><td><i></i></td></tr>'.repeat(8)}</tbody></table>`;
 function ocBlock(sym){return `<div class="oc" data-s="${esc(sym)}">${ocSk()}</div>`}
 const OCC={};function ocGet(sym,exp){const k=sym+'|'+(exp||''),h=OCC[k];if(h&&Date.now()-h.t<30e3)return h.p;
- const p=fetch(`${DS}/oc?s=${encodeURIComponent(sym)}&n=10${exp?'&e='+encodeURIComponent(exp):''}`).then(async r=>{const j=await r.json();if(!r.ok||!j.rows)throw 0;return j});
+ const p=fetch(`${DS}/oc?s=${encodeURIComponent(sym)}&n=10${exp?'&e='+encodeURIComponent(exp):''}`).then(async r=>{const j=await r.json();if(!r.ok||!j.rows)throw new Error('server '+r.status+' '+(j.error||''));return j});
  OCC[k]={t:Date.now(),p};p.catch(()=>delete OCC[k]);return p}
 document.addEventListener('pointerdown',e=>{const r=e.target.closest('[data-fo]');if(r)ocGet(r.dataset.fo)},true);
 async function ocLoad(el,exp){const sym=el.dataset.s,lot=ocLot(sym);
  try{const j=await ocGet(sym,exp);el._j=j;ocDraw(el,j,lot)}
- catch(e){if(!el._rt){el._rt=1;return setTimeout(()=>ocLoad(el,exp),1500)}el._rt=0;el.innerHTML=`<div class="ocm">Couldn't load the option chain right now. <button type="button" class="btn" data-ocr>Try again</button></div>`;el.querySelector('[data-ocr]').onclick=()=>{el.innerHTML=ocSk();ocLoad(el,exp)}}}
+ catch(e){if(!el._rt){el._rt=1;return setTimeout(()=>ocLoad(el,exp),1500)}el._rt=0;el.innerHTML=`<div class="ocm">Couldn't load the option chain right now.<small style="display:block;opacity:.6">${esc(String(e&&e.message||e))}</small> <button type="button" class="btn" data-ocr>Try again</button></div>`;el.querySelector('[data-ocr]').onclick=()=>{el.innerHTML=ocSk();ocLoad(el,exp)}}}
 function ocDays(e){const m={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11},[d,mo,y]=e.split('-');return Math.max(0,Math.ceil((Date.UTC(+y,m[mo],+d,10)-Date.now())/864e5))}
 const ocN=v=>num(v).toLocaleString('en-IN',{maximumFractionDigits:2});
 const ocE=e=>{const [d,m]=e.split('-');return +d+' '+m};
