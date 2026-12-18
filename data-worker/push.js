@@ -83,6 +83,21 @@ export async function pushApi(req, env, path) {
     const k = await env.PUSH.get("kick", "json");
     return [{ day, sent: o, lastErr: await env.PUSH.get("lastErr", "json"), now: IST().toISOString(), dataKick: k ? { on: !!env.GH_DISPATCH, last: k.data && new Date(k.data).toISOString(), code: k.dataCode, histCode: k.histCode } : { on: !!env.GH_DISPATCH } }];
   }
+  if (path === "/push/selftest") { // one-off check of the market alert format (works once, on 18 Dec 2026 only)
+    if (ymd(IST()) !== "2026-12-18" || await env.PUSH.get("selftest1")) return [{ error: "used" }, 410];
+    await env.PUSH.put("selftest1", "1", { expirationTtl: 30 * 86400 });
+    let L = {}; try { L = await (await fetch(LIVE + "?n=" + Date.now())).json(); } catch {}
+    const evs = (await marketEvents(env, L, IST(), "pm")).filter(e => e.type === "mkt");
+    const page = await env.PUSH.list({ prefix: "s:", limit: 20 }), res = [];
+    for (const e of evs) for (const k of page.keys) {
+      const rec = await env.PUSH.get(k.name, "json"); if (!rec) continue;
+      const msg = { t: "Test · " + e.t, b: e.b, u: e.u, tag: "selftest", k: e.k, a: e.a };
+      const full = await send(env, rec.sub, msg).catch(x => String(x));
+      const err = await env.PUSH.get("lastErr", "json");
+      res.push({ full, size: JSON.stringify(msg).length, err: full >= 200 && full < 300 ? null : err, msg });
+    }
+    return [{ res }];
+  }
   if (req.method !== "POST") return [{ error: "use POST" }, 405];
   const body = await req.json().catch(() => ({}));
   if (!okSub(body.sub)) return [{ error: "bad subscription" }, 400];
@@ -182,14 +197,14 @@ export async function dataKick(env) {
   if (changed) await env.PUSH.put("kick", JSON.stringify(st));
 }
 
-async function marketEvents(env, L, now) {
+async function marketEvents(env, L, now, force) {
   const day = ymd(now), m = now.getUTCHours() * 60 + now.getUTCMinutes(), dow = now.getUTCDay();
-  if (dow === 0 || dow === 6 || HOLIDAYS.includes(day)) return [];
-  const S = SLOTS.find(([, a, b]) => m >= a && m < b);
+  if (!force && (dow === 0 || dow === 6 || HOLIDAYS.includes(day))) return [];
+  const S = force ? SLOTS.find(x => x[0] === force) : SLOTS.find(([, a, b]) => m >= a && m < b);
   if (!S || !L.t) return [];
   const [slot, , , fresh] = S;
   const dt = new Date(Date.parse(L.t) + 330 * 60000); // data time in IST
-  const late = ymd(dt) !== day || dt.getUTCHours() * 60 + dt.getUTCMinutes() < fresh;
+  const late = !force && ymd(dt) !== day || dt.getUTCHours() * 60 + dt.getUTCMinutes() < fresh;
   // Site data late (GitHub skipped runs): take the indices straight from the exchange feed instead.
   let I = L.idx || {};
   if (late) { I = await yIdx(); if (!I || !I.NIFTY || !I.NIFTY.today) return []; }
@@ -197,8 +212,8 @@ async function marketEvents(env, L, now) {
   if (!n || !s) return [];
   // an unexpected holiday: prices exactly as at the last close we reported
   const last = await env.PUSH.get("lastClose", "json");
-  if (slot === "am" && last && last.day !== day && last.c === n.c && last.p === n.p) return [];
-  if (slot === "pm") await env.PUSH.put("lastClose", JSON.stringify({ day, c: n.c, p: n.p }));
+  if (slot === "am" && !force && last && last.day !== day && last.c === n.c && last.p === n.p) return [];
+  if (slot === "pm" && !force) await env.PUSH.put("lastClose", JSON.stringify({ day, c: n.c, p: n.p }));
   const st = (late ? [] : L.stocks || []).filter(x => x && isFinite(x.p) && x.c > 0);
   let g = null, l = null; for (const x of st) { if (!g || x.p > g.p) g = x; if (!l || x.p < l.p) l = x; }
   const mv = x => `${String(x.n || x.s).replace(/ (Ltd|Limited)\.?$/i, "").slice(0, 26)} ${pc(x.p)}`;
