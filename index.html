@@ -1010,7 +1010,7 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),L=(D?.ipos||[]).fi
  document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>allotCheck((D?.ipos||[]).find(x=>x.id===b.dataset.chk)))}
 
 /* ---------- Gold ---------- */
-let GW=1,GGST=1;
+let GW=1,GGST=(()=>{try{return localStorage.getItem('mvp.gst')==='1'?1:0}catch(e){return 0}})();
 /* ---------- your city: found on the phone from GPS (nearest city), never sent anywhere ---------- */
 const CITIES=[['Hyderabad','Telangana',17.385,78.4867],['Warangal','Telangana',17.9689,79.5941],['Karimnagar','Telangana',18.4386,79.1288],['Nizamabad','Telangana',18.6725,78.0941],['Khammam','Telangana',17.2473,80.1514],
 ['Visakhapatnam','Andhra Pradesh',17.6868,83.2185],['Vijayawada','Andhra Pradesh',16.5062,80.648],['Guntur','Andhra Pradesh',16.3067,80.4365],['Nellore','Andhra Pradesh',14.4426,79.9865],['Tirupati','Andhra Pradesh',13.6288,79.4192],['Kakinada','Andhra Pradesh',16.9891,82.2475],['Rajahmundry','Andhra Pradesh',17.0005,81.804],['Kurnool','Andhra Pradesh',15.8281,78.0373],['Anantapur','Andhra Pradesh',14.6819,77.6006],['Srikakulam','Andhra Pradesh',18.2949,83.8938],['Vizianagaram','Andhra Pradesh',18.1067,83.3956],['Ongole','Andhra Pradesh',15.5057,80.0499],['Eluru','Andhra Pradesh',16.7107,81.0952],['Kadapa','Andhra Pradesh',14.4673,78.8242],
@@ -1055,7 +1055,7 @@ function renderGold(){const g0=D?.gold;if(!g0)return;const g={...g0};if(g.g24&&!
  <p class="note">Live bullion rate from dP Gold${GGST?', including 3% GST':', before 3% GST'}. 22K is worked out from 24K at 91.6% purity (916 hallmark). Jewellers add making charges${cy?`; jewellers in ${esc(cy.n)} may quote a little above or below this live rate`:'; city rates can differ a little'}. For information only.</p>`;
  if(cy)$('#gCity').onclick=cityPick;if(!cy){$('#gPick').onclick=cityPick;$('#gLoc').onclick=()=>{$('#gMsg').textContent='Finding your city…';cityLocate((c,err)=>{if(c)renderGold();else $('#gMsg').textContent=err})}}
  $('#p-gold').querySelectorAll('[data-gw]').forEach(b=>b.onclick=()=>{GW=+b.dataset.gw;renderGold()});
- $('#gGst').onchange=e=>{GGST=e.target.checked?1:0;renderGold()}}
+ $('#gGst').onchange=e=>{GGST=e.target.checked?1:0;try{localStorage.setItem('mvp.gst',GGST)}catch(x){}renderGold()}}
 
 /* ---------- Watchlist ---------- */
 const getW=()=>store.get('mvp.watch',[]);
