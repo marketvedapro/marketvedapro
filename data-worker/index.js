@@ -7,6 +7,7 @@
 import { pushApi, pushCron, dataKick } from "./push.js";
 import { liveApi, tickApi, ipoLiveApi, ocApi } from "./live.js";
 import { companiesApi, checkApi } from "./allot.js";
+import { adminApi } from "./admin.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -15,7 +16,7 @@ const SYM = /^[A-Za-z0-9^._&=-]{1,30}$/;
 
 function cors(req) {
   const o = req.headers.get("Origin") || "";
-  return { "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0], "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Vary": "Origin" };
+  return { "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0], "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key", "Vary": "Origin" };
 }
 const out = (req, body, status = 200, maxAge = 0) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": maxAge ? `public, max-age=${maxAge}` : "no-store", ...cors(req) } });
@@ -80,6 +81,7 @@ export default {
       if (url.pathname === "/ipolive") { const [b, st] = await ipoLiveApi(ctx); return out(req, b, st || 200); }
       if (url.pathname === "/oc") { const [b, st] = await ocApi(ctx, s, url.searchParams.get("e"), +url.searchParams.get("n") || 0); return out(req, b, st || 200, b.open ? 20 : 300); }
       if (url.pathname === "/tick") { const [b, st] = await tickApi(ctx, s); return out(req, b, st || 200); }
+      if (url.pathname === "/v" || url.pathname === "/fb" || url.pathname.startsWith("/admin/")) { const [b, st] = await adminApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (!SYM.test(s)) return out(req, { error: "bad symbol" }, 400);
       const ohlc = url.searchParams.get("ohlc") === "1";

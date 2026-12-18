@@ -17,7 +17,7 @@ const te = new TextEncoder();
 const b64u = buf => { let s = ""; new Uint8Array(buf).forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const unb64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
 const cat = (...a) => { const n = a.reduce((x, y) => x + y.length, 0), o = new Uint8Array(n); let p = 0; a.forEach(x => { o.set(x, p); p += x.length; }); return o; };
-const sha = async s => b64u(await crypto.subtle.digest("SHA-256", te.encode(s))).slice(0, 22);
+export const sha = async s => b64u(await crypto.subtle.digest("SHA-256", te.encode(s))).slice(0, 22);
 const IST = () => new Date(Date.now() + 330 * 60000);
 const ymd = d => d.toISOString().slice(0, 10);
 
@@ -59,7 +59,7 @@ async function encrypt(sub, text) {
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, key, cat(te.encode(text), new Uint8Array([2]))));
   return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
 }
-async function send(env, sub, msg) {
+export async function send(env, sub, msg) {
   const body = await encrypt(sub, JSON.stringify(msg));
   const r = await fetch(sub.endpoint, { method: "POST", body, headers: {
     Authorization: await vapidHeader(env, sub.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",

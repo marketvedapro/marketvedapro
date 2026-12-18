@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin · MarketVedaPro</title>
+<link rel="icon" href="../icons/favicon-64.png">
+<style>
+:root{--bg:#0f1115;--card:#171a21;--ln:#262a33;--mut:#8b909c;--tx:#eef0f4;--ac:#f0a35a;--up:#38c98b;--dn:#ef5b5b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+.w{max-width:760px;margin:0 auto}h1{font-size:24px;margin:4px 0 2px}h2{font-size:17px;margin:0 0 12px}.sub{color:var(--mut);font-size:13px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:16px;margin:0 0 14px}
+input{width:100%;background:#0c0e12;border:1px solid var(--ln);border-radius:12px;color:var(--tx);font:inherit;padding:12px;margin:0 0 10px}
+button{background:var(--ac);color:#1a1205;border:0;border-radius:12px;font:600 15px inherit;font-family:inherit;padding:11px 16px;cursor:pointer}button.g{background:#232733;color:var(--tx)}button:disabled{opacity:.5}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.k div{background:#12151b;border:1px solid var(--ln);border-radius:12px;padding:10px}.k b{display:block;font-size:22px}.k small{color:var(--mut);font-size:12px}
+@media(max-width:520px){.k{grid-template-columns:repeat(2,1fr)}}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin:8px 0 4px}.bars i{flex:1;background:linear-gradient(#f0a35a,#b9733a);border-radius:4px 4px 0 0;min-height:2px;position:relative}.bars i.t{background:linear-gradient(#ffd08f,#f0a35a)}
+.ax{display:flex;justify-content:space-between;color:var(--mut);font-size:11px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--ln);font-size:14px}.row:last-child{border:0}.row span{color:var(--mut)}
+.fb{border-bottom:1px solid var(--ln);padding:12px 0}.fb:last-child{border:0}.fb p{margin:4px 0;white-space:pre-wrap;word-break:break-word}.fb small{color:var(--mut)}.st{color:#f5b942}
+.fb .x{float:right;background:#232733;color:var(--mut);padding:5px 10px;font-size:12px;border-radius:9px}
+.err{color:var(--dn);font-size:14px;min-height:1.2em}.tabs{display:flex;gap:6px;margin:0 0 12px}.tabs button{flex:1}
+</style></head><body><div class="w">
+<h1>Admin</h1><p class="sub">Only for the owner. Visitors are counted once per device per day; no names or IP addresses are kept.</p>
+<div id="lock" class="card"><h2>Enter admin key</h2>
+ <input id="key" type="password" autocomplete="current-password" placeholder="Admin key">
+ <button id="go">Open</button> <p class="err" id="e1"></p>
+ <p class="sub" style="margin:8px 0 0">The key is the ADMIN_KEY secret you saved in GitHub. It is remembered on this device only.</p></div>
+<div id="app" hidden>
+ <div class="card"><div class="tabs"><button class="g" data-d="7">7 days</button><button data-d="30">30 days</button><button class="g" data-d="60">60 days</button></div>
+  <div class="k" id="kp"></div><div class="bars" id="bars"></div><div class="ax" id="ax"></div></div>
+ <div class="card"><h2>Devices & sources</h2><div id="mix"></div></div>
+ <div class="card"><h2>Feedback <span id="fbn" class="sub"></span></h2><div id="fbl"></div></div>
+ <div class="card"><h2>Feedback alerts on this phone</h2><p class="sub">Get a notification for every new feedback. Turn on notifications in the MarketVedaPro app on this phone first.</p>
+  <button id="ph">Alert me on this phone</button> <button class="g" id="phOff">Stop</button><p class="err" id="e2"></p></div>
+ <button class="g" id="out">Lock this device</button>
+</div></div>
+<script>
+const DS='https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev',$=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let KEY='';try{KEY=localStorage.getItem('mvp.admin')||''}catch(e){}
+let days=30,DATA=null;
+async function api(p,body){const r=await fetch(DS+p,{method:body?'POST':'GET',headers:{'X-Admin-Key':KEY,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
+async function load(){DATA=await api('/admin/stats?days='+days);$('#lock').hidden=true;$('#app').hidden=false;draw()}
+const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+function draw(){const D=DATA.days.slice().reverse(),sum=k=>D.reduce((a,x)=>a+x[k],0),t=D[D.length-1]||{visitors:0},y=D[D.length-2]||{visitors:0},mx=Math.max(1,...D.map(x=>x.visitors));
+ $('#kp').innerHTML=[[t.visitors,'Today'],[y.visitors,'Yesterday'],[sum('visitors'),'Visits, '+days+' days'],[sum('new'),'New devices'],[sum('app'),'Opened as app'],[DATA.alertsOn,'Phones with alerts on'],[Math.round(sum('visitors')/Math.max(1,D.length)),'Average per day'],[DATA.feedback.length,'Feedback']].map(([v,l])=>`<div><b>${(+v).toLocaleString('en-IN')}</b><small>${l}</small></div>`).join('');
+ $('#bars').innerHTML=D.map((x,i)=>`<i class="${i===D.length-1?'t':''}" style="height:${x.visitors/mx*100}%" title="${fmtD(x.day)}: ${x.visitors}"></i>`).join('');
+ $('#ax').innerHTML=`<span>${D[0]?fmtD(D[0].day):''}</span><span>${t.day?fmtD(t.day):''}</span>`;
+ const os={},ref={};D.forEach(x=>{for(const k in x.os)os[k]=(os[k]||0)+x.os[k];for(const k in x.ref)ref[k]=(ref[k]||0)+x.ref[k]});const tot=Math.max(1,sum('visitors'));
+ const nm={ios:'iPhone / iPad',android:'Android',desktop:'Computer',other:'Other'};
+ $('#mix').innerHTML=Object.entries(os).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row">${nm[k]||k}<span>${v} · ${Math.round(v/tot*100)}%</span></div>`).join('')+
+  (Object.keys(ref).length?'<p class="sub" style="margin:12px 0 4px">Came from</p>'+Object.entries(ref).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,v])=>`<div class="row">${esc(k)}<span>${v}</span></div>`).join(''):'<p class="sub" style="margin:12px 0 0">Most visits are direct (typed, app or shared link).</p>')||'<p class="sub">No visits yet.</p>';
+ const F=DATA.feedback;$('#fbn').textContent=F.length?'· '+F.length:'';
+ $('#fbl').innerHTML=F.length?F.map(f=>`<div class="fb"><button class="x" data-k="${esc(f.k)}">Delete</button>${f.s?`<span class="st">${'★'.repeat(f.s)}</span> `:''}<small>${new Date(f.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} · ${esc(f.o||'')} · #${esc(f.p||'')}</small><p>${esc(f.m)}</p>${f.c?`<small>Reply to: ${esc(f.c)}</small>`:''}</div>`).join(''):'<p class="sub">No feedback yet.</p>'}
+$('#go').onclick=async()=>{KEY=$('#key').value.trim();$('#e1').textContent='';$('#go').disabled=true;
+ try{await load();try{localStorage.setItem('mvp.admin',KEY)}catch(e){}}catch(e){$('#e1').textContent=e.message}$('#go').disabled=false};
+$('#key').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+document.querySelector('.tabs').onclick=async e=>{const b=e.target.closest('[data-d]');if(!b)return;days=+b.dataset.d;document.querySelectorAll('.tabs button').forEach(x=>x.className=x===b?'':'g');await load()};
+$('#fbl').onclick=async e=>{const b=e.target.closest('[data-k]');if(!b||!confirm('Delete this feedback?'))return;b.disabled=true;await api('/admin/fbdel',{k:b.dataset.k});DATA.feedback=DATA.feedback.filter(f=>f.k!==b.dataset.k);draw()};
+async function phone(off){$('#e2').textContent='';try{const r=await navigator.serviceWorker.getRegistration('/');const s=r&&await r.pushManager.getSubscription();
+ if(!s)throw new Error('Notifications are not on for this phone yet. Open the MarketVedaPro app, tap the bell, turn on notifications, then come back.');
+ await api('/admin/phone',{sub:s.toJSON(),off:off?1:0});$('#e2').style.color='var(--up)';$('#e2').textContent=off?'Feedback alerts stopped on this phone.':'Done. This phone will get feedback alerts.'}
+ catch(e){$('#e2').style.color='';$('#e2').textContent=e.message}}
+$('#ph').onclick=()=>phone(0);$('#phOff').onclick=()=>phone(1);
+$('#out').onclick=()=>{try{localStorage.removeItem('mvp.admin')}catch(e){}location.reload()};
+if(KEY)load().catch(e=>{$('#e1').textContent=e.message});
+</script></body></html>
