@@ -216,6 +216,112 @@ def one(i):
     return d
 
 
+LOGO_DIR = 'data/ipo_logo'
+
+
+def get(url, timeout=15):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': '*/*'}), timeout=timeout)
+        return r.read(3_000_000), r.geturl(), r.headers.get('Content-Type', '')
+    except Exception as e:
+        print('logo get', url, str(e)[:80])
+        return None, url, ''
+
+
+def _img(raw):
+    from PIL import Image
+    try:
+        im = Image.open(io.BytesIO(raw))
+        if getattr(im, 'n_frames', 1) > 1 and im.format == 'ICO':
+            im = max((im.ico.getimage(s) for s in im.ico.sizes()), key=lambda x: x.size[0])
+        im.load()
+        return im.convert('RGBA')
+    except Exception:
+        return None
+
+
+def company_logo(web):
+    """Best square-ish logo for a company website: big site icons first, then the header logo."""
+    from urllib.parse import urljoin
+    cands = []  # (score, kind, url)
+    html, base, _ = get('https://' + web)
+    if html is None:
+        html, base, _ = get('https://www.' + web)
+    if html:
+        h = html.decode('utf-8', 'ignore')[:400000]
+        for tag in re.findall(r'<link\b[^>]*>', h, re.I):
+            rel = (re.search(r'rel=["\']([^"\']+)', tag, re.I) or [None, ''])[1].lower()
+            href = (re.search(r'href=["\']([^"\']+)', tag, re.I) or [None, ''])[1]
+            if href and 'icon' in rel:
+                sz = re.search(r'sizes=["\'](\d+)', tag, re.I)
+                cands.append((int(sz.group(1)) if sz else (180 if 'apple' in rel else 32), 'icon', urljoin(base, href)))
+        for tag in re.findall(r'<img\b[^>]*>', h, re.I)[:80]:
+            if re.search(r'logo', tag, re.I):
+                src = (re.search(r'\b(?:data-src|src)=["\']([^"\']+)', tag, re.I) or [None, ''])[1]
+                if src and not src.startswith('data:'):
+                    cands.append((60, 'img', urljoin(base, src)))
+                    break
+    cands.append((40, 'g', f'https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://{web}&size=128'))
+    cands.append((16, 'ico', f'https://{web}/favicon.ico'))
+    best = None
+    for score, kind, url in sorted(cands, key=lambda c: -c[0])[:6]:
+        raw, _, ct = get(url)
+        if not raw:
+            continue
+        if url.lower().split('?')[0].endswith('.svg') or 'svg' in ct:
+            if best is None or best[0] < 64:
+                best = (64, 'svg', raw)
+            continue
+        im = _img(raw)
+        if im is None:
+            continue
+        w, hgt = im.size
+        if w < 16 or (kind == 'icon' and w / max(hgt, 1) > 1.6):
+            continue
+        q = min(w, hgt) if w / max(hgt, 1) <= 1.6 else min(w, hgt) // 2
+        if best is None or q > best[0]:
+            best = (q, 'png', im)
+        if q >= 96:
+            break
+    if not best:
+        return None
+    os.makedirs(LOGO_DIR, exist_ok=True)
+    return best
+
+
+def logos(info, budget=60):
+    start = time.time()
+    for k, d in info.items():
+        if time.time() - start > budget:
+            break
+        if not d.get('web') or (d.get('lg') and d.get('lgw') == d['web']):
+            continue
+        if d.get('lgt') and time.time() - d['lgt'] < 86400 * 3 and d.get('lgw') == d['web']:
+            continue
+        d['lgt'], d['lgw'] = int(time.time()), d['web']
+        try:
+            b = company_logo(d['web'])
+        except Exception as e:
+            print('logo', k, e)
+            b = None
+        if not b:
+            print('logo', k, 'none')
+            continue
+        q, ext, v = b
+        for e in ('png', 'svg'):
+            try:
+                os.remove(f'{LOGO_DIR}/{k}.{e}')
+            except OSError:
+                pass
+        if ext == 'svg':
+            open(f'{LOGO_DIR}/{k}.svg', 'wb').write(v)
+        else:
+            v.thumbnail((128, 128))
+            v.save(f'{LOGO_DIR}/{k}.png')
+        d['lg'] = f'{k}.{ext}?{int(time.time())}'
+        print('logo', k, ext, q)
+
+
 def main():
     try:
         ipos = json.load(open('data/live.json'))['ipos']
@@ -227,6 +333,10 @@ def main():
     except Exception:
         info = {}
     start = time.time()
+    try:
+        logos(info, 90)
+    except Exception as e:
+        print('logos', e)
     todo = [i for i in ipos if i.get('rhp') and str(i['rhp']).startswith('http') and (info.get(i['id']) or {}).get('v') != VER]
     order = {'open': 0, 'soon': 1, 'upcoming': 1, 'allot': 2}
     todo.sort(key=lambda i: order.get(i.get('st'), 3))
@@ -235,8 +345,15 @@ def main():
             break
         d = one(i)
         if d:
+            old = info.get(i['id']) or {}
+            if old.get('lgw') == d.get('web'):
+                d.update({x: old[x] for x in ('lg', 'lgt', 'lgw') if x in old})
             info[i['id']] = d
             print('rhp', i['id'], {k: (v if k != 'about' else v[:80]) for k, v in d.items() if k not in ('v', 'at')})
+    try:
+        logos(info)
+    except Exception as e:
+        print('logos', e)
     live_ids = {i['id'] for i in ipos}
     info = {k: v for k, v in info.items() if k in live_ids}
     with open(OUT, 'w') as f:

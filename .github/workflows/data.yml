@@ -45,7 +45,7 @@ jobs:
       - name: Live prices, F&O, IPOs, gold
         run: python3 scripts/update.py
       - name: IPO company details from each prospectus (new IPOs only)
-        run: pip install --quiet pypdf && timeout 300 python3 scripts/ipo_rhp.py || true
+        run: pip install --quiet pypdf pillow && timeout 300 python3 scripts/ipo_rhp.py || true
       - name: Data for the original page (indices, global, news, search)
         run: python3 scripts/legacy.py
       - name: Search-engine pages and sitemap
