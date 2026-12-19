@@ -665,6 +665,7 @@ async function fillInfo(sym,s){let [i,mx,IND]=await Promise.all([infoOf(sym),ser
  if(i){if(i.name&&(!s.n||s.n===sym))$('#spN').textContent=i.name;if(i.sector)$('#spSub').textContent=`${sym} · NSE · ${i.industry||i.sector}`}
  let dh=dd.h,dl=dd.l;if(dh==null){const t=await series(sym,'1d');if(t&&t.c&&t.c.length>1){dh=Math.max(...t.c);dl=Math.min(...t.c)}}
  if(dd.h!=null)spDay={sym,h:dh,l:dl,p,prev};else spDay={sym,p,prev};setRg();
+ {const C=$('#spC');if(C&&!marketOpen()&&p!=null&&prev){const ch=p-prev,pp=ch/prev*100;C.innerHTML=`<b class="${cls(pp)}" style="font-size:15px">${ch>=0?'+':'−'}${f2(Math.abs(ch))} (${pp>=0?'+':'−'}${Math.abs(pp).toFixed(2)}%)</b> <span class="mut" style="font-size:13px">1D</span>`}}
  let alo=null,ahi=null;if(mx&&mx.c&&mx.c.length>2){ahi=Math.max(...mx.c,p||0,num(i?.hi52)||0,dh||0);alo=Math.min(...mx.c,p||Infinity,num(i?.lo52)||Infinity,dl||Infinity)} // long-range chart points are closes; the 52-week and today's range are intraday
  const G=(rows)=>`<div class="g2">${rows.filter(r=>r[1]!=null&&!/^₹?–$/.test(r[1])).map(([k,v,c])=>`<div><span>${k}</span><b class="${c||''}">${esc(v)}</b></div>`).join('')}</div>`;
  $('#spPerf').innerHTML=slider(dl,dh,p,sessToday()?"Today's low":"Day's low",sessToday()?"Today's high":"Day's high")+slider(i?.lo52,i?.hi52,p,'52 week low','52 week high')+slider(alo,ahi,p,'All-time low','All-time high')+
