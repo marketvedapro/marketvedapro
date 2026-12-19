@@ -750,6 +750,22 @@ def ipos(old=None):
         if p.get('sub') and it.get('sub') is None and it['st'] != 'upcoming':
             it['sub'] = p['sub']
         out.append(it)
+    # NSE drops an issue from "current" the day after it closes but adds it to "past" only later, so for a
+    # few days (allotment day included) it is in neither list. Keep it from the last run, status from its dates.
+    ids = {i.get('id') for i in out}
+    for p in (old or []) if rows else []:
+        if p.get('src') or not p.get('sym') or p.get('n') in seen or p.get('id') in ids:
+            continue
+        try:
+            d = {k: IX.ddmon(p.get(k), NOW.date()) for k in ('open', 'close', 'allot', 'list')}
+            if not all(d.values()) or (NOW.date() - d['close']).days > 10:
+                continue
+            it = dict(p)
+            it['st'] = ipo_status(d['open'], d['close'], d['allot'], d['list'])
+            out.append(it); seen.add(it['n']); ids.add(it.get('id'))
+            print('::notice::kept missing NSE issue', p.get('n'), it['st'])
+        except Exception as e:
+            print('::warning::keep', p.get('n'), str(e)[:80])
     try:
         watch_merge(out, prev)
     except Exception as e:
