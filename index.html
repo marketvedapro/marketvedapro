@@ -504,7 +504,7 @@ function spark(h,p){if(!h||h.length<2)return'';const mn=Math.min(...h),mx=Math.m
  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Today's movement"><path d="${d}L${W} ${H}L0 ${H}Z" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`}
 function band({lbl,title,big,bigCls,p,seal,h,hp,seed}){return `<div class="band">${guil(seed||1)}${seal?`<span class="seal">${seal}</span>`:''}<div class="lbl">${lbl||''}</div>${title?`<h1>${title}</h1>`:''}${big?`<div class="big ${bigCls||''}">${big}</div>`:''}${p?`<p>${p}</p>`:''}${h?spark(h,hp):''}</div>`}
 /* the prices belong to today's session only if they were fetched today after the 9:15 IST open */
-const sessToday=()=>{if(!D||!D.t)return false;const ist=t=>new Date(t+330*6e4),a=ist(Date.parse(D.t)),b=ist(Date.now());return tradeDay(istNow())&&a.toISOString().slice(0,10)===b.toISOString().slice(0,10)&&a.getUTCHours()*60+a.getUTCMinutes()>=555};
+const dayW=()=>tradeDay(istNow())?'today':'last session';const sessToday=()=>{if(!D||!D.t)return false;const ist=t=>new Date(t+330*6e4),a=ist(Date.parse(D.t)),b=ist(Date.now());return tradeDay(istNow())&&a.toISOString().slice(0,10)===b.toISOString().slice(0,10)&&a.getUTCHours()*60+a.getUTCMinutes()>=555};
 const fresh=()=>!!(D&&D.t&&Date.now()-Date.parse(D.t)<40*6e4); /* prices count as live only if fetched in the last 40 min */
 const lv=()=>{const o=marketOpen(),f=fresh();return `<span class="dot ${o&&f?'live':''}"></span>${o&&f?'Live · market open':o?'Market open · prices from '+(D?ago(D.t):'')+' (delayed)':'Market closed · updated '+(D?ago(D.t):'')}`};
 
@@ -540,7 +540,7 @@ function worldCard(){if(!X2)return '';const M=[['USD / INR',X2.usdinr,'₹',2],[
  return (M.length?`<h2 class="secT">Rupee, crude and global gold</h2><div class="grid2">${M.map(([n,q,u,d])=>`<div class="tile"><div class="sub">${n}</div><b>${u}${Number(q.v).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d})}</b><div class="bdg ${cls(q.pct)}">${pc(q.pct)}</div></div>`).join('')}</div>`:'')+
  (G.length?`<div class="card"><h2>World markets</h2>${G.map(([n,v,p])=>`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto 70px"><span>${esc(n)}</span><b style="font-weight:600">${Number(v).toLocaleString('en-IN',{maximumFractionDigits:2})}</b><b class="${cls(p)}">${pc(p)}</b></div>`).join('')}<p class="note">Latest close or live level, by market.</p></div>`:'')+
  (X2.nifty8&&X2.nifty8.length>2?`<div class="card"><h2>Nifty 50, last ${X2.nifty8.length} sessions</h2>${X2.nifty8.slice().reverse().map(([d,v],i,a)=>{const pv=a[i+1]?a[i+1][1]:null,ch=pv?(v-pv)/pv*100:null;return `<div class="hb" style="grid-template-columns:minmax(0,1fr) auto 70px"><span>${esc(d)}</span><b style="font-weight:600">${f2(v)}</b><b class="${ch==null?'':cls(ch)}">${ch==null?'':pc(ch)}</b></div>`}).join('')}</div>`:'')+
- (X2.breadth?`<div class="card"><h2>Market breadth</h2><div style="display:flex;align-items:baseline;gap:8px"><span class="big" style="font-size:28px">${X2.breadth.up}/${X2.breadth.n}</span><span class="mut">${esc(X2.breadth.label)} rose today</span></div><div class="bar2"><i style="width:${X2.breadth.up/X2.breadth.n*100}%"></i></div></div>`:'')}
+ (X2.breadth?`<div class="card"><h2>Market breadth</h2><div style="display:flex;align-items:baseline;gap:8px"><span class="big" style="font-size:28px">${X2.breadth.up}/${X2.breadth.n}</span><span class="mut">${esc(X2.breadth.label)} rose ${dayW()}</span></div><div class="bar2"><i style="width:${X2.breadth.up/X2.breadth.n*100}%"></i></div></div>`:'')}
 let tmZ='A';
 function todayMovers(){const LT=listedToday();
  const lt=LT.length?`<div class="card"><h2>Listed today</h2>${LT.sort((a,b)=>b.ig-a.ig).map(x=>`<div class="mv" data-sym="${esc(x.s)}">${logo(x)}<div><div class="nm">${esc(x.n||x.s)}</div><div class="sub">IPO ₹${f2(x.ip)}${x.lp?` · listed ₹${f2(x.lp)}`:''} · now ₹${f2(x.c)}</div></div>${badge({...x,p:x.ig})}</div>`).join('')}<p class="note">Gain from the IPO price, as an allottee sees it.</p></div>`:'';
@@ -559,7 +559,7 @@ function homeTiles(){
   ${T('fno','F&amp;O signals',fo?`<span class="${cls(fo.p)}">${pc(fo.p)}</span>`:'–',fo?`${esc(fo.n||fo.s)} · ${(D.fno||[]).length} stocks with lots`:'Lots and costs')}
   ${T('ipos','IPOs',`${op.length} open now`,al.length?`<span class="up">${al.length} allotment${al.length>1?'s':''} out</span>`:`${ip.filter(i=>i.st==='upcoming').length} coming soon`)}
   ${T('allot','Allotment',P.length?`${P.length} PAN${P.length>1?'s':''} saved`:'Check family',al.length?`${al.length} ready to check`:'One tap for everyone')}
-  ${T('gold','Gold &amp; silver',G?inr(G.g24/10)+'<span style="font-size:.6em;font-family:Hind"> /g</span>':'–',G?`24K · silver ${inr(G.s)}/kg`:'Today\'s rates')}
+  ${T('gold','Gold &amp; silver',G?inr(Math.round(gst(G.g24)/10))+'<span style="font-size:.6em;font-family:Hind"> /g</span>':'–',G?`24K · silver ${inr(Math.round(gst(G.s)))}/kg · ${GGST?'incl.':'before'} GST`:'Today\'s rates')}
   ${T('markets','Markets',s?`Sensex <span class="${cls(s.p)}" style="font-size:.8em">${pc(s.p)}</span>`:'–',bn?`Bank Nifty <span class="${cls(bn.p)}">${pc(bn.p)}</span> · sectors`:'Indices and sectors')}
   ${T('watch','Watchlist',W.length?`${W.length} saved`:'Start a list',W.length?'Your stocks, live':'Tap Save on any stock',true)}
  </div>`}
@@ -849,8 +849,8 @@ function renderToday(){const el=$('#p-today');
  <div class="card"><h2>Today's brief</h2><ul class="brief">
   <li>Sensex <b class="${cls(ix('SENSEX'))}">${pc(ix('SENSEX'))}</b>, Bank Nifty <b class="${cls(ix('BANKNIFTY'))}">${pc(ix('BANKNIFTY'))}</b>.</li>
   <li>Midcaps <b class="${cls(ix('MIDCAP'))}">${pc(ix('MIDCAP'))}</b>, smallcaps <b class="${cls(ix('SMALLCAP'))}">${pc(ix('SMALLCAP'))}</b>. India VIX at <b>${f2(D.idx?.VIX?.c)}</b>.</li>
-  ${D.gold?`<li>Gold 24K <b>${inr(D.gold.g24)}</b> per 10 g, silver <b>${inr(D.gold.s)}</b> per kg.</li>`:''}</ul>
-  ${gauge(Math.max(-100,Math.min(100,(n.p||0)*60)))}<p class="note" style="text-align:center;margin-top:2px">Market mood from Nifty's move today</p></div>
+  ${D.gold?`<li>Gold 24K <b>${inr(Math.round(gst(D.gold.g24)))}</b> per 10 g, silver <b>${inr(Math.round(gst(D.gold.s)))}</b> per kg (${GGST?'incl.':'before'} 3% GST).</li>`:''}</ul>
+  ${gauge(Math.max(-100,Math.min(100,(n.p||0)*60)))}<p class="note" style="text-align:center;margin-top:2px">Market mood from Nifty's move ${dayW()}</p></div>
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>Today's outlook</h2><button class="btn" id="shr" style="margin:0">Share</button></div>
   <p class="mut" style="font-size:14px">Signals from the last session's closing moves and upcoming results dates, with global cues. Updated ${when(w.t||D.t)}.</p>
   <div class="chips">${(D.cues||[]).map(c=>chip(c[0],c[1])).join('')}</div>
@@ -932,7 +932,7 @@ function renderMarkets(){if(!D)return;const N={NIFTY:'Nifty 50',SENSEX:'Sensex',
  const sec=[...(D.sectors||[])].sort((a,b)=>b[1]-a[1]),mx=Math.max(...sec.map(s=>Math.abs(s[1])),1),s=D.idx.SENSEX||{};
  $('#p-markets').innerHTML=band({lbl:lv(),title:'Sensex',big:`${f2(s.c)} <span style="font-size:.5em" class="${cls(s.p)}">${pc(s.p)}</span>`,h:s.h,hp:s.p,seed:4})+`
  <div class="grid2">${Object.entries(N).filter(([k])=>k!=='SENSEX'&&D.idx?.[k]).map(([k,v])=>`<div class="tile"><div class="sub">${v}</div><b>${f2(D.idx[k].c)}</b><div class="bdg ${cls(D.idx[k].p)}">${pc(D.idx[k].p)}</div></div>`).join('')}</div>
- <div class="card"><h2>Sectors today</h2>${sec.map(([n,p])=>`<div class="hb"><span>${esc(n)}</span><div><i class="${cls(p)}" style="width:${Math.abs(p)/mx*100}%"></i></div><b class="${cls(p)}">${pc(p)}</b></div>`).join('')}</div>`+worldCard()}
+ <div class="card"><h2>Sectors ${dayW()}</h2>${sec.map(([n,p])=>`<div class="hb"><span>${esc(n)}</span><div><i class="${cls(p)}" style="width:${Math.abs(p)/mx*100}%"></i></div><b class="${cls(p)}">${pc(p)}</b></div>`).join('')}</div>`+worldCard()}
 
 /* ---------- Stocks ---------- */
 let stZ='A',prB='pen',prS='lh';
@@ -940,7 +940,7 @@ const PRB=[['pen','Penny',0,20,'under ₹20 (penny stocks)'],['lo','Low price',2
 function renderStocks(){if(!D)return;
  $('#p-stocks').innerHTML=band({lbl:lv(),title:'Stocks',p:'Every stock traded on NSE, with its price and key figures.',seed:5})+`
  <button class="sfield" data-open-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search all NSE stocks</button><div style="height:12px"></div>
- <div class="card"><h2>Today's top movers</h2>${segs('stZ',[['A','All'],['L','Large'],['M','Mid'],['S','Small']],stZ)}
+ <div class="card"><h2>Top movers · ${dayW()}</h2>${segs('stZ',[['A','All'],['L','Large'],['M','Mid'],['S','Small']],stZ)}
   <div class="cols"><div><h3 class="up">${arr(1)}Top gainers</h3><div id="gL"></div></div><div><h3 class="dn">${arr(-1)}Top losers</h3><div id="lL"></div></div></div>
   <p class="note">Large: ₹20,000 Cr and above · Mid: ₹5,000–20,000 Cr · Small: under ₹5,000 Cr</p>
   <button class="btn" id="stMore">Show 50 more</button><button class="btn" id="stAll">Show all</button></div>
@@ -1142,6 +1142,7 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),L=(D?.ipos||[]).fi
  document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>allotCheck((D?.ipos||[]).find(x=>x.id===b.dataset.chk)))}
 
 /* ---------- Gold ---------- */
+const gst=v=>GGST?v:v/1.03; /* dP Gold quotes include 3% GST; shown the way the Gold page's GST switch is set */
 let GW=1,GGST=(()=>{try{return localStorage.getItem('mvp.gst')==='1'?1:0}catch(e){return 0}})();
 /* ---------- your city: found on the phone from GPS (nearest city), never sent anywhere ---------- */
 const CITIES=[['Hyderabad','Telangana',17.385,78.4867],['Warangal','Telangana',17.9689,79.5941],['Karimnagar','Telangana',18.4386,79.1288],['Nizamabad','Telangana',18.6725,78.0941],['Khammam','Telangana',17.2473,80.1514],

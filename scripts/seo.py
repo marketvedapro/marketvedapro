@@ -135,7 +135,8 @@ for i in ipos:
 # ---------- gold ----------
 g = D.get('gold') or {}
 if g.get('g24'):
-    g24, g22, sv = g['g24'] / 10, (g.get('g22') or g['g24'] * 916 / 999) / 10, (g.get('s') or 0)
+    # dP Gold quotes include 3% GST; this page shows rates before GST, like the app's default
+    g24, g22, sv = g['g24'] / 10 / 1.03, (g.get('g22') or g['g24'] * 916 / 999) / 10 / 1.03, (g.get('s') or 0) / 1.03
     tb = ''.join(f'<tr><td>{k}</td><td class="r">{inr(v)}</td><td class="r">{inr(v * 8)}</td><td class="r">{inr(v * 10)}</td></tr>' for k, v in (('24K (999)', g24), ('22K (916)', g22)))
     page('gold-rate-today/', f'Gold rate today in India: 24K and 22K per gram, silver per kg ({TODAY}) | MarketVedaPro',
          f'Gold rate today {TODAY}: 24K {inr(g24)} per gram, 22K {inr(g22)} per gram, 10 g 24K {inr(g24 * 10)}. Silver {inr(sv)} per kg. Live rates in the MarketVedaPro app.',
