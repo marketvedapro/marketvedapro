@@ -1417,7 +1417,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-fb]');if(a
  const ua=navigator.userAgent,o=/iphone|ipad/i.test(ua)?'ios':/android/i.test(ua)?'android':'desktop';let r='';try{r=document.referrer?new URL(document.referrer).hostname:''}catch(x){}
  setTimeout(()=>fetch(DS+'/v',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({d:id,n,a:matchMedia('(display-mode: standalone)').matches||navigator.standalone?1:0,o,r})}).then(x=>{if(x.ok)localStorage.setItem('mvp.vday',day)}).catch(()=>{}),2500)}catch(x){}})();
 function closeSheet(){$('#sheetW').classList.remove('on')}
-$('#sheetW').addEventListener('click',e=>{if(!e.target.closest('#sheet')||e.target.closest('[data-close]'))closeSheet()});
+$('#sheetW').addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===$('#sheetW'))closeSheet()});
 /* swipe the sheet down to close it */
 (()=>{let y0=null,dy=0;const sh=$('#sheet');sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0?e.touches[0].clientY:null;dy=0},{passive:true});
  sh.addEventListener('touchmove',e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>0){sh.style.transform=`translateY(${dy}px)`;sh.style.transition='none'}},{passive:true});
