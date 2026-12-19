@@ -1380,7 +1380,7 @@ function renderAccount(){const el=$('#p-account');if(!el)return;const u=SB.sess&
   if(ACV==='fp2'&&!/^\d{6}$/.test(($('#acC').value||'').replace(/\s/g,''))){N('Enter the 6-digit code from the email.');return}
   b.classList.add('busy');b.disabled=true;N('');
   try{if(ACV==='in'){await SB.signIn(e,p);renderAll();toastMsg('Welcome, '+nm())}
-   else if(ACV==='up'){const r=await SB.signUp(e,p,($('#acNm').value||'').trim().slice(0,40));if(r&&r.access_token){SB.keep(r);await SB.afterIn()}else{ACV='in';renderAccount();$('#acE').value=e;N('Almost done! We sent a confirm link to '+e+'. Tap it, then sign in.',1)}}
+   else if(ACV==='up'){const r=await SB.signUp(e,p,($('#acNm').value||'').trim().slice(0,40));if(r&&r.access_token){SB.keep(r);await SB.afterIn()}else if(r&&Array.isArray(r.identities)&&!r.identities.length){ACV='in';renderAccount();$('#acE').value=e;N('This email already has a Pro Apps account (the same login as Lead Agent and ShopDesk). Sign in with that password, or tap Forgot password.')}else{ACV='in';renderAccount();$('#acE').value=e;N('Almost done! We sent a confirm link to '+e+'. Tap it, then sign in.',1)}}
    else if(ACV==='fp'){await SB.recover(e);SB.fpE=e;ACV='fp2';renderAccount();N('Code sent to '+e+'. Check spam too.',1)}
    else if(ACV==='fp2'){const c=$('#acC').value.replace(/\s/g,'');await SB.verifyRecovery(SB.fpE,c);await SB.setPassword(p);await SB.afterIn();ACV='in';toastMsg('Password changed. You are signed in.')}}
   catch(x){N(nice(String(x.message||x)));const bb=$('#acGo');if(bb){bb.classList.remove('busy');bb.disabled=false}}};
@@ -1615,7 +1615,7 @@ function renderTicker(){if(!D)return;const N={NIFTY:'NIFTY',SENSEX:'SENSEX',BANK
 function show(){const k=location.hash.slice(1)||'today';if(k.startsWith('stock-')){$('#sov').classList.remove('on');closeSheet();const sym=decodeURIComponent(k.slice(6));const sec=spTab==='fo'?'fno':'stocks';document.documentElement.dataset.sec=sec;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-stock'));document.querySelectorAll('#dock a').forEach(a=>a.classList.toggle('on',a.dataset.k===sec));scrollTo(0,0);if(D)renderStockPage(sym);else show.pend=sym;return}
  const ok=[...PAGES,...XPAGES].some(p=>p[0]===k)?k:'today';document.documentElement.dataset.sec=ok;
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+ok));document.querySelectorAll('#dock a').forEach(a=>{const nar=matchMedia('(max-width:620px)').matches,tgt=MORE_OF.has(ok)||(nar&&!DOCK_MAIN.has(ok))?'more':ok,on=a.dataset.k===tgt;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0)}
-addEventListener('hashchange',()=>{show();if(location.hash==='#events'&&D)renderEvents2();if(location.hash==='#account')renderAccount()});
+addEventListener('hashchange',()=>{if($('#sheetW').classList.contains('on'))closeSheet();show();if(location.hash==='#events'&&D)renderEvents2();if(location.hash==='#account')renderAccount()});
 function renderAll(){renderTicker();renderToday();renderTomorrow();renderFno();renderMarkets();renderStocks();renderIpos();renderAllot();renderGold();renderWatch();renderFaq();renderMore();renderAccount();if(location.hash==='#events')renderEvents2()}
 let X2=null;
 function loadX(){return fetch('data/legacy.json?'+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.updated)X2=j}).catch(()=>{})}
