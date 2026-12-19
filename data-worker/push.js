@@ -188,7 +188,7 @@ export async function dataKick(env) {
 
 async function marketEvents(env, L, now, force) {
   const day = ymd(now), m = now.getUTCHours() * 60 + now.getUTCMinutes(), dow = now.getUTCDay();
-  if (!force && (dow === 0 || dow === 6 || HOLIDAYS.includes(day))) return [];
+  if (!force && (dow === 0 || dow === 6 || HOLIDAYS.includes(day) || (L.hol || []).includes(day))) return [];  // L.hol: NSE holiday list from the data job
   const S = force ? SLOTS.find(x => x[0] === force) : SLOTS.find(([, a, b]) => m >= a && m < b);
   if (!S || !L.t) return [];
   const [slot, , , fresh] = S;

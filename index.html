@@ -493,7 +493,7 @@ const cls=n=>n>=0?'up':'dn';
 const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<1?'just now':m<60?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
 const when=t=>new Date(t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'});
-function marketOpen(){const n=new Date(Date.now()+(330+new Date().getTimezoneOffset())*6e4),d=n.getDay(),m=n.getHours()*60+n.getMinutes();return d>0&&d<6&&m>=555&&m<=930}
+function marketOpen(){const n=new Date(Date.now()+(330+new Date().getTimezoneOffset())*6e4),d=n.getDay(),m=n.getHours()*60+n.getMinutes(),k=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');return d>0&&d<6&&m>=555&&m<=930&&!((typeof D!=='undefined'&&D&&D.hol)||['2026-12-25']).includes(k)}
 
 /* guilloche: interlaced sine curves, the security-print texture of a rupee note */
 function guil(seed){let p='';for(let k=0;k<14;k++){const a=6+k*1.6,f=0.018+((seed+k)%5)*0.002,ph=k*0.45+seed;let d='';for(let x=0;x<=420;x+=6){const y=60+Math.sin(x*f+ph)*a+Math.sin(x*f*2.7+ph*1.3)*a*.35;d+=(x?'L':'M')+x+' '+y.toFixed(1)}p+=`<path d="${d}"/>`}

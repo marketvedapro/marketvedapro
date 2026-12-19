@@ -1086,6 +1086,9 @@ def main():
         print('ixlot', e)
         data['ixlot'] = old.get('ixlot', {})
     data['ipos'] = ipos(old.get('ipos')) or old.get('ipos', [])
+    # NSE trading holidays ahead, so the app and the alert worker know the market stays shut on them
+    hol = sorted(d.isoformat() for d in HOLIDAYS if 0 <= (d - NOW.date()).days <= 400)
+    data['hol'] = hol if HOLIDAYS else old.get('hol', [])
     try:
         reg_ids(data['ipos'], old.get('ipos'))
         listing_prices(data['ipos'])
