@@ -59,8 +59,8 @@ jobs:
           git add data/ ipo/ stock/ gold-rate-today/ share-market-today/ sitemap.xml 2>/dev/null || git add data/
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Market data $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase --autostash
-          git push
+          # another run may have saved data meanwhile: this run's data is newer, so it wins any clash
+          for n in 1 2 3; do git pull --rebase --autostash -X theirs && git push && break; git rebase --abort 2>/dev/null; sleep 5; done
 
   fundamentals:
     if: always() && (github.event.schedule == '33 13 * * 1-5' || inputs.fundamentals)
@@ -84,5 +84,5 @@ jobs:
           git add data/
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Company figures $(date -u +%Y-%m-%d)"
-          git pull --rebase --autostash
-          git push
+          # another run may have saved data meanwhile: this run's data is newer, so it wins any clash
+          for n in 1 2 3; do git pull --rebase --autostash -X theirs && git push && break; git rebase --abort 2>/dev/null; sleep 5; done
