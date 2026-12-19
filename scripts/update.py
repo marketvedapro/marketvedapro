@@ -142,13 +142,22 @@ def nse_session():
 def ca_factors():
     """Bonus / split / consolidation going ex today, as {symbol: price factor}: NSE's live list still compares
     with the old, unadjusted close on the ex-date, so a 1:1 bonus would show as a -50% fall."""
-    day, f = NOW.date().isoformat(), {}
+    f = {}
     try:
         ev = json.load(open('data/events.json')).get('e') or []
     except Exception:
         return f
+    try:
+        hol = set(json.load(open('data/live.json')).get('hol') or [])
+    except Exception:
+        hol = set()
+    # on a weekend or holiday the prices are still the last session's, so its ex-dates still apply
+    d = NOW.date()
+    while d.weekday() >= 5 or d.isoformat() in hol:
+        d -= dt.timedelta(days=1)
+    days = {(d + dt.timedelta(days=i)).isoformat() for i in range((NOW.date() - d).days + 1)}
     for e in ev:
-        if e[0] != 'a' or e[1] != day:
+        if e[0] != 'a' or e[1] not in days:
             continue
         t, r = str(e[3]), 1.0
         m = re.search(r'bonus\D*?(\d+)\s*:\s*(\d+)', t, re.I)
@@ -597,10 +606,13 @@ def nse_holidays():
             d = nse_date((h or {}).get('tradingDate'))
             if d:
                 out.add(d)
+                if (h or {}).get('description'):
+                    HOLNAME[d.isoformat()] = str(h['description']).strip()[:60]
     return out
 
 
 HOLIDAYS = set()
+HOLNAME = {}
 
 
 def add_workdays(d, n):
@@ -1089,6 +1101,7 @@ def main():
     # NSE trading holidays ahead, so the app and the alert worker know the market stays shut on them
     hol = sorted(d.isoformat() for d in HOLIDAYS if 0 <= (d - NOW.date()).days <= 400)
     data['hol'] = hol if HOLIDAYS else old.get('hol', [])
+    data['holn'] = {k: HOLNAME[k] for k in hol if k in HOLNAME} if HOLIDAYS else old.get('holn', {})
     try:
         reg_ids(data['ipos'], old.get('ipos'))
         listing_prices(data['ipos'])

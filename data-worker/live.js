@@ -49,7 +49,10 @@ async function caFactors() {
   const f = {};
   try {
     const j = await (await fetch("https://marketvedapro.com/data/events.json", { cf: { cacheTtl: 1800 } })).json();
-    for (const e of j.e || []) if (e[0] === "a" && e[1] === day) { const r = caRatio(e[3]); if (r !== 1) f[e[2]] = (f[e[2]] || 1) * r; }
+    // weekend/holiday: prices are still the last session's, so ex-dates from that session on still apply
+    const days = new Set([day]); const d = new Date(Date.parse(day + "T00:00:00Z"));
+    for (let i = 0; i < 4 && (d.getUTCDay() === 0 || d.getUTCDay() === 6); i++) { d.setUTCDate(d.getUTCDate() - 1); days.add(d.toISOString().slice(0, 10)); }
+    for (const e of j.e || []) if (e[0] === "a" && days.has(e[1])) { const r = caRatio(e[3]); if (r !== 1) f[e[2]] = (f[e[2]] || 1) * r; }
   } catch { return {}; }
   CAF = { day, f }; return f;
 }

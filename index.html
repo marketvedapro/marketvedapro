@@ -402,6 +402,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .pill{flex:none;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,currentColor 14%,transparent)}.nl{color:#fbbf24;font-weight:600}
 #swb{position:fixed;left:0;top:50%;z-index:60;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--sf2,#22252c);color:var(--ink,#fff);box-shadow:0 4px 16px rgba(0,0,0,.35);opacity:0;transform:translate(-44px,-50%);pointer-events:none}#swb svg{width:22px;height:22px}#swb.go{background:var(--ac,#a99bff);color:#0c0d10}.swa{transition:transform .2s ease,opacity .2s ease}
 .foh{display:flex;gap:12px;align-items:center;margin:4px 0 12px}.foh .lg{width:44px;height:44px}
+.mkn{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:14px;background:color-mix(in srgb,var(--c,#5b6cff) 10%,transparent);border:1px solid color-mix(in srgb,var(--c,#5b6cff) 28%,transparent)}.mkn.hol{background:rgba(245,166,35,.1);border-color:rgba(245,166,35,.35)}.mkn .mki{font-size:18px;line-height:1}.mkn b{display:block;font-size:13.5px}.mkn small{display:block;font-size:12px;color:var(--mut);margin-top:1px}
 </style>
 </head>
 <body>
@@ -503,7 +504,7 @@ function spark(h,p){if(!h||h.length<2)return'';const mn=Math.min(...h),mx=Math.m
  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Today's movement"><path d="${d}L${W} ${H}L0 ${H}Z" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`}
 function band({lbl,title,big,bigCls,p,seal,h,hp,seed}){return `<div class="band">${guil(seed||1)}${seal?`<span class="seal">${seal}</span>`:''}<div class="lbl">${lbl||''}</div>${title?`<h1>${title}</h1>`:''}${big?`<div class="big ${bigCls||''}">${big}</div>`:''}${p?`<p>${p}</p>`:''}${h?spark(h,hp):''}</div>`}
 /* the prices belong to today's session only if they were fetched today after the 9:15 IST open */
-const sessToday=()=>{if(!D||!D.t)return false;const ist=t=>new Date(t+330*6e4),a=ist(Date.parse(D.t)),b=ist(Date.now());return a.toISOString().slice(0,10)===b.toISOString().slice(0,10)&&a.getUTCHours()*60+a.getUTCMinutes()>=555};
+const sessToday=()=>{if(!D||!D.t)return false;const ist=t=>new Date(t+330*6e4),a=ist(Date.parse(D.t)),b=ist(Date.now());return tradeDay(istNow())&&a.toISOString().slice(0,10)===b.toISOString().slice(0,10)&&a.getUTCHours()*60+a.getUTCMinutes()>=555};
 const fresh=()=>!!(D&&D.t&&Date.now()-Date.parse(D.t)<40*6e4); /* prices count as live only if fetched in the last 40 min */
 const lv=()=>{const o=marketOpen(),f=fresh();return `<span class="dot ${o&&f?'live':''}"></span>${o&&f?'Live · market open':o?'Market open · prices from '+(D?ago(D.t):'')+' (delayed)':'Market closed · updated '+(D?ago(D.t):'')}`};
 
@@ -823,11 +824,28 @@ function sigCard(s){return `<div class="sc ${s.p>=0?'su':'sd'}" data-sym="${esc(
  ${s.tags?`<div class="chips" style="margin:8px 0 0">${s.tags.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`:''}${s.tag?`<span class="tag">${esc(s.tag)}</span>`:''}
  ${s.why?`<div class="why">${esc(s.why)}</div>`:''}
  ${s.lot?`<a class="oc" href="https://www.nseindia.com/get-quotes/derivatives?symbol=${encodeURIComponent(s.s)}" target="_blank" rel="noopener noreferrer">Option chain on NSE ↗</a>`:''}</div>`}
+
+/* market holiday / weekend / after-hours note for the top of the home page */
+const istNow=()=>new Date(Date.now()+(330+new Date().getTimezoneOffset())*6e4);
+const ymdL=n=>n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+const isHol=n=>((D&&D.hol)||['2026-12-25']).includes(ymdL(n));
+const tradeDay=n=>n.getDay()>0&&n.getDay()<6&&!isHol(n);
+function mktNote(){const n=istNow(),m=n.getHours()*60+n.getMinutes(),td=tradeDay(n);
+ if(td&&m>=555&&m<=930)return'';
+ const nx=new Date(n),sk=[];if(!(td&&m<555)){do{nx.setDate(nx.getDate()+1);if(!tradeDay(nx)&&nx.getDay()%6)sk.push(new Date(nx))}while(!tradeDay(nx))}
+ const dd=Math.round((new Date(nx.getFullYear(),nx.getMonth(),nx.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
+ const when=(dd===0?'today':dd===1?'tomorrow, ':'on ')+(dd===0?'':nx.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'}))+' at 9:15 AM';
+ const wd=n.toLocaleDateString('en-IN',{weekday:'long'}),hn=(D&&D.holn||{})[ymdL(n)];
+ let t,ic='🗓️',cl='';
+ if(!td){t=n.getDay()%6===0?`Today is ${wd} · market holiday`:`Today is a market holiday${hn?' · '+esc(hn):''}`;cl=' hol'}
+ else if(m<555){t='Market not open yet';ic='⏰'}
+ else{t='Market closed for today';ic='🌙'}
+ return `<div class="mkn${cl}" role="status"><span class="mki">${ic}</span><div><b>${t}</b><small>Opens ${m<555&&td?'':'again '}${when}${sk.length?' · '+sk.map(x=>x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' is a holiday'+((D&&D.holn||{})[ymdL(x)]?' ('+esc(D.holn[ymdL(x)])+')':'')).join(', '):''}</small></div></div>`}
 function renderToday(){const el=$('#p-today');
  if(!D){el.innerHTML='<div class="card"><p class="mut">Loading live prices…</p></div>';return}
  const n=D.idx?.NIFTY||{},open=marketOpen()&&fresh(),w=D.tw||{up:[],dn:[]},ix=k=>D.idx?.[k]?.p;
  const fno=D.fno||[],fu=fno.filter(x=>x.p>=0).sort((a,b)=>b.p-a.p),fd=fno.filter(x=>x.p<0).sort((a,b)=>a.p-b.p);
- el.innerHTML=band({lbl:lv(),title:`Nifty ${n.p>=0?(open?'is up':'gained'):(open?'is down':'slipped')} ${open?'right now':(sessToday()?'today':'last session')}`,big:`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${(()=>{const d=n.c-n.c/(1+(n.p||0)/100);return (d>=0?'+':'−')+Math.abs(d).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})})()} (${pc(n.p)})</span>`,h:n.h,hp:n.p,seed:1})+homeTiles()+todayMovers()+`
+ el.innerHTML=mktNote()+band({lbl:lv(),title:`Nifty ${n.p>=0?(open?'is up':'gained'):(open?'is down':'slipped')} ${open?'right now':(sessToday()?'today':'last session')}`,big:`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${(()=>{const d=n.c-n.c/(1+(n.p||0)/100);return (d>=0?'+':'−')+Math.abs(d).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})})()} (${pc(n.p)})</span>`,h:n.h,hp:n.p,seed:1})+homeTiles()+todayMovers()+`
  <div class="card"><h2>Today's brief</h2><ul class="brief">
   <li>Sensex <b class="${cls(ix('SENSEX'))}">${pc(ix('SENSEX'))}</b>, Bank Nifty <b class="${cls(ix('BANKNIFTY'))}">${pc(ix('BANKNIFTY'))}</b>.</li>
   <li>Midcaps <b class="${cls(ix('MIDCAP'))}">${pc(ix('MIDCAP'))}</b>, smallcaps <b class="${cls(ix('SMALLCAP'))}">${pc(ix('SMALLCAP'))}</b>. India VIX at <b>${f2(D.idx?.VIX?.c)}</b>.</li>
