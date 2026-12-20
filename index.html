@@ -707,7 +707,7 @@ async function drawChart(sym){const box=$('#cb'),r=spRange,d=await series(sym,r)
  box.onpointermove=move;box.ontouchmove=move;box.onpointerleave=leave;box.ontouchend=leave;
  }
 const slider=(lo,hi,p,a,b)=>lo!=null&&hi!=null&&hi>lo?`<div class="gsl"><div><span>${a}</span><b>${f2(lo)}</b></div><div class="gbar"><i style="left:${p!=null?Math.max(0,Math.min(100,(p-lo)/(hi-lo)*100)):50}%"></i></div><div style="text-align:right"><span>${b}</span><b>${f2(hi)}</b></div></div>`:'';
-async function fillInfo(sym,s){let [i,mx,IND]=await Promise.all([infoOf(sym),series(sym,'max'),jget(HR+'ind.json'),DAYD?null:loadDay()]);if(spSym!==sym)return;
+async function fillInfo(sym,s){let [i,mx,IND]=await Promise.all([infoOf(sym),series(sym,'max'),jget(HR+'ind.json'),DAYD?null:loadDay()]);if(spSym!==sym)return;SPI={sym,i};
  if(i&&IND&&i.industry&&IND[i.industry])i={...i,ipe:IND[i.industry].pe,peers:IND[i.industry].s};
  const L=findStock(sym),sessDay=istDay(Math.floor(Date.now()/1000)),opn=Date.parse(new Date(Date.now()+19800000).toISOString().slice(0,10)+'T03:45:00Z'),dayStale=!DAYD||(Date.now()>opn&&Date.parse(DAYD.t)<opn+22500000);
  let dd=(DAYD&&DAYD.d[sym])||{};
@@ -1532,7 +1532,7 @@ $('#drW').addEventListener('click',e=>{if(e.target===$('#drW')||e.target.closest
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});addEventListener('hashchange',closeDrawer);
 
 /* ---------- Ask Arth: AI help grounded in this app's data (data service /ai, Cloudflare Workers AI) ---------- */
-const AR={h:(()=>{try{return JSON.parse(sessionStorage.getItem('mvp.arth')||'[]')}catch(e){return[]}})(),busy:0,left:null};
+let SPI=null;const AR={h:(()=>{try{return JSON.parse(sessionStorage.getItem('mvp.arth')||'[]')}catch(e){return[]}})(),busy:0,left:null};
 const arSave=()=>{try{sessionStorage.setItem('mvp.arth',JSON.stringify(AR.h.slice(-20)))}catch(e){}};
 const arDev=()=>{try{let d=localStorage.getItem('mvp.vid');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('mvp.vid',d)}return d}catch(e){return''}};
 const arSym=()=>{const h=location.hash;return h.startsWith('#stock-')?decodeURIComponent(h.slice(7)):''};
@@ -1548,7 +1548,7 @@ function arRender(){const m=$('#arM');if(!m)return;
 async function arAsk(q){q=String(q||'').trim();if(!q||AR.busy)return;
  if(/\b[A-Z]{5}[0-9]{4}[A-Z]\b/i.test(q)){AR.h.push({r:'u',t:q},{r:'a',t:"Please don't share PAN numbers here. Ask without personal details.",e:1});arRender();return}
  const hist=AR.h.filter(x=>!x.e).slice(-4);AR.h.push({r:'u',t:q});AR.busy=1;arRender();$('#arQ').value='';
- try{const r=await fetch(DS+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,d:arDev(),s:arSym(),h:hist})});const j=await r.json().catch(()=>({}));
+ try{const r=await fetch(DS+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,d:arDev(),s:arSym(),h:hist,x:(()=>{const S=arSym(),i=SPI&&SPI.sym===S&&SPI.i;if(!i)return null;const o={};for(const k of['de','dy','eps','bv','profitM','revG','earnG','hi52','lo52','beta','fpe'])if(typeof i[k]==='number'&&isFinite(i[k]))o[k]=i[k];for(const k of['sector','industry'])if(typeof i[k]==='string')o[k]=i[k].slice(0,60);o.about=String(i.about||'').slice(0,500);return o})()})});const j=await r.json().catch(()=>({}));
   if(j.left!=null)AR.left=j.left;AR.h.push(j.a?{r:'a',t:j.a}:{r:'a',t:j.error||'Arth could not answer right now. Please try again.',e:1})}
  catch(e){AR.h.push({r:'a',t:'No internet connection. Please try again.',e:1})}
  AR.busy=0;arSave();arRender()}

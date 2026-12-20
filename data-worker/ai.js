@@ -30,15 +30,17 @@ function findStocks(q, stocks, hint) {
     if (sym.length >= 3 && low.includes(" " + sym + " ")) { out.set(s.s, Math.max(out.get(s.s) || 0, 1e8 + (s.mc || 0))); continue; }
     const w = (s.n || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
     const first = w[0];
-    if (first && first.length >= 4 && !STOP.has(first) && low.includes(" " + first + " ")) {
+    if (!hint && first && first.length >= 4 && !STOP.has(first) && low.includes(" " + first + " ")) {
       const two = w[1] && !STOP.has(w[1]) && low.includes(" " + first + " " + w[1] + " ");
       out.set(s.s, Math.max(out.get(s.s) || 0, (two ? 5e7 : 0) + (s.mc || 0)));
     }
   }
-  return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => stocks.find(x => x.s === k));
+  const seenFirst = new Set();
+  return [...out.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => stocks.find(x => x.s === k)).filter(s => {
+    const f = (s.n || "").toLowerCase().split(/\s+/)[0]; if (s.s === hint) return true; if (seenFirst.has(f)) return false; seenFirst.add(f); return true; }).slice(0, 3);
 }
 
-async function context(q, hint, info) {
+async function context(q, hint, info, x) {
   const { l, f } = await marketData(), ctx = {};
   const ist = new Date(Date.now() + 330 * 60000);
   ctx.now_ist = ist.toISOString().slice(0, 16).replace("T", " ");
@@ -57,6 +59,7 @@ async function context(q, hint, info) {
         let i = null;
         const ck = new Request(`https://mvp.cache/info?s=${s.s}&r=&o=0`), hit = await caches.default.match(ck);
         if (hit) i = await hit.json().catch(() => null);
+        if (!i && x && s.s === hint) i = x;
         if (!i) i = await Promise.race([info(s.s).catch(() => null), new Promise(r => setTimeout(() => r(null), 6000))]);
         if (i) Object.assign(row, { sector: i.sector, industry: i.industry, "52-week high": i.hi52 != null ? "₹" + inr(i.hi52) : undefined, "52-week low": i.lo52 != null ? "₹" + inr(i.lo52) : undefined,
           "debt to equity (times)": i.de != null ? inr(i.de / 100) : undefined, "dividend yield %": i.dy != null && i.dy < 25 ? inr(i.dy) : undefined, "EPS (₹)": inr(i.eps),
@@ -98,7 +101,9 @@ export async function aiApi(req, env, info) {
   const [nd, na] = await Promise.all([env.PUSH.get(kd), env.PUSH.get(ka)]).then(v => v.map(x => +x || 0));
   if (nd >= PER_DEVICE) return [{ error: `You've used today's ${PER_DEVICE} questions. Arth will be back tomorrow.`, left: 0 }, 429];
   if (na >= PER_DAY) return [{ error: "Arth is busy today. Please try again tomorrow.", left: 0 }, 429];
-  const data = await context(q, hint, info);
+  let x = null;
+  if (b.x && typeof b.x === "object") { x = {}; for (const [k, v] of Object.entries(b.x)) if (typeof v === "number" && isFinite(v)) x[k] = v; else if (typeof v === "string" && /^(sector|industry|about)$/.test(k)) x[k] = v.slice(0, 500); }
+  const data = await context(q, hint, info, x);
   // only the user's earlier questions go along (for follow-ups like "and its debt?"); earlier answers are not resent, so a mistake can't be repeated
   const prevQ = Array.isArray(b.h) ? b.h.filter(m => m.r !== "a").slice(-3).map(m => String(m.t || "").slice(0, 300)) : [];
   const hist = [];
