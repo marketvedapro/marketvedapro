@@ -68,6 +68,7 @@ html{-webkit-tap-highlight-color:transparent}a,button,[role=button],.row,label{-
 .tick span{margin-right:26px}.tick b{font-weight:600;margin-right:6px}
 @keyframes tk{to{transform:translateX(-50%)}}
 /* note band: the signature */
+.band .pgx{position:absolute!important;top:12px;right:12px;left:auto;z-index:2;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--sf) 80%,transparent);border:1px solid var(--ln);color:var(--ink);cursor:pointer}.band.bx h1{padding-right:44px}
 .band{position:relative;overflow:hidden;border-radius:22px;padding:18px 18px 16px;margin:14px 0 14px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 24%,var(--sf)) 0%,var(--sf) 70%);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
 .band svg.gl{position:absolute;inset:0;width:100%;height:100%;opacity:.38;pointer-events:none}
 .band>*{position:relative}.band .lbl,.band h1{padding-right:62px}
@@ -573,7 +574,7 @@ function guil(seed){let p='';for(let k=0;k<14;k++){const a=6+k*1.6,f=0.018+((see
 function spark(h,p){if(!h||h.length<2)return'';const mn=Math.min(...h),mx=Math.max(...h),W=300,H=44,s=(mx-mn)||1;const pts=h.map((v,i)=>[i/(h.length-1)*W,H-4-(v-mn)/s*(H-8)]);
  const d=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');const c=p>=0?'var(--up)':'var(--dn)';
  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Today's movement"><path d="${d}L${W} ${H}L0 ${H}Z" fill="${c}" opacity=".12"/><path d="${d}" fill="none" stroke="${c}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`}
-function band({lbl,title,big,bigCls,p,seal,h,hp,seed}){return `<div class="band">${guil(seed||1)}${seal?`<span class="seal">${seal}</span>`:''}<div class="lbl">${lbl||''}</div>${title?`<h1>${title}</h1>`:''}${big?`<div class="big ${bigCls||''}">${big}</div>`:''}${p?`<p>${p}</p>`:''}${h?spark(h,hp):''}</div>`}
+function band({lbl,title,big,bigCls,p,seal,h,hp,seed,x}){return `<div class="band${x?' bx':''}">${x?`<button class="pgx" data-pgx aria-label="Close ${x}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`:''}${guil(seed||1)}${seal?`<span class="seal">${seal}</span>`:''}<div class="lbl">${lbl||''}</div>${title?`<h1>${title}</h1>`:''}${big?`<div class="big ${bigCls||''}">${big}</div>`:''}${p?`<p>${p}</p>`:''}${h?spark(h,hp):''}</div>`}
 /* the prices belong to today's session only if they were fetched today after the 9:15 IST open */
 const dayW=()=>tradeDay(istNow())?'today':'last session';const sessToday=()=>{if(!D||!D.t)return false;const ist=t=>new Date(t+330*6e4),a=ist(Date.parse(D.t)),b=ist(Date.now());return tradeDay(istNow())&&a.toISOString().slice(0,10)===b.toISOString().slice(0,10)&&a.getUTCHours()*60+a.getUTCMinutes()>=555};
 const fresh=()=>!!(D&&D.t&&Date.now()-Date.parse(D.t)<40*6e4); /* prices count as live only if fetched in the last 40 min */
@@ -1319,7 +1320,7 @@ const TERMS=[
  ['Your decisions, your risk','Investing and trading carry risk, and you can lose money. You alone decide what to buy or sell and you are responsible for the result. MarketVedaPro and Pro Apps are not liable for any loss arising from use of this app or its data.'],
  ['Your PANs and data','PANs you save for allotment checks stay on your own phone. When you tap Check, they pass through our service to the IPO registrar and are not stored or logged. Phone alerts store only the address your browser gives us to deliver them; you can turn them off any time.'],
  ['Changes','We may update these terms. Using MarketVedaPro means you accept the terms shown here. Questions: support.proapps@gmail.com.']];
-function renderTerms(){const el=$('#p-terms');if(!el)return;el.innerHTML=band({title:'Terms & disclaimer',p:'Please read before using MarketVedaPro.',seed:12})+`<div class="card">${TERMS.map(([h,b])=>`<h3 style="margin:14px 0 4px;font-size:16px">${h}</h3><p style="margin:0;line-height:1.55">${b}</p>`).join('')}<p class="note" style="margin-top:16px">Last updated 17 Dec 2026.</p></div>`}
+function renderTerms(){const el=$('#p-terms');if(!el)return;el.innerHTML=band({title:'Terms & disclaimer',p:'Please read before using MarketVedaPro.',seed:12,x:'terms'})+`<div class="card">${TERMS.map(([h,b])=>`<h3 style="margin:14px 0 4px;font-size:16px">${h}</h3><p style="margin:0;line-height:1.55">${b}</p>`).join('')}<p class="note" style="margin-top:16px">Last updated 17 Dec 2026.</p></div>`}
 setTimeout(renderTerms,0);
 /* first open: a short notice, accepted once */
 setTimeout(()=>{try{if(localStorage.getItem('mvp.terms')==='1')return}catch(e){return}
@@ -1395,7 +1396,7 @@ function mevFilter(){const k=new Set(mevF.k),z=new Set(mevF.z);let my=mevF.my,q=
  chips('mvK',k);chips('mvZ',z);$('#mvMy').onchange=e=>{my=e.target.checked?1:0;upd()};$('#mvQ').oninput=e=>{q=e.target.value.trim().toLowerCase();upd()};
  $('#mvC').onclick=()=>{k.clear();z.clear();my=0;q='';document.querySelectorAll('#mvK button,#mvZ button').forEach(b=>b.classList.remove('on'));$('#mvMy').checked=false;$('#mvQ').value='';upd()};
  $('#mvA').onclick=()=>{mevF={k:[...k],z:[...z],q,my};closeSheet();renderEvents2()}}
-function renderFaq(){$('#p-faq').innerHTML=band({title:'Questions and answers',p:'How MarketVedaPro works, and how your data is kept.',seed:10})+`<div class="card">${FAQ.map(([q,a])=>`<details class="fq"><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`}
+function renderFaq(){$('#p-faq').innerHTML=band({title:'Questions and answers',p:'How MarketVedaPro works, and how your data is kept.',seed:10,x:'FAQ'})+`<div class="card">${FAQ.map(([q,a])=>`<details class="fq"><summary>${q}</summary><p>${a}</p></details>`).join('')}</div>`}
 
 /* ---------- stock sheet ---------- */
 function openFo(sym){const fo=(D?.fno||[]).find(x=>x.s===sym);if(!fo)return;const s=findStock(sym)||fo;
@@ -1546,6 +1547,8 @@ function openDrawer(){renderDrawer();const w=$('#drW');w.classList.add('on');w.s
 function closeDrawer(){const w=$('#drW');if(!w.classList.contains('on'))return;w.classList.remove('on');w.setAttribute('aria-hidden','true');$('#mBtn').setAttribute('aria-expanded','false');document.documentElement.classList.remove('drOn')}
 $('#mBtn').onclick=openDrawer;
 $('#drW').addEventListener('click',e=>{if(e.target===$('#drW')||e.target.closest('#drA a'))closeDrawer()});
+
+let NAVC=0;addEventListener('hashchange',()=>NAVC++);document.addEventListener('click',e=>{const b=e.target.closest('[data-pgx]');if(!b)return;e.preventDefault();if(NAVC>0)history.back();else location.hash='#more'});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});addEventListener('hashchange',closeDrawer);
 
 /* ---------- Ask Arth: AI help grounded in this app's data (data service /ai, Cloudflare Workers AI) ---------- */
