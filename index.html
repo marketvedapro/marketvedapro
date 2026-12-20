@@ -53,7 +53,7 @@ a{color:inherit}button{font:inherit;color:inherit}
 h1,h2,h3,.big{font-family:Martel,Georgia,serif;font-weight:800;letter-spacing:-.01em;text-wrap:balance}
 /* top bar */
 .top{position:fixed;left:0;right:0;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top)}
-.bar{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px}
+.bar{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:8px 10px 8px 8px}
 html{-webkit-tap-highlight-color:transparent}a,button,[role=button],.row,label{-webkit-tap-highlight-color:transparent}.logo:focus{outline:none}.logo:focus-visible{outline:2px solid var(--c);outline-offset:4px;border-radius:12px}.logo:active{opacity:.85}
 .logo{display:flex;align-items:center;gap:9px;text-decoration:none;flex:1}
 .logo img{width:34px;height:34px;border-radius:10px;flex:none}
@@ -407,16 +407,32 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .axor{display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:var(--mut);font-size:12.5px}.axor:before,.axor:after{content:'';flex:1;height:1px;background:rgba(255,255,255,.12)}.light .axor:before,.light .axor:after{background:rgba(0,0,0,.12)}.axgg{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:#fff;color:#1f1f1f;font:600 15px Hind,sans-serif;cursor:pointer}.axgg:active{transform:scale(.99)}.axgg.busy{opacity:.6}
 .hzg{background:var(--sf2);border-radius:12px;padding:10px 12px;margin:0 0 12px}.hzg summary{cursor:pointer;font-weight:600;color:var(--c,var(--ink));list-style:none}.hzg summary::-webkit-details-marker{display:none}.hzg summary:after{content:' ›';display:inline-block;transition:transform .2s}.hzg[open] summary:after{transform:rotate(90deg)}.hzg ol{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.45}
 .pkp{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;border:1px solid color-mix(in srgb,#e6b94d 35%,transparent);background:linear-gradient(135deg,color-mix(in srgb,#e6b94d 14%,transparent),transparent)}.pkp i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,#e6b94d 20%,transparent);color:#e6b94d}.pkp i svg{width:22px;height:22px}.pkp div{flex:1}.pkp b{display:block;font-size:15.5px}.pkp small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.pkp span{font-size:22px;color:var(--mut)}
+.drw{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,0);pointer-events:none;transition:background .25s}.drw.on{background:rgba(0,0,0,.5);pointer-events:auto}
+.drw aside{position:absolute;top:0;bottom:0;left:0;width:min(84vw,320px);background:var(--bg);border-right:1px solid var(--ln,rgba(255,255,255,.08));transform:translateX(-102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;padding:max(10px,env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));box-shadow:8px 0 30px rgba(0,0,0,.35)}
+.drw.on aside{transform:none}.drOn,.drOn body{overflow:hidden}
+.drh{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px}.drh .logo{flex:none}
+.dru{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;text-decoration:none;color:inherit;background:linear-gradient(135deg,rgba(91,108,255,.18),rgba(31,157,132,.12));border:1px solid rgba(139,157,255,.25);margin-bottom:8px}
+.dru>span:nth-child(2){flex:1;min-width:0}.dru b{display:block;font-size:15px}.dru small{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dav{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#5b6cff,#1f9d84);color:#fff;font-weight:700;font-size:17px}.dav svg{width:22px;height:22px}.drc{font-size:22px;color:var(--mut)}
+.drn p{margin:14px 10px 4px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.drn a{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:12px;text-decoration:none;color:inherit;font-size:15px}
+.drn a i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--k) 16%,transparent);color:var(--k);flex:none}.drn a i svg{width:18px;height:18px}
+.drn a:active{background:var(--sf2)}.drn a.on{background:color-mix(in srgb,var(--k) 12%,transparent);font-weight:600}
+.drf{font-size:11.5px;color:var(--mut);margin:16px 10px 0;line-height:1.4}
+@media (prefers-reduced-motion:reduce){.drw,.drw aside{transition:none}}
+@media(max-width:440px){.bar .logo{gap:7px;min-width:0}.bar .logo img{width:30px;height:30px}.bar .logo b{font-size:17px}.bar .ib{width:34px;height:38px}.bar{gap:2px}}@media(max-width:360px){.bar .logo b{font-size:15px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="bar">
+  <button class="ib" id="mBtn" aria-label="Menu" aria-expanded="false" aria-controls="drW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
   <a class="logo" href="#today"><img src="icons/icon-192.png?v=5" alt=""><b>MarketVeda</b><i>PRO</i></a>
   <button class="ib" id="sBtn" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   <button class="ib" id="nBtn" aria-label="Alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
   <button class="ib" id="tBtn" aria-label="Switch light or dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
 </div><div class="thread"></div>
 <div class="tick" aria-label="Index prices"><div class="tr" id="tick"></div></div></header>
+<div id="drW" class="drw" aria-hidden="true"><aside id="drA" role="dialog" aria-modal="true" aria-label="Menu"></aside></div>
 
 <main class="wrap">
   <section class="page" id="p-today"></section>
@@ -790,7 +806,7 @@ const GUIDES=[
  {t:'How to read subscription numbers',m:'3 min',b:['“10×” means investors bid for 10 times the shares on offer in that category.','QIB demand often arrives on the final day, so day-1 numbers can look weak even for popular issues.','For retail investors the key number is retail subscription: the higher it is, the lower your chance of getting an allotment.']},
 ];
 /* ---------- More: every section and tool in one place ---------- */
-const DOCKC={events:'#4fc3a1',today:'#a99bff',tomorrow:'#4cb9e6',fno:'#e85aa3',markets:'#b7d14f',stocks:'#d99a66',ipos:'#f3a03f',allot:'#bdb8a6',gold:'#e7c350',watch:'#e58a8a'};
+const DOCKC={events:'#4fc3a1',picks:'#e6b94d',today:'#a99bff',tomorrow:'#4cb9e6',fno:'#e85aa3',markets:'#b7d14f',stocks:'#d99a66',ipos:'#f3a03f',allot:'#bdb8a6',gold:'#e7c350',watch:'#e58a8a'};
 function renderMore(){$('#p-more').innerHTML=band({title:'Everything in MarketVedaPro',p:'All sections and tools.',seed:11})+
  `${acctCard()}<div class="mgrid">${[...PAGES.map(p=>[p[0],p[1]]),['events','Events'],['news','News'],['subs','IPO subscription'],['charges','Charges calculator'],['apps','My applications'],['learn','IPO guides'],['faq','FAQ'],['terms','Terms & disclaimer']].map(([k,t])=>`<a href="#${k}" style="--k:${DOCKC[k]||'#8fc7b5'}"><i>${svg(k)}</i>${t}</a>`).join('')}<a href="welcome.html"><i>${svg('today')}</i>Watch intro</a><a href="#" data-fb style="--k:#f0b35a"><i>${svg('fb')}</i>Send feedback</a>${(SB.admin||(()=>{try{return localStorage.getItem('mvp.admin')}catch(e){}})())?`<a href="admin/" style="--k:#9aa7ff"><i>${svg('faq')}</i>Admin</a>`:''}</div>`;
  renderNews();renderSubs();renderCharges();renderApps();renderLearn();renderTerms()}
@@ -1458,6 +1474,25 @@ function toastMsg(m){let t=$('#mvpToast');if(!t){t=document.createElement('div')
  SB.call('/auth/v1/user',{headers:SB.hdr(at)}).then(u=>{SB.keep({access_token:at,refresh_token:rt,expires_in:+q.get('expires_in')||3600,user:u});return SB.afterIn()}).then(()=>toastMsg(q.get('type')==='signup'?'Email confirmed. You are signed in.':'You are signed in.')).catch(()=>{})})();
 /* owner only: tap the PRO badge 5 times quickly to open the admin page (inside the installed app too) */
 (()=>{let n=0,t=0;document.querySelector('.logo i')?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;location.href='admin/'}})})();
+
+/* ---------- Side menu (☰ in the top bar): account first, then every section and tool ---------- */
+const DRG=[['Markets',[['today','Today'],['tomorrow','Tomorrow'],['markets','Markets'],['stocks','Stocks'],['picks','Stock picks'],['fno','F&O'],['watch','Watchlist']]],
+ ['IPOs',[['ipos','IPOs'],['allot','Allotment status'],['subs','IPO subscription'],['apps','My applications'],['learn','IPO guides']]],
+ ['Gold & tools',[['gold','Gold & silver'],['events','Events'],['news','News'],['charges','Charges calculator']]],
+ ['Help',[['faq','FAQ'],['#fb','Send feedback'],['welcome.html','Watch intro'],['terms','Terms & disclaimer'],['privacy/','Privacy']]]];
+function renderDrawer(){const u=SB.sess&&SB.sess.user,cur=(location.hash||'#today').slice(1).split('-')[0]||'today',md=u&&u.user_metadata||{},nm=md.full_name||md.name||'',adm=SB.admin||(()=>{try{return localStorage.getItem('mvp.admin')}catch(e){}})();
+ const lk=([k,t])=>{const ic=k==='#fb'?'fb':k==='welcome.html'?'today':k==='privacy/'?'shield':k;const href=k==='#fb'?'#':k.includes('.')||k.includes('/')?k:'#'+k;
+  return `<a href="${href}" ${k==='#fb'?'data-fb':''} class="${cur===k?'on':''}" style="--k:${DOCKC[k]||'#8fc7b5'}"><i>${svg(IC[ic]?ic:'more')}</i><span>${t}</span></a>`};
+ $('#drA').innerHTML=`<div class="drh"><a class="logo" href="#today"><img src="icons/icon-192.png?v=5" alt=""><b>MarketVeda</b><i>PRO</i></a><button class="ib" id="drX" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <a class="dru" href="#account">${u?`<span class="dav">${esc((nm||u.email||'?')[0].toUpperCase())}</span><span><b>${esc(nm||'My account')}</b><small>${esc(u.email||'')}</small></span>`:`<span class="dav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${IC.user}</svg></span><span><b>Sign in</b><small>Sync your watchlist and IPOs on every phone</small></span>`}<span class="drc">›</span></a>
+ <nav class="drn">${DRG.map(([g,l])=>`<p>${g}</p>${l.map(lk).join('')}`).join('')}${adm?`<p>Owner</p><a href="admin/" style="--k:#9aa7ff"><i>${svg('key')}</i><span>Admin dashboard</span></a>`:''}</nav>
+ <p class="drf">For study and information only. We do not tell you to buy or sell.</p>`;
+ $('#drX').onclick=closeDrawer}
+function openDrawer(){renderDrawer();const w=$('#drW');w.classList.add('on');w.setAttribute('aria-hidden','false');$('#mBtn').setAttribute('aria-expanded','true');document.documentElement.classList.add('drOn');setTimeout(()=>$('#drX')&&$('#drX').focus(),50)}
+function closeDrawer(){const w=$('#drW');if(!w.classList.contains('on'))return;w.classList.remove('on');w.setAttribute('aria-hidden','true');$('#mBtn').setAttribute('aria-expanded','false');document.documentElement.classList.remove('drOn')}
+$('#mBtn').onclick=openDrawer;
+$('#drW').addEventListener('click',e=>{if(e.target===$('#drW')||e.target.closest('#drA a'))closeDrawer()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});addEventListener('hashchange',closeDrawer);
 /* ---------- Feedback (stored on our data service; the owner reads it on the admin page) ---------- */
 function openFb(){let st=0;
  openSheet(`<h2 style="margin:4px 0 4px">Send feedback</h2><p class="sub" style="margin:0 0 14px">Tell us what to fix or add. We read every message.</p>
