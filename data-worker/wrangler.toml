@@ -11,5 +11,9 @@ id = "__PUSH_KV_ID__"
 
 # Every 5 minutes, 08:30-22:30 IST. The code decides what is due: starting the GitHub data updates
 # on time, and the 9:20 AM, 1 PM, 3:45 PM updates and IPO alerts.
+# Workers AI for "Ask Arth" (free daily allocation)
+[ai]
+binding = "AI"
+
 [triggers]
 crons = ["*/5 3-16 * * *"]

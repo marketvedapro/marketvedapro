@@ -8,6 +8,7 @@ import { pushApi, pushCron, dataKick } from "./push.js";
 import { liveApi, tickApi, ipoLiveApi, ocApi } from "./live.js";
 import { companiesApi, checkApi } from "./allot.js";
 import { adminApi } from "./admin.js";
+import { aiApi } from "./ai.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -82,6 +83,7 @@ export default {
       if (url.pathname === "/oc") { const [b, st] = await ocApi(ctx, s, url.searchParams.get("e"), +url.searchParams.get("n") || 0); return out(req, b, st || 200, b.open ? 20 : 300); }
       if (url.pathname === "/tick") { const [b, st] = await tickApi(ctx, s); return out(req, b, st || 200); }
       if (url.pathname === "/v" || url.pathname === "/fb" || url.pathname.startsWith("/admin/")) { const [b, st] = await adminApi(req, env, url.pathname); return out(req, b, st || 200); }
+      if (url.pathname === "/ai") { const [b, st] = await aiApi(req, env, info); return out(req, b, st || 200); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (!SYM.test(s)) return out(req, { error: "bad symbol" }, 400);
       const ohlc = url.searchParams.get("ohlc") === "1";
