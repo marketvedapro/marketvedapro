@@ -100,7 +100,7 @@ export async function aiApi(req, env, info) {
   const prevQ = Array.isArray(b.h) ? b.h.filter(m => m.r !== "a").slice(-3).map(m => String(m.t || "").slice(0, 300)) : [];
   const hist = [];
   const lang = /[\u0C00-\u0C7F]/.test(q) ? "Telugu (Telugu script)" : /\b(cheppu|enti|emiti|ela|undi|chesthe|kavali|ante|gurinchi)\b/i.test(q) ? "simple English with a few Telugu words in English letters" : "simple English";
-  const messages = [{ role: "system", content: SYSTEM + `\n- Reply in ${lang}.` }, ...hist, { role: "user", content: `DATA:\n${JSON.stringify(data, null, 1)}\n\n${prevQ.length ? "EARLIER QUESTIONS (context only): " + prevQ.join(" | ") + "\\n\\n" : ""}QUESTION: ${q}\n(Answer in ${lang}.)` }];
+  const messages = [{ role: "system", content: SYSTEM + `\n- Reply in ${lang}.` }, ...hist, { role: "user", content: `DATA:\n${JSON.stringify(data, null, 1)}\n\n${prevQ.length ? "EARLIER QUESTIONS (context only): " + prevQ.join(" | ") + "\n\n" : ""}QUESTION: ${q}\n(Answer in ${lang}.)` }];
   let ans = "", used = "";
   for (const m of MODELS) {
     try { const r = await env.AI.run(m, { messages, max_tokens: 400, temperature: 0.3 }); ans = String((r && (r.response || r.result?.response)) || "").trim(); if (ans) { used = m; break; } }
