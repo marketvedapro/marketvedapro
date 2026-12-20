@@ -3,8 +3,8 @@
 // anyone to buy, sell or hold. Free allocation is shared, so each phone gets a few questions a day.
 import { sha } from "./push.js";
 
-const PER_DEVICE = 8, PER_DAY = 250;
-const MODELS = ["@cf/google/gemma-3-12b-it", "@cf/meta/llama-3.1-8b-instruct-fast", "@cf/meta/llama-3.1-8b-instruct"];
+const PER_DEVICE = 8, PER_DAY = 100;
+const MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/google/gemma-3-12b-it", "@cf/meta/llama-3.1-8b-instruct-fast"];
 const STOP = new Set(["india", "indian", "bank", "limited", "industries", "the", "and", "power", "finance", "financial", "capital",
   "services", "motors", "steel", "energy", "life", "infra", "global", "national", "state", "first", "new", "best", "good", "share",
   "stock", "stocks", "price", "market", "today", "what", "about", "with", "from", "this", "that", "which", "will", "gold", "silver", "silver", "nifty"]);
@@ -96,9 +96,11 @@ export async function aiApi(req, env, info) {
   if (nd >= PER_DEVICE) return [{ error: `You've used today's ${PER_DEVICE} questions. Arth will be back tomorrow.`, left: 0 }, 429];
   if (na >= PER_DAY) return [{ error: "Arth is busy today. Please try again tomorrow.", left: 0 }, 429];
   const data = await context(q, hint, info);
-  const hist = Array.isArray(b.h) ? b.h.slice(-4).map(m => ({ role: m.r === "a" ? "assistant" : "user", content: String(m.t || "").slice(0, 600) })) : [];
+  // only the user's earlier questions go along (for follow-ups like "and its debt?"); earlier answers are not resent, so a mistake can't be repeated
+  const prevQ = Array.isArray(b.h) ? b.h.filter(m => m.r !== "a").slice(-3).map(m => String(m.t || "").slice(0, 300)) : [];
+  const hist = [];
   const lang = /[\u0C00-\u0C7F]/.test(q) ? "Telugu (Telugu script)" : /\b(cheppu|enti|emiti|ela|undi|chesthe|kavali|ante|gurinchi)\b/i.test(q) ? "simple English with a few Telugu words in English letters" : "simple English";
-  const messages = [{ role: "system", content: SYSTEM + `\n- Reply in ${lang}.` }, ...hist, { role: "user", content: `DATA:\n${JSON.stringify(data, null, 1)}\n\nQUESTION: ${q}\n(Answer in ${lang}.)` }];
+  const messages = [{ role: "system", content: SYSTEM + `\n- Reply in ${lang}.` }, ...hist, { role: "user", content: `DATA:\n${JSON.stringify(data, null, 1)}\n\n${prevQ.length ? "EARLIER QUESTIONS (context only): " + prevQ.join(" | ") + "\\n\\n" : ""}QUESTION: ${q}\n(Answer in ${lang}.)` }];
   let ans = "", used = "";
   for (const m of MODELS) {
     try { const r = await env.AI.run(m, { messages, max_tokens: 400, temperature: 0.3 }); ans = String((r && (r.response || r.result?.response)) || "").trim(); if (ans) { used = m; break; } }

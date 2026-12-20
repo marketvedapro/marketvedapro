@@ -487,7 +487,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 <div class="dock"><nav id="dock" aria-label="Sections"></nav></div>
 <button class="arf" id="arF" aria-label="Ask Arth, AI help"><span class="aro"></span><b>Ask Arth</b></button>
 <div id="arW" class="arw" aria-hidden="true"><section class="arp" role="dialog" aria-modal="true" aria-label="Ask Arth">
- <header class="arh"><span class="aro big"></span><div><b>Arth</b><small>AI help for stocks, IPOs, F&amp;O and gold</small></div><button class="ib" id="arX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+ <header class="arh"><span class="aro big"></span><div><b>Arth</b><small>AI help for stocks, IPOs, F&amp;O and gold</small></div><button class="ib" id="arC" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="arX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
  <div class="arm" id="arM" aria-live="polite"></div>
  <form class="ari" id="arI"><input id="arQ" type="text" maxlength="400" autocomplete="off" placeholder="Ask about a stock, IPO, gold or a term…" aria-label="Your question"><button type="submit" id="arS" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>
  <p class="arn" id="arN">Arth can make mistakes. It explains; it does not tell you to buy or sell.</p>
@@ -1554,7 +1554,7 @@ async function arAsk(q){q=String(q||'').trim();if(!q||AR.busy)return;
  AR.busy=0;arSave();arRender()}
 function arOpen(){closeDrawer&&closeDrawer();const w=$('#arW');w.classList.add('on');w.setAttribute('aria-hidden','false');document.documentElement.classList.add('drOn');arRender();setTimeout(()=>$('#arQ').focus(),250)}
 function arClose(){const w=$('#arW');if(!w.classList.contains('on'))return;w.classList.remove('on');w.setAttribute('aria-hidden','true');document.documentElement.classList.remove('drOn')}
-$('#arF').onclick=arOpen;$('#arX').onclick=arClose;
+$('#arF').onclick=arOpen;$('#arX').onclick=arClose;$('#arC').onclick=()=>{AR.h=[];arSave();arRender();$('#arQ').focus()};
 $('#arW').addEventListener('click',e=>{if(e.target===$('#arW'))arClose();const b=e.target.closest('[data-q]');if(b)arAsk(b.dataset.q)});
 $('#arI').onsubmit=e=>{e.preventDefault();arAsk($('#arQ').value)};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-arth]');if(a){e.preventDefault();arOpen()}});
