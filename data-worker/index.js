@@ -87,7 +87,7 @@ export default {
       if (url.pathname === "/v" || url.pathname === "/fb" || url.pathname.startsWith("/admin/")) { const [b, st] = await adminApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (url.pathname === "/news") { const [b, st] = await newsApi(ctx); return out(req, b, st || 200, 120); }
       if (url.pathname === "/stt") { const [b, st] = await sttApi(req, env, url); return out(req, b, st || 200); }
-      if (url.pathname === "/ai") { const [b, st] = await aiApi(req, env, info); return out(req, b, st || 200); }
+      if (url.pathname === "/ai") { const [b, st] = await aiApi(req, env, info); if (b instanceof Response) { const h = new Headers(b.headers); Object.entries(cors(req)).forEach(([k, v]) => h.set(k, v)); h.set("Access-Control-Expose-Headers", "X-Left"); return new Response(b.body, { status: 200, headers: h }); } return out(req, b, st || 200); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (!SYM.test(s)) return out(req, { error: "bad symbol" }, 400);
       const ohlc = url.searchParams.get("ohlc") === "1";

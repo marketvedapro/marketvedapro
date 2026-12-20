@@ -14,7 +14,8 @@ export async function sttApi(req, env, url) {
   const n = +(await env.PUSH.get(k)) || 0;
   if (n >= PER_DEVICE) return [{ error: "Voice limit for today is reached. Please type your question." }, 429];
   let text = "";
-  try { const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: b64(buf), language: lang, task: "transcribe" }); text = String(r?.text || "").trim(); }
+  try { const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio: b64(buf), language: lang, task: "transcribe", vad_filter: true,
+      initial_prompt: lang === "te" ? "షేర్ మార్కెట్ ప్రశ్న. నిఫ్టీ, సెన్సెక్స్, ఐపీఓ, GMP, బంగారం ధర, వెండి, రిలయన్స్, టీసీఎస్, ఇన్ఫోసిస్, HDFC బ్యాంక్, షేర్ ధర ఎంత?" : "Indian stock market question about Nifty, Sensex, IPO, GMP, gold rate, Reliance, TCS, Infosys, HDFC Bank, share price." }); text = String(r?.text || "").trim(); }
   catch (e) { try { const r = await env.AI.run("@cf/openai/whisper", { audio: [...new Uint8Array(buf)] }); text = String(r?.text || "").trim(); } catch (e2) { return [{ error: "Couldn't understand the audio. Please try again." }, 502]; } }
   await env.PUSH.put(k, String(n + 1), { expirationTtl: 172800 });
   if (!text) return [{ error: "Didn't catch that. Please speak a little louder." }, 422];

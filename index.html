@@ -459,6 +459,8 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .mpc{width:min(360px,100%);background:var(--bg);border:1px solid rgba(139,157,255,.3);border-radius:22px;padding:22px 20px 16px;text-align:center;transform:scale(.94);opacity:0;transition:.2s;box-shadow:0 20px 50px rgba(0,0,0,.5)}.mpw.on .mpc{transform:none;opacity:1}
 .mpi{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#5b6cff,#22a98f);color:#fff;box-shadow:0 0 0 8px rgba(91,108,255,.15)}.mpi svg{width:30px;height:30px}
 .mpc h3{margin:6px 0;font:800 20px Martel,Georgia,serif}.mpc p{margin:6px 0;font-size:14px;line-height:1.5}.mpc .axbtn{width:100%;margin-top:12px}.mpn{width:100%;margin-top:6px;border:0;background:none;color:var(--mut);font:600 14px Hind,sans-serif;padding:10px;cursor:pointer}
+.arcur{display:inline-block;width:8px;height:15px;margin-left:2px;vertical-align:-2px;border-radius:2px;background:#9aa7ff;animation:arblink 1s steps(2) infinite}@keyframes arblink{50%{opacity:0}}
+.arb.a p:last-of-type .arcur{margin-left:3px}.livein{border-color:#e5484d!important;box-shadow:0 0 0 3px rgba(229,72,77,.15)}
 </style>
 </head>
 <body>
@@ -1560,9 +1562,18 @@ function arRender(){const m=$('#arM');if(!m)return;
  $('#arN').textContent='Arth can make mistakes. It explains; it does not tell you to buy or sell.'+(AR.left!=null?` · ${AR.left} questions left today`:'')}
 async function arAsk(q){q=String(q||'').trim();if(!q||AR.busy)return;
  if(/\b[A-Z]{5}[0-9]{4}[A-Z]\b/i.test(q)){AR.h.push({r:'u',t:q},{r:'a',t:"Please don't share PAN numbers here. Ask without personal details.",e:1});arRender();return}
- const hist=AR.h.filter(x=>!x.e).slice(-4);AR.h.push({r:'u',t:q});AR.busy=1;arRender();$('#arQ').value='';
- try{const r=await fetch(DS+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,d:arDev(),s:arSym(),h:hist,x:(()=>{const S=arSym(),i=SPI&&SPI.sym===S&&SPI.i;if(!i)return null;const o={};for(const k of['de','dy','eps','bv','profitM','revG','earnG','hi52','lo52','beta','fpe'])if(typeof i[k]==='number'&&isFinite(i[k]))o[k]=i[k];for(const k of['sector','industry'])if(typeof i[k]==='string')o[k]=i[k].slice(0,60);o.about=String(i.about||'').slice(0,500);return o})()})});const j=await r.json().catch(()=>({}));
-  if(j.left!=null)AR.left=j.left;if(j.a&&AR.voice)setTimeout(()=>speak(j.a),300);AR.voice=0;AR.h.push(j.a?{r:'a',t:j.a}:{r:'a',t:j.error||'Arth could not answer right now. Please try again.',e:1})}
+ const hist=AR.h.filter(x=>!x.e).slice(-4);AR.h.push({r:'u',t:q});AR.busy=1;arRender();$('#arQ').value='';const voice=AR.voice;AR.voice=0;
+ try{const r=await fetch(DS+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,d:arDev(),s:arSym(),h:hist,stream:1,x:(()=>{const S=arSym(),i=SPI&&SPI.sym===S&&SPI.i;if(!i)return null;const o={};for(const k of['de','dy','eps','bv','profitM','revG','earnG','hi52','lo52','beta','fpe'])if(typeof i[k]==='number'&&isFinite(i[k]))o[k]=i[k];for(const k of['sector','industry'])if(typeof i[k]==='string')o[k]=i[k].slice(0,60);o.about=String(i.about||'').slice(0,500);return o})()})});
+  if(r.ok&&(r.headers.get('content-type')||'').includes('event-stream')&&r.body){
+   const lf=r.headers.get('X-Left');if(lf!=null)AR.left=+lf;
+   const msg={r:'a',t:''};AR.h.push(msg);AR.busy=0;arRender();AR.busy=1;
+   const bub=[...document.querySelectorAll('#arM .arb.a')].pop(),m=$('#arM');bub.classList.add('live');
+   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',last=0;
+   const paint=(f)=>{if(!f&&Date.now()-last<60)return;last=Date.now();bub.innerHTML=arFmt(msg.t)+(f?'':'<i class="arcur"></i>');if(m.scrollHeight-m.scrollTop-m.clientHeight<140||!f)m.scrollTop=m.scrollHeight};
+   for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+    for(const l of ls){const d=l.trim();if(!d.startsWith('data:'))continue;const p=d.slice(5).trim();if(p==='[DONE]')continue;try{const o=JSON.parse(p);const t=o.response??o.choices?.[0]?.delta?.content??'';if(t){msg.t+=t;paint()}}catch(e){}}}
+   msg.t=msg.t.trim();if(!msg.t){msg.t='Arth could not answer right now. Please try again.';msg.e=1}else if(voice)setTimeout(()=>speak(msg.t),200)}
+  else{const j=await r.json().catch(()=>({}));if(j.left!=null)AR.left=j.left;if(j.a&&voice)setTimeout(()=>speak(j.a),300);AR.h.push(j.a?{r:'a',t:j.a}:{r:'a',t:j.error||'Arth could not answer right now. Please try again.',e:1})}}
  catch(e){AR.h.push({r:'a',t:'No internet connection. Please try again.',e:1})}
  AR.busy=0;arSave();arRender()}
 function arOpen(){closeDrawer&&closeDrawer();const w=$('#arW');w.classList.add('on');w.setAttribute('aria-hidden','false');document.documentElement.classList.add('drOn');arRender();setTimeout(()=>$('#arQ').focus(),250)}
@@ -1579,16 +1590,25 @@ addEventListener('keydown',e=>{if(e.key==='Escape')arClose()});
 const CANREC=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 let VL=(()=>{try{return localStorage.getItem('mvp.vlang')||'te-IN'}catch(e){return'te-IN'}})(),VREC=null;
 function vlangLbl(){const b=$('#vLang');if(b){b.textContent=VL==='te-IN'?'తె':'EN';b.title=VL==='te-IN'?'Speaking Telugu (tap for English)':'Speaking English (tap for Telugu)'}}
-function stopVoice(cancel){if(!VREC)return;VREC.cancel=!!cancel;try{VREC.mr.state!=='inactive'&&VREC.mr.stop()}catch(e){}}
+function stopVoice(cancel){if(!VREC)return;VREC.cancel=!!cancel;if(VREC.sr){try{cancel?VREC.sr.abort():VREC.sr.stop()}catch(e){}return}try{VREC.mr.state!=='inactive'&&VREC.mr.stop()}catch(e){}}
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function micHelp(){return isIOS?'Microphone is blocked. On iPhone: Settings → Safari → Microphone → Allow (or Settings → Privacy & Security → Microphone). Then try again.':'Microphone is blocked. Tap the lock icon next to the site address (or the app\'s settings) → Permissions → Microphone → Allow. Then try again.'}
 function askMic(){let ok=false;try{ok=localStorage.getItem('mvp.micok')==='1'}catch(e){}if(ok)return Promise.resolve(true);
  return new Promise(res=>{const w=document.createElement('div');w.className='mpw';w.innerHTML=`<div class="mpc" role="dialog" aria-modal="true" aria-label="Allow microphone"><div class="mpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><h3>Allow microphone?</h3><p>MarketVedaPro listens only while the mic button is red, to turn your question into text. Your voice is not saved.</p><p class="mut">Next, your phone will ask for permission. Tap <b>Allow</b>.</p><button type="button" class="axbtn" data-ok>Allow microphone</button><button type="button" class="mpn" data-no>Not now</button></div>`;
   document.body.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));const close=v=>{w.classList.remove('on');setTimeout(()=>w.remove(),200);res(v)};
   w.addEventListener('click',e=>{if(e.target.closest('[data-ok]')){try{localStorage.setItem('mvp.micok','1')}catch(x){}close(true)}else if(e.target.closest('[data-no]')||e.target===w)close(false)})})}
-async function listen(btn,input,done){if(!CANREC){toastMsg('Voice needs a newer browser. Please type your question.');return}
+const SRN=window.SpeechRecognition||window.webkitSpeechRecognition,STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const LIVE=!!SRN&&!(isIOS&&STANDALONE);/* live words as you speak (phone's own engine); the iPhone home-screen app records instead */
+function liveListen(btn,input,done){const r=new SRN();VREC={sr:r,cancel:false};r.lang=VL;r.interimResults=true;r.continuous=false;r.maxAlternatives=1;let fin='',got=false;const ph=input.placeholder;
+ btn.classList.add('on');input.placeholder=VL==='te-IN'?'మాట్లాడండి… వింటున్నాను':'Listening… speak now';input.classList.add('livein');
+ r.onresult=e=>{got=true;let t='';fin='';for(let i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=e.results[i][0].transcript}input.value=t.trim();input.dispatchEvent(new Event('input'))};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){try{localStorage.removeItem('mvp.micok')}catch(x){}toastMsg(micHelp())}else if(e.error==='no-speech')toastMsg(VL==='te-IN'?'ఏమీ వినిపించలేదు. మళ్లీ ప్రయత్నించండి.':'Didn\'t hear anything. Try again.')};
+ r.onend=()=>{btn.classList.remove('on');input.classList.remove('livein');input.placeholder=ph;const c=VREC&&VREC.cancel;VREC=null;const v=input.value.trim();if(!c&&got&&v)done(v)};
+ try{r.start()}catch(e){btn.classList.remove('on');input.classList.remove('livein');VREC=null}}
+async function listen(btn,input,done){if(!CANREC&&!LIVE){toastMsg('Voice needs a newer browser. Please type your question.');return}
  if(VREC){stopVoice();return}
  if(!(await askMic()))return;
+ if(LIVE){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop())}catch(e){try{localStorage.removeItem('mvp.micok')}catch(x){}toastMsg(micHelp());return}liveListen(btn,input,done);return}
  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
  catch(e){try{localStorage.removeItem('mvp.micok')}catch(x){}toastMsg(e&&e.name==='NotAllowedError'?micHelp():'Could not start the microphone. Please try again.');return}
  const type=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
@@ -1607,7 +1627,7 @@ async function listen(btn,input,done){if(!CANREC){toastMsg('Voice needs a newer 
 function speak(t){if(!('speechSynthesis' in window))return;const ss=speechSynthesis;if(ss.speaking){ss.cancel();return}
  const clean=String(t).replace(/\*\*/g,'').replace(/[•*]/g,'').replace(/₹/g,' rupees ').replace(/\s+/g,' ').trim(),te=/[\u0C00-\u0C7F]/.test(clean);
  const u=new SpeechSynthesisUtterance(clean);u.lang=te?'te-IN':'en-IN';const v=ss.getVoices().find(x=>x.lang&&x.lang.replace('_','-').startsWith(te?'te':'en-IN'));if(v)u.voice=v;u.rate=1;ss.speak(u)}
-if(CANREC){['#sMic','#arMic','#vLang'].forEach(id=>{const b=$(id);if(b)b.hidden=false});vlangLbl();
+if(CANREC||SRN){['#sMic','#arMic','#vLang'].forEach(id=>{const b=$(id);if(b)b.hidden=false});vlangLbl();
  $('#vLang').onclick=()=>{VL=VL==='te-IN'?'en-IN':'te-IN';try{localStorage.setItem('mvp.vlang',VL)}catch(e){}vlangLbl();toastMsg(VL==='te-IN'?'Voice: తెలుగు':'Voice: English')};
  $('#arMic').onclick=()=>listen($('#arMic'),$('#arQ'),v=>{AR.voice=1;arAsk(v)});
  $('#sMic').onclick=()=>listen($('#sMic'),$('#sIn'),()=>{})}

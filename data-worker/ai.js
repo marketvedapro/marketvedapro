@@ -109,6 +109,18 @@ export async function aiApi(req, env, info) {
   const hist = [];
   const lang = /[\u0C00-\u0C7F]/.test(q) ? "Telugu (Telugu script)" : /\b(cheppu|enti|emiti|ela|undi|chesthe|kavali|ante|gurinchi)\b/i.test(q) ? "simple English with a few Telugu words in English letters" : "simple English";
   const messages = [{ role: "system", content: SYSTEM + `\n- Reply in ${lang}.` }, ...hist, { role: "user", content: `DATA:\n${JSON.stringify(data, null, 1)}\n\n${prevQ.length ? "EARLIER QUESTIONS (context only): " + prevQ.join(" | ") + "\n\n" : ""}QUESTION: ${q}\n(Answer in ${lang}.)` }];
+  // Streaming (words appear as they are written, like a chat app): Workers AI sends server-sent events
+  if (b.stream) {
+    for (const m of MODELS) {
+      try {
+        const st = await env.AI.run(m, { messages, max_tokens: 500, temperature: 0.3, stream: true });
+        if (st && typeof st.getReader === "function") {
+          await Promise.all([env.PUSH.put(kd, String(nd + 1), { expirationTtl: 172800 }), env.PUSH.put(ka, String(na + 1), { expirationTtl: 172800 })]);
+          return [new Response(st, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Left": String(PER_DEVICE - nd - 1) } }), 200];
+        }
+      } catch (e) { /* next model */ }
+    }
+  }
   let ans = "", used = "";
   for (const m of MODELS) {
     try { const r = await env.AI.run(m, { messages, max_tokens: 400, temperature: 0.3 }); ans = String((r && (r.response || r.result?.response)) || "").trim(); if (ans) { used = m; break; } }
