@@ -446,6 +446,14 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .arn{margin:0;padding:2px 14px calc(10px + env(safe-area-inset-bottom));font-size:11.5px;color:var(--mut);text-align:center}
 .drn a.arl{background:linear-gradient(135deg,rgba(91,108,255,.14),rgba(34,193,163,.08));border:1px solid rgba(139,157,255,.25)}
 @media (prefers-reduced-motion:reduce){.aro{animation:none}.arp,.arw{transition:none}}
+.vmic{flex:none;width:42px;height:42px;border-radius:14px;border:1px solid rgba(139,157,255,.35);background:rgba(91,108,255,.1);color:#9aa7ff;display:grid;place-items:center;cursor:pointer;position:relative}.vmic svg{width:21px;height:21px}
+.vmic.on{background:#e5484d;border-color:#e5484d;color:#fff;animation:vpulse 1.2s infinite}@keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(229,72,77,.55)}70%{box-shadow:0 0 0 12px rgba(229,72,77,0)}100%{box-shadow:0 0 0 0 rgba(229,72,77,0)}}
+.sh .vmic{width:38px;height:38px;margin-right:4px}
+.vlang{flex:none;width:38px;border-radius:12px;border:1px solid var(--ln);background:var(--sf2);color:var(--mut);font:700 13px Hind,sans-serif;cursor:pointer}
+.spk{display:inline-flex;align-items:center;gap:5px;margin-top:8px;border:1px solid rgba(139,157,255,.3);background:transparent;color:#9aa7ff;border-radius:999px;padding:4px 10px;font:600 12px Hind,sans-serif;cursor:pointer}.spk svg{width:15px;height:15px}
+.ari{align-items:stretch}
+@media (prefers-reduced-motion:reduce){.vmic.on{animation:none}}
+.ari .vlang{width:34px;background:var(--sf2);color:var(--mut);border:1px solid var(--ln)}.ari .vmic{width:44px;background:rgba(91,108,255,.1);color:#9aa7ff;border:1px solid rgba(139,157,255,.35)}.ari .vmic.on{background:#e5484d;border-color:#e5484d;color:#fff}.ari{gap:6px}
 </style>
 </head>
 <body>
@@ -489,11 +497,11 @@ html{scroll-padding-top:var(--hdrH,96px)}
 <div id="arW" class="arw" aria-hidden="true"><section class="arp" role="dialog" aria-modal="true" aria-label="Ask Arth">
  <header class="arh"><span class="aro big"></span><div><b>Arth</b><small>AI help for stocks, IPOs, F&amp;O and gold</small></div><button class="ib" id="arC" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="arX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
  <div class="arm" id="arM" aria-live="polite"></div>
- <form class="ari" id="arI"><input id="arQ" type="text" maxlength="400" autocomplete="off" placeholder="Ask about a stock, IPO, gold or a term…" aria-label="Your question"><button type="submit" id="arS" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>
+ <form class="ari" id="arI"><button type="button" class="vlang" id="vLang" aria-label="Voice language" hidden></button><input id="arQ" type="text" maxlength="400" autocomplete="off" placeholder="Ask about a stock, IPO, gold or a term…" aria-label="Your question"><button type="button" class="vmic" id="arMic" data-mic="arth" aria-label="Ask by voice" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="arS" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>
  <p class="arn" id="arN">Arth can make mistakes. It explains; it does not tell you to buy or sell.</p>
 </section></div>
 <div class="sov" id="sov"><div class="sheet">
-  <div class="sh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sIn" placeholder="Search stocks, IPOs, F&amp;O, pages" autocomplete="off" aria-label="Search"><button type="button" class="shc" id="sX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sIn" placeholder="Search stocks, IPOs, F&amp;O, pages" autocomplete="off" aria-label="Search"><button type="button" class="vmic" id="sMic" data-mic="search" aria-label="Search by voice" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="shc" id="sX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="res" id="sRes"></div>
 </div></div>
 <div class="sov" id="sheetW"><div class="sheet" id="sheet"></div></div>
@@ -1541,7 +1549,7 @@ function arSugg(){const s=arSym(),st=s&&findStock(s),n=st?(st.n||s).replace(/ Li
  return s?[`What does ${n} do?`,`Explain ${n}'s P/E, ROE and debt`,`How did ${n} move today?`,`${n} గురించి తెలుగులో చెప్పు`]:['Which IPOs are open now?','What is IPO GMP?','PE ratio అంటే ఏమిటి?',"Today's gold rate?",'How is Nifty doing today?','Difference between NSE and BSE?']}
 function arRender(){const m=$('#arM');if(!m)return;
  m.innerHTML=(AR.h.length?'':`<div class="arw0"><span class="aro big"></span><h3>Hi, I'm Arth</h3><p>Ask me about any NSE stock, IPOs, F&amp;O, gold rates or market words. I use MarketVedaPro's live data. I explain; I don't give buy or sell calls.</p></div>`)+
-  AR.h.map(x=>`<div class="arb ${x.r==='a'?'a':'u'}${x.e?' e':''}">${x.r==='a'?arFmt(x.t):esc(x.t)}</div>`).join('')+(AR.busy?'<div class="arb a typing"><i></i><i></i><i></i></div>':'')+
+  AR.h.map((x,i)=>`<div class="arb ${x.r==='a'?'a':'u'}${x.e?' e':''}">${x.r==='a'?arFmt(x.t):esc(x.t)}${x.r==='a'&&!x.e&&'speechSynthesis' in window?`<button type="button" class="spk" data-spk="${i}" aria-label="Read aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg> Listen</button>`:''}</div>`).join('')+(AR.busy?'<div class="arb a typing"><i></i><i></i><i></i></div>':'')+
   (!AR.busy?`<div class="arc">${arSugg().map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:'');
  m.scrollTop=m.scrollHeight;
  $('#arN').textContent='Arth can make mistakes. It explains; it does not tell you to buy or sell.'+(AR.left!=null?` · ${AR.left} questions left today`:'')}
@@ -1549,16 +1557,37 @@ async function arAsk(q){q=String(q||'').trim();if(!q||AR.busy)return;
  if(/\b[A-Z]{5}[0-9]{4}[A-Z]\b/i.test(q)){AR.h.push({r:'u',t:q},{r:'a',t:"Please don't share PAN numbers here. Ask without personal details.",e:1});arRender();return}
  const hist=AR.h.filter(x=>!x.e).slice(-4);AR.h.push({r:'u',t:q});AR.busy=1;arRender();$('#arQ').value='';
  try{const r=await fetch(DS+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,d:arDev(),s:arSym(),h:hist,x:(()=>{const S=arSym(),i=SPI&&SPI.sym===S&&SPI.i;if(!i)return null;const o={};for(const k of['de','dy','eps','bv','profitM','revG','earnG','hi52','lo52','beta','fpe'])if(typeof i[k]==='number'&&isFinite(i[k]))o[k]=i[k];for(const k of['sector','industry'])if(typeof i[k]==='string')o[k]=i[k].slice(0,60);o.about=String(i.about||'').slice(0,500);return o})()})});const j=await r.json().catch(()=>({}));
-  if(j.left!=null)AR.left=j.left;AR.h.push(j.a?{r:'a',t:j.a}:{r:'a',t:j.error||'Arth could not answer right now. Please try again.',e:1})}
+  if(j.left!=null)AR.left=j.left;if(j.a&&AR.voice)setTimeout(()=>speak(j.a),300);AR.voice=0;AR.h.push(j.a?{r:'a',t:j.a}:{r:'a',t:j.error||'Arth could not answer right now. Please try again.',e:1})}
  catch(e){AR.h.push({r:'a',t:'No internet connection. Please try again.',e:1})}
  AR.busy=0;arSave();arRender()}
 function arOpen(){closeDrawer&&closeDrawer();const w=$('#arW');w.classList.add('on');w.setAttribute('aria-hidden','false');document.documentElement.classList.add('drOn');arRender();setTimeout(()=>$('#arQ').focus(),250)}
-function arClose(){const w=$('#arW');if(!w.classList.contains('on'))return;w.classList.remove('on');w.setAttribute('aria-hidden','true');document.documentElement.classList.remove('drOn')}
+function arClose(){const w=$('#arW');if(!w.classList.contains('on'))return;stopVoice();try{speechSynthesis.cancel()}catch(e){}w.classList.remove('on');w.setAttribute('aria-hidden','true');document.documentElement.classList.remove('drOn')}
 $('#arF').onclick=arOpen;$('#arX').onclick=arClose;$('#arC').onclick=()=>{AR.h=[];arSave();arRender();$('#arQ').focus()};
 $('#arW').addEventListener('click',e=>{if(e.target===$('#arW'))arClose();const b=e.target.closest('[data-q]');if(b)arAsk(b.dataset.q)});
 $('#arI').onsubmit=e=>{e.preventDefault();arAsk($('#arQ').value)};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-arth]');if(a){e.preventDefault();arOpen()}});
 addEventListener('keydown',e=>{if(e.key==='Escape')arClose()});
+
+/* ---------- Voice: speak a question (Arth) or a search; read Arth's answers aloud. Uses the phone's own speech engine. ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let VL=(()=>{try{return localStorage.getItem('mvp.vlang')||'te-IN'}catch(e){return'te-IN'}})(),VREC=null;
+function vlangLbl(){const b=$('#vLang');if(b){b.textContent=VL==='te-IN'?'తె':'EN';b.title=VL==='te-IN'?'Speaking Telugu (tap for English)':'Speaking English (tap for Telugu)'}}
+function stopVoice(){if(VREC){try{VREC.abort()}catch(e){}VREC=null}document.querySelectorAll('.vmic.on').forEach(b=>b.classList.remove('on'))}
+function listen(btn,input,done){if(!SR)return;if(VREC){stopVoice();return}
+ const r=new SR();VREC=r;r.lang=VL;r.interimResults=true;r.maxAlternatives=1;r.continuous=false;let fin='';
+ btn.classList.add('on');const ph=input.placeholder;input.placeholder=VL==='te-IN'?'మాట్లాడండి… వింటున్నాను':'Listening… speak now';
+ r.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=e.results[i][0].transcript}input.value=(fin||t).trim();input.dispatchEvent(new Event('input'))};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toastMsg('Allow microphone access for MarketVedaPro in your phone settings to use voice.');else if(e.error==='no-speech')toastMsg(VL==='te-IN'?'ఏమీ వినిపించలేదు. మళ్లీ ప్రయత్నించండి.':'Didn\'t hear anything. Try again.')};
+ r.onend=()=>{btn.classList.remove('on');input.placeholder=ph;const v=input.value.trim();VREC=null;if(v&&fin)done(v)};
+ try{r.start()}catch(e){btn.classList.remove('on');VREC=null}}
+function speak(t){if(!('speechSynthesis' in window))return;const ss=speechSynthesis;if(ss.speaking){ss.cancel();return}
+ const clean=String(t).replace(/\*\*/g,'').replace(/[•*]/g,'').replace(/₹/g,' rupees ').replace(/\s+/g,' ').trim(),te=/[\u0C00-\u0C7F]/.test(clean);
+ const u=new SpeechSynthesisUtterance(clean);u.lang=te?'te-IN':'en-IN';const v=ss.getVoices().find(x=>x.lang&&x.lang.replace('_','-').startsWith(te?'te':'en-IN'));if(v)u.voice=v;u.rate=1;ss.speak(u)}
+if(SR){['#sMic','#arMic','#vLang'].forEach(id=>{const b=$(id);if(b)b.hidden=false});vlangLbl();
+ $('#vLang').onclick=()=>{VL=VL==='te-IN'?'en-IN':'te-IN';try{localStorage.setItem('mvp.vlang',VL)}catch(e){}vlangLbl();toastMsg(VL==='te-IN'?'Voice: తెలుగు':'Voice: English')};
+ $('#arMic').onclick=()=>listen($('#arMic'),$('#arQ'),v=>{AR.voice=1;arAsk(v)});
+ $('#sMic').onclick=()=>listen($('#sMic'),$('#sIn'),()=>{})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-spk]');if(b){const x=AR.h[+b.dataset.spk];if(x)speak(x.t)}});
 /* ---------- Feedback (stored on our data service; the owner reads it on the admin page) ---------- */
 function openFb(){let st=0;
  openSheet(`<h2 style="margin:4px 0 4px">Send feedback</h2><p class="sub" style="margin:0 0 14px">Tell us what to fix or add. We read every message.</p>
