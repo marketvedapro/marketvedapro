@@ -421,11 +421,36 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .drf{font-size:11.5px;color:var(--mut);margin:16px 10px 0;line-height:1.4}
 @media (prefers-reduced-motion:reduce){.drw,.drw aside{transition:none}}
 @media(max-width:440px){.bar .logo{gap:7px;min-width:0}.bar .logo img{width:30px;height:30px}.bar .logo b{font-size:17px}.bar .ib{width:34px;height:38px}.bar{gap:2px}}@media(max-width:360px){.bar .logo b{font-size:15px}}
+.mbtn{width:40px;height:40px;flex:none;border-radius:13px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:0 10px;background:linear-gradient(140deg,color-mix(in srgb,var(--c,#f0a541) 26%,transparent),color-mix(in srgb,var(--c,#f0a541) 6%,transparent));border:1px solid color-mix(in srgb,var(--c,#f0a541) 45%,transparent);box-shadow:0 2px 10px color-mix(in srgb,var(--c,#f0a541) 18%,transparent);transition:transform .15s}
+.mbtn i{display:block;height:2.4px;border-radius:3px;background:var(--c,#f0a541);transition:width .25s}.mbtn i:nth-child(1){width:18px}.mbtn i:nth-child(2){width:11px}.mbtn i:nth-child(3){width:15px}
+.mbtn:hover i,.mbtn:focus-visible i{width:18px}.mbtn:active{transform:scale(.94)}@media(max-width:440px){.mbtn{width:38px;height:38px;padding:0 9px}}
+.aro{display:inline-block;width:18px;height:18px;border-radius:50%;background:conic-gradient(from 200deg,#5b6cff,#22c1a3,#f0b35a,#5b6cff);box-shadow:0 0 12px rgba(91,108,255,.55);position:relative;flex:none;animation:arspin 6s linear infinite}.aro:after{content:'';position:absolute;inset:4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,rgba(255,255,255,.2) 60%,transparent)}.aro.big{width:38px;height:38px}.aro.big:after{inset:8px}
+@keyframes arspin{to{transform:rotate(360deg)}}
+.arf{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:8px;padding:9px 14px 9px 10px;border-radius:999px;border:1px solid rgba(139,157,255,.45);background:linear-gradient(135deg,rgba(32,38,74,.92),rgba(17,48,44,.92));color:#fff;font:600 14px Hind,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35),0 0 0 4px rgba(91,108,255,.08);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.arf:active{transform:scale(.96)}.light .arf{background:linear-gradient(135deg,#2b3478,#15544b)}
+.drOn .arf{display:none}
+.arw{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,0);pointer-events:none;transition:background .25s}.arw.on{background:rgba(0,0,0,.55);pointer-events:auto}
+.arp{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;height:min(88vh,760px);background:var(--bg);border-radius:24px 24px 0 0;border:1px solid rgba(139,157,255,.25);border-bottom:0;display:flex;flex-direction:column;transform:translateY(102%);transition:transform .3s cubic-bezier(.2,.8,.2,1);box-shadow:0 -12px 40px rgba(0,0,0,.4)}
+.arw.on .arp{transform:none}
+.arh{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 16px;border-bottom:1px solid var(--ln);background:linear-gradient(135deg,rgba(91,108,255,.14),rgba(34,193,163,.08));border-radius:24px 24px 0 0}.arh div{flex:1}.arh b{display:block;font:800 18px Martel,Georgia,serif}.arh small{color:var(--mut);font-size:12.5px}
+.arm{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.arw0{text-align:center;padding:18px 10px 6px}.arw0 h3{margin:10px 0 4px;font:800 20px Martel,Georgia,serif}.arw0 p{color:var(--mut);font-size:14px;line-height:1.5;margin:0}
+.arb{max-width:86%;padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.5;word-wrap:break-word}.arb p{margin:0 0 6px}.arb p:last-child{margin:0}.arb ul{margin:4px 0;padding-left:18px}.arb li{margin:2px 0}
+.arb.u{align-self:flex-end;background:linear-gradient(135deg,#5b6cff,#4757d8);color:#fff;border-bottom-right-radius:6px}
+.arb.a{align-self:flex-start;background:var(--sf2);border-bottom-left-radius:6px}.arb.e{border:1px solid rgba(240,90,90,.4)}
+.arb.typing{display:flex;gap:5px;padding:14px}.arb.typing i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:artp 1s infinite}.arb.typing i:nth-child(2){animation-delay:.15s}.arb.typing i:nth-child(3){animation-delay:.3s}
+@keyframes artp{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.arc{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.arc button{border:1px solid rgba(139,157,255,.35);background:rgba(91,108,255,.08);color:inherit;border-radius:999px;padding:7px 12px;font:500 13px Hind,sans-serif;cursor:pointer}
+.ari{display:flex;gap:8px;padding:10px 12px 6px;border-top:1px solid var(--ln)}.ari input{flex:1;min-width:0;border:1px solid var(--ln);background:var(--sf2);color:inherit;border-radius:14px;padding:12px 14px;font:16px Hind,sans-serif;outline:none}.ari input:focus{border-color:#7d8cff}
+.ari button{width:46px;border:0;border-radius:14px;background:linear-gradient(135deg,#5b6cff,#22a98f);color:#fff;display:grid;place-items:center;cursor:pointer}.ari button svg{width:22px;height:22px}
+.arn{margin:0;padding:2px 14px calc(10px + env(safe-area-inset-bottom));font-size:11.5px;color:var(--mut);text-align:center}
+.drn a.arl{background:linear-gradient(135deg,rgba(91,108,255,.14),rgba(34,193,163,.08));border:1px solid rgba(139,157,255,.25)}
+@media (prefers-reduced-motion:reduce){.aro{animation:none}.arp,.arw{transition:none}}
 </style>
 </head>
 <body>
 <header class="top"><div class="bar">
-  <button class="ib" id="mBtn" aria-label="Menu" aria-expanded="false" aria-controls="drW"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <button class="mbtn" id="mBtn" aria-label="Menu" aria-expanded="false" aria-controls="drW"><i></i><i></i><i></i></button>
   <a class="logo" href="#today"><img src="icons/icon-192.png?v=5" alt=""><b>MarketVeda</b><i>PRO</i></a>
   <button class="ib" id="sBtn" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
   <button class="ib" id="nBtn" aria-label="Alerts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
@@ -460,6 +485,13 @@ html{scroll-padding-top:var(--hdrH,96px)}
 </main>
 
 <div class="dock"><nav id="dock" aria-label="Sections"></nav></div>
+<button class="arf" id="arF" aria-label="Ask Arth, AI help"><span class="aro"></span><b>Ask Arth</b></button>
+<div id="arW" class="arw" aria-hidden="true"><section class="arp" role="dialog" aria-modal="true" aria-label="Ask Arth">
+ <header class="arh"><span class="aro big"></span><div><b>Arth</b><small>AI help for stocks, IPOs, F&amp;O and gold</small></div><button class="ib" id="arX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+ <div class="arm" id="arM" aria-live="polite"></div>
+ <form class="ari" id="arI"><input id="arQ" type="text" maxlength="400" autocomplete="off" placeholder="Ask about a stock, IPO, gold or a term…" aria-label="Your question"><button type="submit" id="arS" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>
+ <p class="arn" id="arN">Arth can make mistakes. It explains; it does not tell you to buy or sell.</p>
+</section></div>
 <div class="sov" id="sov"><div class="sheet">
   <div class="sh"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="sIn" placeholder="Search stocks, IPOs, F&amp;O, pages" autocomplete="off" aria-label="Search"><button type="button" class="shc" id="sX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="res" id="sRes"></div>
@@ -812,8 +844,13 @@ function renderMore(){$('#p-more').innerHTML=band({title:'Everything in MarketVe
  renderNews();renderSubs();renderCharges();renderApps();renderLearn();renderTerms()}
 /* ---------- News (Google News, refreshed every 15 minutes in market hours) ---------- */
 let newsTag='All';
-function renderNews(){const L=(X2&&X2.news)||[],tags=['All',...new Set(L.map(n=>n.tag).filter(Boolean))];const el=$('#p-news');
- el.innerHTML=band({title:'Market news',p:L.length?'Latest headlines'+(X2.updated?' · updated '+ago(X2.updated):''):'Headlines load during market hours.',seed:12})+
+let NEWS=null,newsAt=0;
+function loadNews(force){if(!force&&Date.now()-newsAt<170000)return Promise.resolve();newsAt=Date.now();
+ return fetch(DS+'/news',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.news&&j.news.length){NEWS={t:j.t,news:j.news.map(n=>({...n,d:n.ts?new Date(n.ts).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'}):''}))};if(location.hash==='#news')renderNews()}}).catch(()=>{})}
+setInterval(()=>{if(location.hash==='#news'&&!document.hidden)loadNews()},60000);
+addEventListener('hashchange',()=>{if(location.hash==='#news')loadNews()});
+function renderNews(){if(location.hash==='#news'&&!NEWS)loadNews();const L=(NEWS&&NEWS.news)||(X2&&X2.news)||[],NT=NEWS?NEWS.t:X2&&X2.updated,tags=['All',...new Set(L.map(n=>n.tag).filter(Boolean))];const el=$('#p-news');
+ el.innerHTML=band({title:'Market news',p:L.length?'Latest headlines'+(NT?' · updated '+ago(NT):'')+' · refreshes every 3 minutes':'Headlines are loading…',seed:12})+
  (L.length?segs('nTabs',tags.map(t=>[t,t]),newsTag)+`<div class="card">${L.filter(n=>newsTag==='All'||n.tag===newsTag).map(n=>`<a class="nw" href="${esc(n.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(n.t)}</b><small>${esc(n.s||'')}${n.d?' · '+esc(n.d):''}</small></a>`).join('')}</div><p class="note">Headlines via Google News; tap to read on the publisher's site.</p>`:'<div class="card empty">No headlines right now.</div>');
  const t=$('#nTabs');if(t)t.onclick=e=>{const b=e.target.closest('button');if(b){newsTag=b.dataset.k;renderNews()}}}
 /* ---------- IPO subscription board (live) ---------- */
@@ -1476,12 +1513,12 @@ function toastMsg(m){let t=$('#mvpToast');if(!t){t=document.createElement('div')
 (()=>{let n=0,t=0;document.querySelector('.logo i')?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;location.href='admin/'}})})();
 
 /* ---------- Side menu (☰ in the top bar): account first, then every section and tool ---------- */
-const DRG=[['Markets',[['today','Today'],['tomorrow','Tomorrow'],['markets','Markets'],['stocks','Stocks'],['picks','Stock picks'],['fno','F&O'],['watch','Watchlist']]],
+const DRG=[['Ask',[['#arth','Ask Arth (AI)']]],['Markets',[['today','Today'],['tomorrow','Tomorrow'],['markets','Markets'],['stocks','Stocks'],['picks','Stock picks'],['fno','F&O'],['watch','Watchlist']]],
  ['IPOs',[['ipos','IPOs'],['allot','Allotment status'],['subs','IPO subscription'],['apps','My applications'],['learn','IPO guides']]],
  ['Gold & tools',[['gold','Gold & silver'],['events','Events'],['news','News'],['charges','Charges calculator']]],
  ['Help',[['faq','FAQ'],['#fb','Send feedback'],['welcome.html','Watch intro'],['terms','Terms & disclaimer'],['privacy/','Privacy']]]];
 function renderDrawer(){const u=SB.sess&&SB.sess.user,cur=(location.hash||'#today').slice(1).split('-')[0]||'today',md=u&&u.user_metadata||{},nm=md.full_name||md.name||'',adm=SB.admin||(()=>{try{return localStorage.getItem('mvp.admin')}catch(e){}})();
- const lk=([k,t])=>{const ic=k==='#fb'?'fb':k==='welcome.html'?'today':k==='privacy/'?'shield':k;const href=k==='#fb'?'#':k.includes('.')||k.includes('/')?k:'#'+k;
+ const lk=([k,t])=>{if(k==='#arth')return `<a href="#" data-arth class="arl" style="--k:#7d8cff"><i><span class="aro"></span></i><span>${t}</span></a>`;const ic=k==='#fb'?'fb':k==='welcome.html'?'today':k==='privacy/'?'shield':k;const href=k==='#fb'?'#':k.includes('.')||k.includes('/')?k:'#'+k;
   return `<a href="${href}" ${k==='#fb'?'data-fb':''} class="${cur===k?'on':''}" style="--k:${DOCKC[k]||'#8fc7b5'}"><i>${svg(IC[ic]?ic:'more')}</i><span>${t}</span></a>`};
  $('#drA').innerHTML=`<div class="drh"><a class="logo" href="#today"><img src="icons/icon-192.png?v=5" alt=""><b>MarketVeda</b><i>PRO</i></a><button class="ib" id="drX" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <a class="dru" href="#account">${u?`<span class="dav">${esc((nm||u.email||'?')[0].toUpperCase())}</span><span><b>${esc(nm||'My account')}</b><small>${esc(u.email||'')}</small></span>`:`<span class="dav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">${IC.user}</svg></span><span><b>Sign in</b><small>Sync your watchlist and IPOs on every phone</small></span>`}<span class="drc">›</span></a>
@@ -1493,6 +1530,35 @@ function closeDrawer(){const w=$('#drW');if(!w.classList.contains('on'))return;w
 $('#mBtn').onclick=openDrawer;
 $('#drW').addEventListener('click',e=>{if(e.target===$('#drW')||e.target.closest('#drA a'))closeDrawer()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});addEventListener('hashchange',closeDrawer);
+
+/* ---------- Ask Arth: AI help grounded in this app's data (data service /ai, Cloudflare Workers AI) ---------- */
+const AR={h:(()=>{try{return JSON.parse(sessionStorage.getItem('mvp.arth')||'[]')}catch(e){return[]}})(),busy:0,left:null};
+const arSave=()=>{try{sessionStorage.setItem('mvp.arth',JSON.stringify(AR.h.slice(-20)))}catch(e){}};
+const arDev=()=>{try{let d=localStorage.getItem('mvp.vid');if(!d){d=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('mvp.vid',d)}return d}catch(e){return''}};
+const arSym=()=>{const h=location.hash;return h.startsWith('#stock-')?decodeURIComponent(h.slice(7)):''};
+function arFmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\n+/).map(l=>/^\s*([-*•]|\d+[.)])\s+/.test(l)?`<li>${l.replace(/^\s*([-*•]|\d+[.)])\s+/,'')}</li>`:`<p>${l}</p>`).join('').replace(/(<li>[\s\S]*?<\/li>)(?!<li>)/g,'$1</ul>').replace(/(?<!<\/li>)<li>/g,'<ul><li>')}
+function arSugg(){const s=arSym(),st=s&&findStock(s),n=st?(st.n||s).replace(/ Limited$| Ltd\.?$/,''):'';
+ return s?[`What does ${n} do?`,`Explain ${n}'s P/E, ROE and debt`,`How did ${n} move today?`,`${n} గురించి తెలుగులో చెప్పు`]:['Which IPOs are open now?','What is IPO GMP?','PE ratio అంటే ఏమిటి?',"Today's gold rate?",'How is Nifty doing today?','Difference between NSE and BSE?']}
+function arRender(){const m=$('#arM');if(!m)return;
+ m.innerHTML=(AR.h.length?'':`<div class="arw0"><span class="aro big"></span><h3>Hi, I'm Arth</h3><p>Ask me about any NSE stock, IPOs, F&amp;O, gold rates or market words. I use MarketVedaPro's live data. I explain; I don't give buy or sell calls.</p></div>`)+
+  AR.h.map(x=>`<div class="arb ${x.r==='a'?'a':'u'}${x.e?' e':''}">${x.r==='a'?arFmt(x.t):esc(x.t)}</div>`).join('')+(AR.busy?'<div class="arb a typing"><i></i><i></i><i></i></div>':'')+
+  (!AR.busy?`<div class="arc">${arSugg().map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:'');
+ m.scrollTop=m.scrollHeight;
+ $('#arN').textContent='Arth can make mistakes. It explains; it does not tell you to buy or sell.'+(AR.left!=null?` · ${AR.left} questions left today`:'')}
+async function arAsk(q){q=String(q||'').trim();if(!q||AR.busy)return;
+ if(/\b[A-Z]{5}[0-9]{4}[A-Z]\b/i.test(q)){AR.h.push({r:'u',t:q},{r:'a',t:"Please don't share PAN numbers here. Ask without personal details.",e:1});arRender();return}
+ const hist=AR.h.filter(x=>!x.e).slice(-4);AR.h.push({r:'u',t:q});AR.busy=1;arRender();$('#arQ').value='';
+ try{const r=await fetch(DS+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,d:arDev(),s:arSym(),h:hist})});const j=await r.json().catch(()=>({}));
+  if(j.left!=null)AR.left=j.left;AR.h.push(j.a?{r:'a',t:j.a}:{r:'a',t:j.error||'Arth could not answer right now. Please try again.',e:1})}
+ catch(e){AR.h.push({r:'a',t:'No internet connection. Please try again.',e:1})}
+ AR.busy=0;arSave();arRender()}
+function arOpen(){closeDrawer&&closeDrawer();const w=$('#arW');w.classList.add('on');w.setAttribute('aria-hidden','false');document.documentElement.classList.add('drOn');arRender();setTimeout(()=>$('#arQ').focus(),250)}
+function arClose(){const w=$('#arW');if(!w.classList.contains('on'))return;w.classList.remove('on');w.setAttribute('aria-hidden','true');document.documentElement.classList.remove('drOn')}
+$('#arF').onclick=arOpen;$('#arX').onclick=arClose;
+$('#arW').addEventListener('click',e=>{if(e.target===$('#arW'))arClose();const b=e.target.closest('[data-q]');if(b)arAsk(b.dataset.q)});
+$('#arI').onsubmit=e=>{e.preventDefault();arAsk($('#arQ').value)};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-arth]');if(a){e.preventDefault();arOpen()}});
+addEventListener('keydown',e=>{if(e.key==='Escape')arClose()});
 /* ---------- Feedback (stored on our data service; the owner reads it on the admin page) ---------- */
 function openFb(){let st=0;
  openSheet(`<h2 style="margin:4px 0 4px">Send feedback</h2><p class="sub" style="margin:0 0 14px">Tell us what to fix or add. We read every message.</p>
@@ -1629,7 +1695,7 @@ let IAB_T=null;function inApp(m,ms,act){let el=$('#iab');if(!el){el=document.cre
  requestAnimationFrame(()=>el.classList.add('on'));clearTimeout(IAB_T);IAB_T=setTimeout(hide,ms||7000)}
 navigator.serviceWorker?.addEventListener('message',e=>{if(e.data&&e.data.mvpPush&&document.visibilityState==='visible')inApp(e.data.mvpPush)});
 window.MVP_TOAST=inApp;
-/* ---------- live ticks: the stock you are looking at every 2.5 s, the index strip every 5 s (NSE via the data service) ---------- */
+/* ---------- live ticks: the stock you are looking at every second, the index strip every 2 s (NSE via the data service) ---------- */
 const LT={sym:null,t:[],c:[],busy:0,ib:0,fail:0};
 function flash(el,up){if(!el)return;el.classList.remove('fl-up','fl-dn');void el.offsetWidth;el.classList.add(up?'fl-up':'fl-dn')}
 async function stockTick(){const h=location.hash;if(!h.startsWith('#stock-')||document.hidden||!marketOpen()||LT.busy)return;
@@ -1640,12 +1706,12 @@ async function stockTick(){const h=location.hash;if(!h.startsWith('#stock-')||do
    const P=$('#spP'),C=$('#spC');if(P&&prev!=null&&q.c!==prev)flash(P,q.c>prev);if(P)P.textContent='₹'+f2(q.c);
    if(C&&q.ch!=null)C.innerHTML=`<b class="${cls(q.p)}" style="font-size:15px">${q.ch>=0?'+':'−'}${f2(Math.abs(q.ch))} (${q.p>=0?'+':'−'}${Math.abs(q.p).toFixed(2)}%)</b> <span class="mut" style="font-size:13px">1D</span>`;
    const T=$('#spT');if(T)T.innerHTML='<span class="dot live"></span> Live · NSE · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'});
-   if(spRange==='1d'&&!$('#ctip')?.style.display?.includes('block'))drawChart(sym);
+   if(spRange==='1d'&&!$('#ctip')?.style.display?.includes('block')&&Date.now()-(LT.dc||0)>5000){LT.dc=Date.now();drawChart(sym)}
    if(ADV.sym===sym)advTick(q)}else LT.fail++}catch(e){LT.fail++}LT.busy=0}
 async function idxTick(){if(document.hidden||!marketOpen()||LT.ib||!D)return;LT.ib=1;
  try{const r=await fetch(DS+'/tick?s=INDICES',{cache:'no-store'});const j=r.ok?await r.json():null;
   if(j&&j.idx){for(const[k,v]of Object.entries(j.idx))if(v&&v.c!=null)D.idx[k]={...(D.idx[k]||{}),c:v.c,p:v.p};renderTicker()}}catch(e){}LT.ib=0}
-setInterval(()=>{if(LT.fail<5||Math.random()<.2)stockTick()},2500);setInterval(idxTick,5000);
+setInterval(()=>{if(LT.fail<5||Math.random()<.2)stockTick()},1000);setInterval(idxTick,2000);
 
 /* ---------- Candles & indicators (drawn here, no outside library) ---------- */
 const ADV={sym:null,r:'1dm',d:null,ind:null};

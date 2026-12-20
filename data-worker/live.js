@@ -154,7 +154,7 @@ export async function liveApi(ctx) {
 // GET /tick?s=INDICES  -> the index strip
 let TR = null, TRP = null;
 async function tradedRow(sym, cookie) {
-  if (!TR || Date.now() - TR.at > 3000) {
+  if (!TR || Date.now() - TR.at > 1500) {
     if (!TRP) TRP = nseJson("/api/live-analysis-stocksTraded", "/market-data/stocks-traded", cookie)
       .then(st => { const m = new Map(); for (const r of st?.total?.data || []) if (SERIES.has(r.series)) m.set(r.symbol, r); if (m.size > 500) TR = { at: Date.now(), m }; })
       .catch(() => {}).finally(() => { TRP = null; });
@@ -185,7 +185,7 @@ export async function tickApi(ctx, s) {
       Object.assign(idx, await yahooIdx(["SENSEX"]));
       return { t: new Date().toISOString(), open: marketOpen(), idx };
     }
-    // NSE's per-stock quote page refuses Cloudflare (403), so read the whole live list (one NSE call every 3 s shared by everyone)
+    // NSE's per-stock quote page refuses Cloudflare (403), so read the whole live list (one NSE call every 1.5 s at most, shared by everyone)
     const r = await tradedRow(sym, cookie);
     if (r) { const c = num(r.lastPrice); let pc = num(r.previousClose) ?? (c != null && num(r.change) != null ? c - num(r.change) : null);
       const F = await caFactors(), p0 = +num(r.pchange).toFixed(2), p = caAdj(sym, p0, F);
@@ -200,7 +200,7 @@ export async function tickApi(ctx, s) {
       h: num(p.intraDayHighLow?.max), l: num(p.intraDayHighLow?.min) };
   };
   try { body = await go(false); } catch { try { body = await go(true); } catch (e) { return [{ error: String(e.message || e).slice(0, 80) }, 502]; } }
-  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${body.open ? 2 : 60}` } })));
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${body.open ? 1 : 60}` } })));
   return [body];
 }
 
