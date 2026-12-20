@@ -465,6 +465,35 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .mpc h3{margin:6px 0;font:800 20px Martel,Georgia,serif}.mpc p{margin:6px 0;font-size:14px;line-height:1.5}.mpc .axbtn{width:100%;margin-top:12px}.mpn{width:100%;margin-top:6px;border:0;background:none;color:var(--mut);font:600 14px Hind,sans-serif;padding:10px;cursor:pointer}
 .arcur{display:inline-block;width:8px;height:15px;margin-left:2px;vertical-align:-2px;border-radius:2px;background:#9aa7ff;animation:arblink 1s steps(2) infinite}@keyframes arblink{50%{opacity:0}}
 .arb.a p:last-of-type .arcur{margin-left:3px}.livein{border-color:#e5484d!important;box-shadow:0 0 0 3px rgba(229,72,77,.15)}
+/* Arth v2 */
+.arp{height:min(92vh,820px);background:var(--bg);border:1px solid rgba(139,157,255,.22);overflow:hidden}
+.argr{position:absolute;inset:0 0 auto;height:260px;pointer-events:none;background:radial-gradient(60% 100% at 20% 0,rgba(91,108,255,.22),transparent 70%),radial-gradient(50% 90% at 90% 0,rgba(34,193,163,.16),transparent 70%)}
+.arp:before{content:'';position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:9px;background:var(--ln);z-index:2}
+.arh{position:relative;padding:20px 12px 12px 16px;background:none;border-bottom:1px solid color-mix(in srgb,var(--ln) 70%,transparent);border-radius:0}
+.arh .aro.big{width:40px;height:40px}.arh b{font:800 18px Martel,Georgia,serif;display:flex;align-items:center;gap:8px}
+.arbd{font:700 10.5px Hind,sans-serif;font-style:normal;letter-spacing:.06em;padding:2px 7px;border-radius:99px;color:#fff;background:linear-gradient(135deg,#5b6cff,#22a98f)}
+.arh small{display:flex;align-items:center;gap:6px;margin-top:2px}.ardot{width:7px;height:7px;border-radius:50%;background:#3fd08f;box-shadow:0 0 0 3px rgba(63,208,143,.2)}
+.arh .ib{width:38px;height:38px;border-radius:12px;background:var(--sf2);border:1px solid var(--ln);display:grid;place-items:center}.arh .ib svg{width:18px;height:18px}
+.arm{position:relative;padding:16px 14px 12px;gap:12px}
+.arw0{padding:28px 12px 14px}.arw0 .aro.big{width:64px;height:64px;box-shadow:0 0 0 10px rgba(91,108,255,.1),0 0 40px rgba(91,108,255,.55)}.arw0 h3{margin:18px 0 6px;font-size:24px}.arw0 p{max-width:340px;margin:0 auto;font-size:14.5px}
+.arsg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.arsg button{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;padding:13px;min-height:84px;border-radius:16px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:600 13.5px/1.35 Hind,sans-serif;cursor:pointer;transition:border-color .15s,transform .15s}
+.arsg button:active{transform:scale(.97)}.arsg button:hover{border-color:rgba(139,157,255,.5)}
+.arsg svg{width:30px;height:30px;padding:6px;border-radius:10px;color:#9aa7ff;background:rgba(91,108,255,.12)}
+
+.arr{display:flex;gap:8px;align-items:flex-end;max-width:94%}.arr .aro.sm{width:24px;height:24px;margin-bottom:2px}.arr .arb.a{max-width:none;flex:1;min-width:0}
+.arb{padding:11px 14px;border-radius:18px}.arb.a{background:var(--sf);border:1px solid var(--ln)}.arb.u{box-shadow:0 6px 18px -8px rgba(91,108,255,.7)}
+.arc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.arc::-webkit-scrollbar{display:none}.arc button{flex:none}
+.ari{margin:6px 12px 4px;padding:6px;gap:6px;align-items:center;border:1px solid var(--ln);border-top:1px solid var(--ln);border-radius:26px;background:var(--sf);box-shadow:0 6px 24px -12px rgba(0,0,0,.5);transition:border-color .15s,box-shadow .15s}
+.ari:focus-within{border-color:rgba(125,140,255,.7);box-shadow:0 0 0 4px rgba(91,108,255,.14)}
+.ari input{border:0;background:none;padding:10px 6px;border-radius:0}.ari input:focus{border:0}
+.ari button,.ari .vmic{width:40px;height:40px;flex:none;border-radius:50%}
+.ari .vlang{width:40px;height:40px;border-radius:50%;background:var(--sf2);border:0;color:var(--ink);font-size:14px}
+.ari .vmic{background:transparent;border:0;color:var(--mut)}.ari .vmic svg{width:20px;height:20px}
+.ari #arS{background:linear-gradient(135deg,#5b6cff,#22a98f);box-shadow:0 4px 12px -4px rgba(91,108,255,.8)}.ari #arS svg{width:20px;height:20px}
+.arn{font-size:11px;padding-top:4px}
+.light .arsg button,.light .arb.a,.light .ari{background:#fff}
+@media(max-width:350px){.arsg{grid-template-columns:1fr}.arsg button{min-height:0;flex-direction:row;align-items:center}}
 .bar .mbtn{margin-right:14px}@media(max-width:440px){.bar .mbtn{margin-right:13px}}@media(max-width:350px){.bar .mbtn{margin-right:6px}}
 @media(max-width:350px){.bar .logo b{font-size:14.5px}.bar .logo img{width:26px;height:26px}.bar .logo i{font-size:9.5px;padding:2px 5px}.bar .ib{width:30px}}
 </style>
@@ -509,9 +538,9 @@ html{scroll-padding-top:var(--hdrH,96px)}
 <div class="dock"><nav id="dock" aria-label="Sections"></nav></div>
 <div class="arfw" id="arFw"><button class="arf" id="arF" aria-label="Ask Arth, AI help"><span class="aro"></span><b>Ask Arth</b></button><button class="arfx" id="arFx" aria-label="Hide Ask Arth button"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div id="arW" class="arw" aria-hidden="true"><section class="arp" role="dialog" aria-modal="true" aria-label="Ask Arth">
- <header class="arh"><span class="aro big"></span><div><b>Arth</b><small>AI help for stocks, IPOs, F&amp;O and gold</small></div><button class="ib" id="arC" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="arX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+ <i class="argr" aria-hidden="true"></i><header class="arh"><span class="aro big"></span><div><b>Ask Arth <em class="arbd">AI</em></b><small><i class="ardot"></i>Uses live MarketVedaPro data</small></div><button class="ib" id="arC" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="arX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
  <div class="arm" id="arM" aria-live="polite"></div>
- <form class="ari" id="arI"><button type="button" class="vlang" id="vLang" aria-label="Voice language" hidden></button><input id="arQ" type="text" maxlength="400" autocomplete="off" placeholder="Ask about a stock, IPO, gold or a term…" aria-label="Your question"><button type="button" class="vmic" id="arMic" data-mic="arth" aria-label="Ask by voice" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="arS" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>
+ <form class="ari" id="arI"><button type="button" class="vlang" id="vLang" aria-label="Voice language" hidden></button><input id="arQ" type="text" maxlength="400" autocomplete="off" placeholder="Ask Arth anything…" aria-label="Your question"><button type="button" class="vmic" id="arMic" data-mic="arth" aria-label="Ask by voice" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="submit" id="arS" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>
  <p class="arn" id="arN">Arth can make mistakes. It explains; it does not tell you to buy or sell.</p>
 </section></div>
 <div class="sov" id="sov"><div class="sheet">
@@ -1573,9 +1602,10 @@ function arFmt(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\n+
 function arSugg(){const s=arSym(),st=s&&findStock(s),n=st?(st.n||s).replace(/ Limited$| Ltd\.?$/,''):'';
  return s?[`What does ${n} do?`,`Explain ${n}'s P/E, ROE and debt`,`How did ${n} move today?`,`${n} గురించి తెలుగులో చెప్పు`]:['Which IPOs are open now?','What is IPO GMP?','PE ratio అంటే ఏమిటి?',"Today's gold rate?",'How is Nifty doing today?','Difference between NSE and BSE?']}
 function arRender(){const m=$('#arM');if(!m)return;
- m.innerHTML=(AR.h.length?'':`<div class="arw0"><span class="aro big"></span><h3>Hi, I'm Arth</h3><p>Ask me about any NSE stock, IPOs, F&amp;O, gold rates or market words. I use MarketVedaPro's live data. I explain; I don't give buy or sell calls.</p></div>`)+
-  AR.h.map((x,i)=>`<div class="arb ${x.r==='a'?'a':'u'}${x.e?' e':''}">${x.r==='a'?arFmt(x.t):esc(x.t)}${x.r==='a'&&!x.e&&'speechSynthesis' in window?`<button type="button" class="spk" data-spk="${i}" aria-label="Read aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg> Listen</button>`:''}</div>`).join('')+(AR.busy?'<div class="arb a typing"><i></i><i></i><i></i></div>':'')+
-  (!AR.busy?`<div class="arc">${arSugg().map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`:'');
+ const SGI=['M4 7h16v12H4zM8 7V5h8v2M4 12h16','M4 19h16M7 15l3-4 3 2 4-6','M3 18h8l-1.5-5h-5zM13 18h8l-1.5-5h-5zM8 11h8l-1.5-5h-5z','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01'];const e0=!AR.h.length;
+ m.innerHTML=(e0?`<div class="arw0"><span class="aro big"></span><h3>Hi, I'm Arth</h3><p>Ask about any NSE stock, IPO, F&amp;O, gold rate or market word, in English or తెలుగు. I explain with live data; I never give buy or sell calls.</p></div>`:'')+
+  AR.h.map((x,i)=>`${x.r==='a'?'<div class="arr"><span class="aro sm"></span>':''}<div class="arb ${x.r==='a'?'a':'u'}${x.e?' e':''}">${x.r==='a'?arFmt(x.t):esc(x.t)}${x.r==='a'&&!x.e&&'speechSynthesis' in window?`<button type="button" class="spk" data-spk="${i}" aria-label="Read aloud"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg> Listen</button>`:''}</div>${x.r==='a'?'</div>':''}`).join('')+(AR.busy?'<div class="arr"><span class="aro sm"></span><div class="arb a typing"><i></i><i></i><i></i></div></div>':'')+
+  (!AR.busy?(e0?`<div class="arsg">${arSugg().map((q,k)=>`<button type="button" data-q="${esc(q)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${SGI[/gold|silver/i.test(q)?2:/ipo|gmp|allot/i.test(q)?0:/nifty|sensex|stock|share|price|nse|bse|today|52/i.test(q)?1:3]}"/></svg><span>${esc(q)}</span></button>`).join('')}</div>`:`<div class="arc">${arSugg().map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`):'');
  m.scrollTop=m.scrollHeight;
  $('#arN').textContent='Arth can make mistakes. It explains; it does not tell you to buy or sell.'+(AR.left!=null?` · ${AR.left} questions left today`:'')}
 async function arAsk(q){q=String(q||'').trim();if(!q||AR.busy)return;
