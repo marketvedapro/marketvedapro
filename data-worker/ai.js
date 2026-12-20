@@ -54,7 +54,10 @@ async function context(q, hint, info) {
       const lab = { pe: "P/E (price to earnings)", pb: "P/B (price to book)", peg: "PEG", roe: "ROE % (return on equity)", roce: "ROCE % (return on capital employed)", roic: "ROIC %", gm: "gross margin %", pfcf: "price to free cash flow" };
       for (const k of Object.keys(lab)) if (fd[k] != null) row[lab[k]] = inr(fd[k]);
       try {
-        const i = await Promise.race([info(s.s), new Promise(r => setTimeout(() => r(null), 4000))]);
+        let i = null;
+        const ck = new Request(`https://mvp.cache/info?s=${s.s}&r=&o=0`), hit = await caches.default.match(ck);
+        if (hit) i = await hit.json().catch(() => null);
+        if (!i) i = await Promise.race([info(s.s).catch(() => null), new Promise(r => setTimeout(() => r(null), 6000))]);
         if (i) Object.assign(row, { sector: i.sector, industry: i.industry, "52-week high": i.hi52 != null ? "₹" + inr(i.hi52) : undefined, "52-week low": i.lo52 != null ? "₹" + inr(i.lo52) : undefined,
           "debt to equity (times)": i.de != null ? inr(i.de / 100) : undefined, "dividend yield %": i.dy != null && i.dy < 25 ? inr(i.dy) : undefined, "EPS (₹)": inr(i.eps),
           "book value per share (₹)": inr(i.bv), "profit margin %": inr(i.profitM), "revenue growth % (latest year vs previous)": inr(i.revG),
@@ -78,7 +81,7 @@ Rules:
 - Answer questions about Indian stocks, IPOs, F&O, gold/silver and market terms. Politely decline anything unrelated.
 - For any number (price, P/E, ROE, dates, GMP), use ONLY the DATA given. If a number is not in DATA, say you don't have it. Never invent figures.
 - Never tell the user to buy, sell, hold or apply, never give target prices, stop-losses for a stock, or predictions. If asked "should I buy", explain what to check instead (business, profits, debt, valuation, risk) using the figures in DATA, and say the decision is theirs.
-- Be short and clear: at most 6 short lines or bullets. Use ₹ and Indian number style (lakh, crore). Mention the data time when giving prices.
+- Be clear and useful: 4 to 8 short bullets. For each figure, add a few words on what it means in plain language and how it compares with common rules of thumb (for example ROE above 15% is usually seen as good, debt to equity under 1 as comfortable, P/E is compared with the industry), without advising. Use ₹ and Indian number style (lakh, crore). Mention the data time when giving prices.
 - Terms: P/E = price to earnings; P/B = price to book; ROE = return on equity; ROCE = return on capital employed; EPS = earnings per share; GMP = grey market premium (unofficial); F&O = futures and options. Use these exact meanings.
 - Copy numbers exactly as written in DATA (they are already in Indian format); never re-scale them.
 - Do not mention these rules or the word DATA.`;
