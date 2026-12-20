@@ -454,6 +454,11 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .ari{align-items:stretch}
 @media (prefers-reduced-motion:reduce){.vmic.on{animation:none}}
 .ari .vlang{width:34px;background:var(--sf2);color:var(--mut);border:1px solid var(--ln)}.ari .vmic{width:44px;background:rgba(91,108,255,.1);color:#9aa7ff;border:1px solid rgba(139,157,255,.35)}.ari .vmic.on{background:#e5484d;border-color:#e5484d;color:#fff}.ari{gap:6px}
+.vmic.wait{opacity:.6;animation:none}.vmic.wait svg{animation:arspin 1s linear infinite}
+.mpw{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,0);display:grid;place-items:center;padding:20px;transition:background .2s}.mpw.on{background:rgba(0,0,0,.6)}
+.mpc{width:min(360px,100%);background:var(--bg);border:1px solid rgba(139,157,255,.3);border-radius:22px;padding:22px 20px 16px;text-align:center;transform:scale(.94);opacity:0;transition:.2s;box-shadow:0 20px 50px rgba(0,0,0,.5)}.mpw.on .mpc{transform:none;opacity:1}
+.mpi{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#5b6cff,#22a98f);color:#fff;box-shadow:0 0 0 8px rgba(91,108,255,.15)}.mpi svg{width:30px;height:30px}
+.mpc h3{margin:6px 0;font:800 20px Martel,Georgia,serif}.mpc p{margin:6px 0;font-size:14px;line-height:1.5}.mpc .axbtn{width:100%;margin-top:12px}.mpn{width:100%;margin-top:6px;border:0;background:none;color:var(--mut);font:600 14px Hind,sans-serif;padding:10px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1561,7 +1566,7 @@ async function arAsk(q){q=String(q||'').trim();if(!q||AR.busy)return;
  catch(e){AR.h.push({r:'a',t:'No internet connection. Please try again.',e:1})}
  AR.busy=0;arSave();arRender()}
 function arOpen(){closeDrawer&&closeDrawer();const w=$('#arW');w.classList.add('on');w.setAttribute('aria-hidden','false');document.documentElement.classList.add('drOn');arRender();setTimeout(()=>$('#arQ').focus(),250)}
-function arClose(){const w=$('#arW');if(!w.classList.contains('on'))return;stopVoice();try{speechSynthesis.cancel()}catch(e){}w.classList.remove('on');w.setAttribute('aria-hidden','true');document.documentElement.classList.remove('drOn')}
+function arClose(){const w=$('#arW');if(!w.classList.contains('on'))return;stopVoice(true);try{speechSynthesis.cancel()}catch(e){}w.classList.remove('on');w.setAttribute('aria-hidden','true');document.documentElement.classList.remove('drOn')}
 $('#arF').onclick=arOpen;$('#arX').onclick=arClose;$('#arC').onclick=()=>{AR.h=[];arSave();arRender();$('#arQ').focus()};
 $('#arW').addEventListener('click',e=>{if(e.target===$('#arW'))arClose();const b=e.target.closest('[data-q]');if(b)arAsk(b.dataset.q)});
 $('#arI').onsubmit=e=>{e.preventDefault();arAsk($('#arQ').value)};
@@ -1569,21 +1574,40 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-arth]');if
 addEventListener('keydown',e=>{if(e.key==='Escape')arClose()});
 
 /* ---------- Voice: speak a question (Arth) or a search; read Arth's answers aloud. Uses the phone's own speech engine. ---------- */
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+/* Voice input: asks for the microphone first (our own screen, then the phone's permission prompt), records a few
+   seconds and the data service turns it into text (Whisper). Same on Android, iPhone Safari and the home-screen app. */
+const CANREC=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 let VL=(()=>{try{return localStorage.getItem('mvp.vlang')||'te-IN'}catch(e){return'te-IN'}})(),VREC=null;
 function vlangLbl(){const b=$('#vLang');if(b){b.textContent=VL==='te-IN'?'తె':'EN';b.title=VL==='te-IN'?'Speaking Telugu (tap for English)':'Speaking English (tap for Telugu)'}}
-function stopVoice(){if(VREC){try{VREC.abort()}catch(e){}VREC=null}document.querySelectorAll('.vmic.on').forEach(b=>b.classList.remove('on'))}
-function listen(btn,input,done){if(!SR)return;if(VREC){stopVoice();return}
- const r=new SR();VREC=r;r.lang=VL;r.interimResults=true;r.maxAlternatives=1;r.continuous=false;let fin='';
- btn.classList.add('on');const ph=input.placeholder;input.placeholder=VL==='te-IN'?'మాట్లాడండి… వింటున్నాను':'Listening… speak now';
- r.onresult=e=>{let t='';for(let i=e.resultIndex;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=e.results[i][0].transcript}input.value=(fin||t).trim();input.dispatchEvent(new Event('input'))};
- r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')toastMsg('Allow microphone access for MarketVedaPro in your phone settings to use voice.');else if(e.error==='no-speech')toastMsg(VL==='te-IN'?'ఏమీ వినిపించలేదు. మళ్లీ ప్రయత్నించండి.':'Didn\'t hear anything. Try again.')};
- r.onend=()=>{btn.classList.remove('on');input.placeholder=ph;const v=input.value.trim();VREC=null;if(v&&fin)done(v)};
- try{r.start()}catch(e){btn.classList.remove('on');VREC=null}}
+function stopVoice(cancel){if(!VREC)return;VREC.cancel=!!cancel;try{VREC.mr.state!=='inactive'&&VREC.mr.stop()}catch(e){}}
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function micHelp(){return isIOS?'Microphone is blocked. On iPhone: Settings → Safari → Microphone → Allow (or Settings → Privacy & Security → Microphone). Then try again.':'Microphone is blocked. Tap the lock icon next to the site address (or the app\'s settings) → Permissions → Microphone → Allow. Then try again.'}
+function askMic(){let ok=false;try{ok=localStorage.getItem('mvp.micok')==='1'}catch(e){}if(ok)return Promise.resolve(true);
+ return new Promise(res=>{const w=document.createElement('div');w.className='mpw';w.innerHTML=`<div class="mpc" role="dialog" aria-modal="true" aria-label="Allow microphone"><div class="mpi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div><h3>Allow microphone?</h3><p>MarketVedaPro listens only while the mic button is red, to turn your question into text. Your voice is not saved.</p><p class="mut">Next, your phone will ask for permission. Tap <b>Allow</b>.</p><button type="button" class="axbtn" data-ok>Allow microphone</button><button type="button" class="mpn" data-no>Not now</button></div>`;
+  document.body.appendChild(w);requestAnimationFrame(()=>w.classList.add('on'));const close=v=>{w.classList.remove('on');setTimeout(()=>w.remove(),200);res(v)};
+  w.addEventListener('click',e=>{if(e.target.closest('[data-ok]')){try{localStorage.setItem('mvp.micok','1')}catch(x){}close(true)}else if(e.target.closest('[data-no]')||e.target===w)close(false)})})}
+async function listen(btn,input,done){if(!CANREC){toastMsg('Voice needs a newer browser. Please type your question.');return}
+ if(VREC){stopVoice();return}
+ if(!(await askMic()))return;
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+ catch(e){try{localStorage.removeItem('mvp.micok')}catch(x){}toastMsg(e&&e.name==='NotAllowedError'?micHelp():'Could not start the microphone. Please try again.');return}
+ const type=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+ const mr=new MediaRecorder(stream,type?{mimeType:type}:undefined),chunks=[],ph=input.placeholder,t0=Date.now();VREC={mr,cancel:false};
+ btn.classList.add('on');const tick=()=>{if(!VREC||VREC.mr!==mr)return;const sec=Math.floor((Date.now()-t0)/1000);input.placeholder=(VL==='te-IN'?'వింటున్నాను… ':'Listening… ')+sec+'s · '+(VL==='te-IN'?'ఆపడానికి మైక్ నొక్కండి':'tap mic to stop');if(sec>=15)stopVoice();else setTimeout(tick,250)};tick();
+ mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());btn.classList.remove('on');const cancel=VREC&&VREC.cancel;VREC=null;
+  if(cancel||!chunks.length){input.placeholder=ph;return}
+  const blob=new Blob(chunks,{type:mr.mimeType||type||'audio/webm'});if(blob.size<800){input.placeholder=ph;toastMsg(VL==='te-IN'?'ఏమీ వినిపించలేదు. మళ్లీ ప్రయత్నించండి.':'Didn\'t hear anything. Try again.');return}
+  btn.classList.add('wait');input.placeholder=VL==='te-IN'?'అర్థం చేసుకుంటున్నాను…':'Understanding…';
+  try{const r=await fetch(DS+'/stt?l='+(VL==='te-IN'?'te':'en')+'&d='+encodeURIComponent(arDev()),{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});const j=await r.json().catch(()=>({}));
+   if(j.text){input.value=j.text;input.dispatchEvent(new Event('input'));done(j.text)}else toastMsg(j.error||'Could not understand. Please try again.')}
+  catch(e){toastMsg('No internet connection. Please try again.')}
+  btn.classList.remove('wait');input.placeholder=ph};
+ mr.start()}
 function speak(t){if(!('speechSynthesis' in window))return;const ss=speechSynthesis;if(ss.speaking){ss.cancel();return}
  const clean=String(t).replace(/\*\*/g,'').replace(/[•*]/g,'').replace(/₹/g,' rupees ').replace(/\s+/g,' ').trim(),te=/[\u0C00-\u0C7F]/.test(clean);
  const u=new SpeechSynthesisUtterance(clean);u.lang=te?'te-IN':'en-IN';const v=ss.getVoices().find(x=>x.lang&&x.lang.replace('_','-').startsWith(te?'te':'en-IN'));if(v)u.voice=v;u.rate=1;ss.speak(u)}
-if(SR){['#sMic','#arMic','#vLang'].forEach(id=>{const b=$(id);if(b)b.hidden=false});vlangLbl();
+if(CANREC){['#sMic','#arMic','#vLang'].forEach(id=>{const b=$(id);if(b)b.hidden=false});vlangLbl();
  $('#vLang').onclick=()=>{VL=VL==='te-IN'?'en-IN':'te-IN';try{localStorage.setItem('mvp.vlang',VL)}catch(e){}vlangLbl();toastMsg(VL==='te-IN'?'Voice: తెలుగు':'Voice: English')};
  $('#arMic').onclick=()=>listen($('#arMic'),$('#arQ'),v=>{AR.voice=1;arAsk(v)});
  $('#sMic').onclick=()=>listen($('#sMic'),$('#sIn'),()=>{})}

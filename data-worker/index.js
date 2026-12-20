@@ -10,6 +10,7 @@ import { companiesApi, checkApi } from "./allot.js";
 import { adminApi } from "./admin.js";
 import { aiApi } from "./ai.js";
 import { newsApi } from "./news.js";
+import { sttApi } from "./stt.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -85,6 +86,7 @@ export default {
       if (url.pathname === "/tick") { const [b, st] = await tickApi(ctx, s); return out(req, b, st || 200); }
       if (url.pathname === "/v" || url.pathname === "/fb" || url.pathname.startsWith("/admin/")) { const [b, st] = await adminApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (url.pathname === "/news") { const [b, st] = await newsApi(ctx); return out(req, b, st || 200, 120); }
+      if (url.pathname === "/stt") { const [b, st] = await sttApi(req, env, url); return out(req, b, st || 200); }
       if (url.pathname === "/ai") { const [b, st] = await aiApi(req, env, info); return out(req, b, st || 200); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (!SYM.test(s)) return out(req, { error: "bad symbol" }, 400);
