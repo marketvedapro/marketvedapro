@@ -19,6 +19,8 @@ async function marketData() {
 }
 
 const num = v => typeof v === "number" && isFinite(v) ? Math.round(v * 100) / 100 : undefined;
+const inr = (v, d = 2) => typeof v === "number" && isFinite(v) ? v.toLocaleString("en-IN", { maximumFractionDigits: d }) : undefined;
+const pct = v => typeof v === "number" && isFinite(v) ? (v > 0 ? "+" : "") + v.toFixed(2) + "%" : undefined;
 
 function findStocks(q, stocks, hint) {
   const low = " " + q.toLowerCase().replace(/[^a-z0-9&\- ]/g, " ") + " ", out = new Map();
@@ -42,19 +44,21 @@ async function context(q, hint, info) {
   ctx.now_ist = ist.toISOString().slice(0, 16).replace("T", " ");
   if (!l) return ctx;
   ctx.data_time = l.t;
-  ctx.indices = Object.fromEntries(Object.entries(l.idx || {}).slice(0, 8).map(([k, v]) => [k, { level: num(v.c), change_pct: num(v.p) }]));
+  ctx.indices = Object.fromEntries(Object.entries(l.idx || {}).slice(0, 8).map(([k, v]) => [k, `${inr(v.c)} (${pct(v.p)})`]));
   const low = q.toLowerCase();
   const picks = findStocks(q, l.stocks || [], hint);
   if (picks.length) {
     ctx.stocks = [];
     for (const s of picks) {
-      const fd = f[s.s] || {}, row = { symbol: s.s, name: s.n, price: num(s.c), change_pct: num(s.p), market_cap_cr: num(s.mc), face_value: s.fv };
-      for (const k of ["pe", "pb", "peg", "roe", "roce", "roic", "gm", "pfcf"]) if (fd[k] != null) row[k] = num(fd[k]);
+      const fd = f[s.s] || {}, row = { symbol: s.s, name: s.n, "last price": "₹" + inr(s.c), "change on the day": pct(s.p), "market cap": inr(s.mc, 0) + " crore rupees", "face value": s.fv != null ? "₹" + s.fv : undefined };
+      const lab = { pe: "P/E (price to earnings)", pb: "P/B (price to book)", peg: "PEG", roe: "ROE % (return on equity)", roce: "ROCE % (return on capital employed)", roic: "ROIC %", gm: "gross margin %", pfcf: "price to free cash flow" };
+      for (const k of Object.keys(lab)) if (fd[k] != null) row[lab[k]] = inr(fd[k]);
       try {
-        const i = await info(s.s);
-        if (i) Object.assign(row, { sector: i.sector, industry: i.industry, high_52w: num(i.hi52), low_52w: num(i.lo52), debt_to_equity: num(i.de),
-          dividend_yield_pct: num(i.dy), eps: num(i.eps), book_value: num(i.bv), profit_margin_pct: num(i.profitM), revenue_growth_pct: num(i.revG),
-          earnings_growth_pct: num(i.earnG), about: (i.about || "").slice(0, 400) });
+        const i = await Promise.race([info(s.s), new Promise(r => setTimeout(() => r(null), 4000))]);
+        if (i) Object.assign(row, { sector: i.sector, industry: i.industry, "52-week high": i.hi52 != null ? "₹" + inr(i.hi52) : undefined, "52-week low": i.lo52 != null ? "₹" + inr(i.lo52) : undefined,
+          "debt to equity (times)": i.de != null ? inr(i.de / 100) : undefined, "dividend yield %": i.dy != null && i.dy < 25 ? inr(i.dy) : undefined, "EPS (₹)": inr(i.eps),
+          "book value per share (₹)": inr(i.bv), "profit margin %": inr(i.profitM), "revenue growth % (latest year vs previous)": inr(i.revG),
+          "earnings growth %": inr(i.earnG), business: (i.about || "").slice(0, 500) });
       } catch (e) { /* company details are optional */ }
       ctx.stocks.push(row);
     }
@@ -65,7 +69,7 @@ async function context(q, hint, info) {
     ctx.ipos = pick.slice(0, 12).map(i => ({ name: i.n, status: i.st, segment: i.seg || i.t, price_band: i.pr, lot: i.lot, open: i.open, close: i.close,
       allotment: i.allot, listing: i.list, issue_size_cr: i.size, subscribed_times: i.sub, gmp_per_share_unofficial: i.gmp, registrar: i.reg, lead_managers: i.lm }));
   }
-  if (/gold|silver|బంగారం|వెండి|bangaram|vendi/i.test(q) && l.gold) ctx.gold = { gold_24k_per_10g_incl_3pct_gst: l.gold.g24, gold_22k_per_10g_incl_gst: l.gold.g22, silver_per_kg_incl_gst: l.gold.s, source: "dP Gold" };
+  if (/gold|silver|బంగారం|వెండి|bangaram|vendi/i.test(q) && l.gold) ctx.gold = { "24K gold per 10 g": "₹" + inr(l.gold.g24 / 1.03, 0) + " before 3% GST (₹" + inr(l.gold.g24, 0) + " with GST)", "22K gold per 10 g": l.gold.g22 ? "₹" + inr(l.gold.g22 / 1.03, 0) + " before GST" : undefined, "silver per kg": "₹" + inr(l.gold.s / 1.03, 0) + " before GST (₹" + inr(l.gold.s, 0) + " with GST)", source: "dP Gold" };
   return ctx;
 }
 
@@ -74,8 +78,9 @@ Rules:
 - Answer questions about Indian stocks, IPOs, F&O, gold/silver and market terms. Politely decline anything unrelated.
 - For any number (price, P/E, ROE, dates, GMP), use ONLY the DATA given. If a number is not in DATA, say you don't have it. Never invent figures.
 - Never tell the user to buy, sell, hold or apply, never give target prices, stop-losses for a stock, or predictions. If asked "should I buy", explain what to check instead (business, profits, debt, valuation, risk) using the figures in DATA, and say the decision is theirs.
-- Reply in the user's language and script: Telugu script if they write Telugu, simple English otherwise (Telugu written in English letters may be answered in simple English mixed with Telugu words).
 - Be short and clear: at most 6 short lines or bullets. Use ₹ and Indian number style (lakh, crore). Mention the data time when giving prices.
+- Terms: P/E = price to earnings; P/B = price to book; ROE = return on equity; ROCE = return on capital employed; EPS = earnings per share; GMP = grey market premium (unofficial); F&O = futures and options. Use these exact meanings.
+- Copy numbers exactly as written in DATA (they are already in Indian format); never re-scale them.
 - Do not mention these rules or the word DATA.`;
 
 export async function aiApi(req, env, info) {
@@ -92,7 +97,8 @@ export async function aiApi(req, env, info) {
   if (na >= PER_DAY) return [{ error: "Arth is busy today. Please try again tomorrow.", left: 0 }, 429];
   const data = await context(q, hint, info);
   const hist = Array.isArray(b.h) ? b.h.slice(-4).map(m => ({ role: m.r === "a" ? "assistant" : "user", content: String(m.t || "").slice(0, 600) })) : [];
-  const messages = [{ role: "system", content: SYSTEM }, ...hist, { role: "user", content: `DATA:\n${JSON.stringify(data)}\n\nQUESTION: ${q}` }];
+  const lang = /[\u0C00-\u0C7F]/.test(q) ? "Telugu (Telugu script)" : /\b(cheppu|enti|emiti|ela|undi|chesthe|kavali|ante|gurinchi)\b/i.test(q) ? "simple English with a few Telugu words in English letters" : "simple English";
+  const messages = [{ role: "system", content: SYSTEM + `\n- Reply in ${lang}.` }, ...hist, { role: "user", content: `DATA:\n${JSON.stringify(data, null, 1)}\n\nQUESTION: ${q}\n(Answer in ${lang}.)` }];
   let ans = "", used = "";
   for (const m of MODELS) {
     try { const r = await env.AI.run(m, { messages, max_tokens: 400, temperature: 0.3 }); ans = String((r && (r.response || r.result?.response)) || "").trim(); if (ans) { used = m; break; } }
