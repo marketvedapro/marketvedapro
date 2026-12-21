@@ -11,6 +11,7 @@ its own title, description and structured data, and link into the live app.
   stock/<SYM>/index.html         the largest companies (rebuilt after the close only)
   sitemap.xml
 """
+import urllib.parse
 import datetime as dt
 import html
 import json
@@ -193,7 +194,8 @@ for p, pr in urls:
     if p in seen:
         continue
     seen.add(p)
-    xml.append(f'  <url><loc>{SITE}/{p}</loc><lastmod>{NOW:%Y-%m-%d}</lastmod><priority>{pr}</priority></url>')
+    loc = E(SITE + '/' + urllib.parse.quote(p, safe='/'))  # M&M -> M%26M, then XML-escaped
+    xml.append(f'  <url><loc>{loc}</loc><lastmod>{NOW:%Y-%m-%d}</lastmod><priority>{pr}</priority></url>')
 xml.append('</urlset>')
 open('sitemap.xml', 'w').write('\n'.join(xml) + '\n')
 print('seo pages:', len(PAGES))
