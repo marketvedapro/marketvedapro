@@ -306,3 +306,22 @@ async function ocFetch(ctx, sym, exp, n, alt) {
   return [body];
 }
 
+
+// GET /ticks?s=A,B,C  -> live price and % change for up to 60 symbols at once (the lists on screen)
+export async function ticksApi(s) {
+  const syms = [...new Set(String(s || "").toUpperCase().split(",").map(x => x.trim()).filter(x => /^[A-Z0-9&\-]{1,20}$/.test(x)))].slice(0, 60);
+  if (!syms.length) return [{ error: "no symbols" }, 400];
+  if (!marketOpen()) return [{ t: new Date().toISOString(), open: false, q: {} }];
+  const cookie = await nseCookie();
+  try { await tradedRow(syms[0], cookie); } catch {}
+  if (!TR) return [{ error: "no live data" }, 502];
+  const F = await caFactors(), q = {};
+  for (const sym of syms) {
+    const r = TR.m.get(sym); if (!r) continue;
+    const c = num(r.lastPrice); if (c == null) continue;
+    let pc = num(r.previousClose); const p0 = +num(r.pchange).toFixed(2), p = caAdj(sym, p0, F);
+    if (p !== p0 && pc) pc = +(pc / F[sym]).toFixed(2);
+    q[sym] = [c, p];
+  }
+  return [{ t: new Date(TR.at).toISOString(), open: true, q }];
+}

@@ -16,4 +16,4 @@ id = "__PUSH_KV_ID__"
 binding = "AI"
 
 [triggers]
-crons = ["*/5 3-16 * * *"]
+crons = ["*/5 3-17 * * *"]

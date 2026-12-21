@@ -13,6 +13,7 @@ const BIG_API = "https://ipo.bigshareonline.com/Data.aspx/FetchIpodetails";
 const PURVA_PAGE = "https://www.purvashare.com/investor-service/ipo-query";
 const SKY_PAGE = "https://www.skylinerta.com/ipo.php";
 const SKY_FORM = "https://www.skylinerta.com/display_application.php";
+const CAMEO_PAGE = "https://ipostatus1.cameoindia.com/"; // checks need a captcha there, so only its company list is read (to know when results are out)
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
 function cors(req) {
@@ -80,6 +81,11 @@ async function companies(reg) {
   if (reg === "bigshare") return options(await (await fetch(BIG_PAGE, { headers: { "User-Agent": UA } })).text(), "ddlCompany");
   if (reg === "purva") return options(await (await fetch(PURVA_PAGE, { headers: { "User-Agent": UA } })).text(), "company_id");
   if (reg === "skyline") return options(await (await fetch(SKY_PAGE, { headers: { "User-Agent": UA } })).text(), "company");
+  if (reg === "cameo") {
+    const page = await (await fetch(CAMEO_PAGE, { headers: { "User-Agent": UA } })).text();
+    return [...page.matchAll(/<option[^>]*value="([^"]*)"[^>]*>([\s\S]*?)<\/option>/gi)].map(o => ({ id: o[1].trim(), name: htext(o[2]) }))
+      .filter(o => o.id && o.id !== "0" && !/select|^(pan|dp|application)/i.test(o.name) && o.name.length > 3);
+  }
   throw new Error("unsupported registrar");
 }
 
@@ -157,7 +163,7 @@ export async function companiesApi(ctx, reg) {
   const hit = await cache.match(key);
   if (hit) return [await hit.json()];
   const body = { reg, companies: (await companies(reg)).slice(0, 400) };
-  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=900" } })));
+  ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=120" } })));
   return [body];
 }
 export async function checkApi(req) {
@@ -170,4 +176,22 @@ export async function checkApi(req) {
     try { out.push({ pan, ...(await check(reg, String(cid), pan)) }); } catch (e) { out.push({ pan, error: String(e.message || e).slice(0, 120) }); }
   }
   return [{ results: out }];
+}
+
+// ---------- is an IPO's allotment up on its registrar yet? (used for the "allotment is out" alert) ----------
+export const REG_OF = [[/kfin|karvy/i, "kfin"], [/mufg|link\s*intime|intime/i, "mufg"], [/bigshare/i, "bigshare"], [/skyline/i, "skyline"], [/purva/i, "purva"], [/maashitla/i, "maashitla"], [/cameo/i, "cameo"]];
+const coKey = n => String(n || "").toLowerCase().replace(/\(.*?\)/g, " ").replace(/\b(limited|ltd|ipo|sme|the|india|pvt|private)\b\.?/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+function pickCo(list, name) {
+  const k = coKey(name), w = k.split(" ");
+  return list.find(x => coKey(x.name) === k) || list.find(x => { const q = coKey(x.name); return q.startsWith(k) || k.startsWith(q); })
+    || list.find(x => { const q = coKey(x.name).split(" "); return q[0] === w[0] && w.length > 1 && q[1] === w[1]; }) || null;
+}
+// lists: a per-run cache { reg: Promise<list> }. Returns true / false, or null when the registrar can't be read.
+export async function onRegistrar(regName, ipoName, lists) {
+  const reg = (REG_OF.find(([r]) => r.test(regName || "")) || [])[1];
+  if (!reg) return null;
+  if (!lists[reg]) lists[reg] = Promise.race([companies(reg), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 15000))]).catch(() => null);
+  const list = await lists[reg];
+  if (!list || !list.length) return null;
+  return !!pickCo(list, ipoName);
 }
