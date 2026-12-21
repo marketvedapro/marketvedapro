@@ -181,8 +181,17 @@ export async function tickApi(ctx, s) {
     if (sym === "INDICES") {
       const ai = await nseJson("/api/allIndices", "/market-data/live-market-indices", cookie);
       const idx = {};
-      for (const r of ai?.data || []) { const k = IDXN[r.index]; if (k) idx[k] = { c: num(r.last), p: +num(r.percentChange).toFixed(2) }; }
+      const prev = {};
+      for (const r of ai?.data || []) { const k = IDXN[r.index]; if (k) { idx[k] = { c: num(r.last), p: +num(r.percentChange).toFixed(2) }; prev[k] = num(r.previousClose); } }
       Object.assign(idx, await yahooIdx(["SENSEX"]));
+      // NSE's index list moves about once a minute; Yahoo's feed moves every few seconds, so use it for the headline indices
+      if (marketOpen()) await Promise.all(["NIFTY", "BANKNIFTY"].map(async k => {
+        try {
+          const m = (await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YIDX[k])}?range=1d&interval=1m`, { headers: { "User-Agent": UA } })).json()).chart.result[0].meta;
+          const c = m.regularMarketPrice, pv = prev[k] || m.chartPreviousClose;
+          if (c && pv && Date.now() / 1000 - m.regularMarketTime < 120) idx[k] = { c: +c.toFixed(2), p: +((c / pv - 1) * 100).toFixed(2) };
+        } catch {}
+      }));
       return { t: new Date().toISOString(), open: marketOpen(), idx };
     }
     // NSE's per-stock quote page refuses Cloudflare (403), so read the whole live list (one NSE call every 1.5 s at most, shared by everyone)
@@ -294,12 +303,3 @@ async function ocFetch(ctx, sym, exp, n, alt) {
   return [body];
 }
 
-// temporary: compare how often each source moves Nifty (removed after the check)
-export async function idxDbg() {
-  const cookie = await nseCookie(), o = { t: new Date().toISOString() };
-  try { const a = await nseJson("/api/allIndices", "/market-data/live-market-indices", cookie); const r = a.data.find(x => x.index === "NIFTY 50"); o.all = [r.last, a.timestamp]; } catch (e) { o.all = String(e.message); }
-  try { const a = await nseJson("/api/equity-stockIndices?index=NIFTY%2050", "/market-data/live-equity-market", cookie); o.esi = [a.metadata.last, a.timestamp]; } catch (e) { o.esi = String(e.message); }
-  try { const a = await nseJson("/api/marketStatus", "/", cookie); const r = a.marketState.find(x => x.index === "NIFTY 50"); o.ms = [r.last, r.tradeDate]; } catch (e) { o.ms = String(e.message); }
-  try { const j = await (await fetch("https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range=1d&interval=1m", { headers: { "User-Agent": UA } })).json(); const m = j.chart.result[0].meta; o.y = [m.regularMarketPrice, new Date(m.regularMarketTime * 1000).toISOString()]; } catch (e) { o.y = String(e.message); }
-  return o;
-}
