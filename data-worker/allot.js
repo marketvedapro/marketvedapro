@@ -158,7 +158,7 @@ async function check(reg, cid, pan) {
 
 const REGS = ["mufg", "kfin", "maashitla", "bigshare", "purva", "skyline"];
 export async function companiesApi(ctx, reg) {
-  if (!REGS.includes(reg)) return [{ error: "registrar not supported" }, 400];
+  if (!REGS.includes(reg) && reg !== "cameo") return [{ error: "registrar not supported" }, 400];
   const cache = caches.default, key = new Request("https://marketvedapro-data.cache/companies-" + reg);
   const hit = await cache.match(key);
   if (hit) return [await hit.json()];
