@@ -63,7 +63,7 @@ export async function send(env, sub, msg) {
   const body = await encrypt(sub, JSON.stringify(msg));
   const r = await fetch(sub.endpoint, { method: "POST", body, headers: {
     Authorization: await vapidHeader(env, sub.endpoint), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream",
-    TTL: "21600", Urgency: "high", Topic: String(msg.tag || "mvp").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) } });
+    TTL: "21600", Urgency: "high", Topic: topicOf(msg.tag) } });
   if (!(r.status >= 200 && r.status < 300) && env.PUSH) {
     // keep the push service's reason (no personal data: status, host and its error text)
     const why = (await r.text().catch(() => "")).slice(0, 300);
@@ -250,10 +250,14 @@ function ipoEvents(L, now) {
 }
 
 // ---------- sending ----------
+// Push "Topic" header: base64url text of at most 32 characters. Apple's push service also rejects
+// (400 BadWebPushTopic) any length that isn't a valid base64 length (length % 4 === 1, e.g. 17 or 25).
+function topicOf(tag) { let t = String(tag || "mvp").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) || "mvp"; if (t.length % 4 === 1) t = t.length === 32 ? t.slice(0, 31) : t + "0"; return t.length % 4 === 1 ? t.slice(0, -1) : t; }
 const okCode = c => c >= 200 && c < 300, goneCode = c => c === 404 || c === 410;
 async function broadcast(env, ev, budget) {
   const key = "ev:" + ev.id, st = await env.PUSH.get(key, "json") || {};
-  if (st.done) return budget;
+  if (st.done && !(st.sent === 0 && st.codes && Object.keys(st.codes).every(c => c === "400") && !st.retried)) return budget;
+  const retried = st.done ? 1 : st.retried || 0; if (st.done) { delete st.done; delete st.cursor; st.sent = 0; st.codes = {}; }
   const msg = { t: ev.t, b: ev.b, u: ev.u, tag: ev.id, k: ev.k, a: ev.a, sticky: ev.sticky };
   let cursor = st.cursor, sent = st.sent || 0; const codes = st.codes || {};
   while (budget > 0) {
@@ -267,12 +271,12 @@ async function broadcast(env, ev, budget) {
       if (okCode(code)) sent++; else if (goneCode(code)) await env.PUSH.delete(k.name);
     }
     if (page.list_complete) {
-      await env.PUSH.put(key, JSON.stringify({ done: true, sent, codes, at: Date.now() }), { expirationTtl: 20 * 86400 });
+      await env.PUSH.put(key, JSON.stringify({ done: true, sent, codes, retried, at: Date.now() }), { expirationTtl: 20 * 86400 });
       if (ev.after) await ev.after();
       break;
     }
     cursor = page.cursor;
-    if (budget <= 0) await env.PUSH.put(key, JSON.stringify({ cursor, sent, codes }), { expirationTtl: 3 * 86400 });
+    if (budget <= 0) await env.PUSH.put(key, JSON.stringify({ cursor, sent, codes, retried }), { expirationTtl: 3 * 86400 });
   }
   return budget;
 }
