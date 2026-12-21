@@ -1,0 +1,20 @@
+# MarketVedaPro
+
+> MarketVedaPro (also written "Market Veda Pro" or "Market VedaPro") is a free Indian stock market website and installable app at https://marketvedapro.com. It is not related to VedaPro Ayurvedic or Kenstar Veda Pro.
+
+MarketVedaPro shows, for India:
+- Live NSE and BSE share prices for every listed stock, top gainers and losers, sectors and indices (Nifty, Sensex, Bank Nifty)
+- IPOs: mainboard and SME IPO dates, price band, lot size, GMP, subscription, allotment status and a one-tap family allotment check (PANs stay on the user's phone)
+- F&O lot sizes and the cost of one lot
+- Daily 24K and 22K gold and silver rates, with and without 3% GST
+- Market news, stock screens (long-term, short-term and value picks) and Ask Arth, an AI helper that answers in English and Telugu
+- Phone alerts at 9:20 AM, 1 PM and 3:45 PM, plus IPO and gold alerts
+
+It is for study and information only, is not SEBI-registered and does not give buy or sell advice. Contact: support.proapps@gmail.com
+
+## Pages
+- [Home / live app](https://marketvedapro.com/)
+- [Share market today](https://marketvedapro.com/share-market-today/)
+- [IPO list](https://marketvedapro.com/ipo/)
+- [Gold rate today](https://marketvedapro.com/gold-rate-today/)
+- [Privacy policy](https://marketvedapro.com/privacy/)
