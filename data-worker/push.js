@@ -288,7 +288,8 @@ async function broadcast(env, ev, budget) {
       let code = await send(env, rec.sub, msg).catch(() => 0);
       if (code === 400 || code === 413) { await new Promise(r => setTimeout(r, 1500)); code = await send(env, rec.sub, { t: msg.t, b: msg.b, u: msg.u, tag: msg.tag, k: msg.k }).catch(() => 0); }
       codes[code] = (codes[code] || 0) + 1;
-      if (okCode(code)) sent++; else if (goneCode(code)) await env.PUSH.delete(k.name);
+      // 403 from Google's push service = made with an old key; it can never be delivered (the app re-subscribes when opened)
+      if (okCode(code)) sent++; else if (goneCode(code) || (code === 403 && /fcm\.googleapis\.com/.test(rec.sub?.endpoint || ""))) await env.PUSH.delete(k.name);
     }
     if (page.list_complete) {
       await env.PUSH.put(key, JSON.stringify({ done: true, sent, codes, retried, at: Date.now() }), { expirationTtl: 20 * 86400 });
