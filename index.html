@@ -1868,10 +1868,10 @@ async function stockTick(){const h=location.hash;if(!h.startsWith('#stock-')||do
    if(ADV.sym===sym)advTick(q)}else LT.fail++}catch(e){LT.fail++}LT.busy=0}
 async function idxTick(){if(document.hidden||!marketOpen()||LT.ib||!D)return;LT.ib=1;
  try{const r=await fetch(DS+'/tick?s=INDICES',{cache:'no-store'});const j=r.ok?await r.json():null;
-  if(j&&j.idx){for(const[k,v]of Object.entries(j.idx))if(v&&v.c!=null)D.idx[k]={...(D.idx[k]||{}),c:v.c,p:v.p};renderTicker();heroTick()}}catch(e){}LT.ib=0}
+  if(j&&j.idx){for(const[k,v]of Object.entries(j.idx))if(v&&v.c!=null)D.idx[k]={...(D.idx[k]||{}),c:v.c,p:v.p,ch:v.ch};renderTicker();heroTick()}}catch(e){}LT.ib=0}
 /* Today page: Nifty headline number moves live without redrawing the page */
 function heroTick(){if(location.hash&&location.hash!=='#today')return;const b=document.querySelector('#p-today .band .big'),t=document.querySelector('#p-today .band h1'),n=D.idx&&D.idx.NIFTY;if(!b||!n||n.c==null)return;
- const d=n.c-n.c/(1+(n.p||0)/100),h=`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${(d>=0?'+':'−')+Math.abs(d).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})} (${pc(n.p)})</span>`;
+ const d=n.ch!=null?n.ch:n.c-n.c/(1+(n.p||0)/100),h=`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${(d>=0?'+':'−')+Math.abs(d).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})} (${pc(n.p)})</span>`;
  if(b.dataset.h===h)return;const up=b.dataset.c!=null&&n.c>+b.dataset.c,dn=b.dataset.c!=null&&n.c<+b.dataset.c;b.dataset.h=h;b.dataset.c=n.c;b.innerHTML=h;
  if(t&&marketOpen())t.textContent=`Nifty ${n.p>=0?'is up':'is down'} right now`;
  if(up||dn){b.classList.remove('tku','tkd');void b.offsetWidth;b.classList.add(up?'tku':'tkd')}}
@@ -1938,7 +1938,7 @@ function advDraw(){const box=$('#advC'),cv=$('#advK');if(!box||!cv)return;const 
  // crosshair + legend
  let i=n-1;if(ADV.hx!=null){i=Math.max(0,Math.min(n-1,Math.floor(ADV.hx/PW*n)));g.strokeStyle=mut;g.globalAlpha=.7;g.beginPath();g.moveTo(X(i),0);g.lineTo(X(i),H-bot);g.stroke();g.globalAlpha=1}
  const ch=i?(d.c[i]/d.c[i-1]-1)*100:0;$('#advL').innerHTML=`${esc(ft(d.t[i]))} · O ${f2(d.o[i])} H ${f2(d.h[i])} L ${f2(d.l[i])} C <b class="${cls(ch)}">${f2(d.c[i])}</b>${d.v[i]?' · Vol '+big(d.v[i]):''}`}
-const ptsCh=v=>{const d=v.c-v.c/(1+(v.p||0)/100);return (d>=0?'+':'−')+Math.abs(d).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})};
+const ptsCh=v=>{const d=v.ch!=null?v.ch:v.c-v.c/(1+(v.p||0)/100);return (d>=0?'+':'−')+Math.abs(d).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})};
 function renderTicker(){if(!D)return;const N={NIFTY:'NIFTY',SENSEX:'SENSEX',BANKNIFTY:'BANK NIFTY',MIDCAP:'MIDCAP',SMALLCAP:'SMALLCAP',VIX:'VIX'};
  const it=Object.entries(D.idx||{}).filter(([k])=>N[k]).map(([k,v])=>`<span><b>${N[k]}</b>${f2(v.c)} <span class="${cls(v.p)}">${ptsCh(v)} (${pc(v.p)})</span></span>`).join('');const tk=$('#tick');if(tk&&tk.dataset.h!==it){tk.dataset.h=it;tk.innerHTML=it+it}}
 /* placeholder shown on a stock page while the app's data is still loading */

@@ -153,6 +153,7 @@ export async function liveApi(ctx) {
 // GET /tick?s=RELIANCE -> one stock's last price from NSE, at most 2 seconds old
 // GET /tick?s=INDICES  -> the index strip
 let TR = null, TRP = null;
+const YT = {}, YQ = {}; // newest Yahoo quote time and value per index, per worker instance
 async function tradedRow(sym, cookie) {
   if (!TR || Date.now() - TR.at > 1500) {
     if (!TRP) TRP = nseJson("/api/live-analysis-stocksTraded", "/market-data/stocks-traded", cookie)
@@ -182,14 +183,16 @@ export async function tickApi(ctx, s) {
       const ai = await nseJson("/api/allIndices", "/market-data/live-market-indices", cookie);
       const idx = {};
       const prev = {};
-      for (const r of ai?.data || []) { const k = IDXN[r.index]; if (k) { idx[k] = { c: num(r.last), p: +num(r.percentChange).toFixed(2) }; prev[k] = num(r.previousClose); } }
+      for (const r of ai?.data || []) { const k = IDXN[r.index]; if (k) { idx[k] = { c: num(r.last), p: +num(r.percentChange).toFixed(2), ch: num(r.variation) }; prev[k] = num(r.previousClose); } }
       Object.assign(idx, await yahooIdx(["SENSEX"]));
       // NSE's index list moves about once a minute; Yahoo's feed moves every few seconds, so use it for the headline indices
       if (marketOpen()) await Promise.all(["NIFTY", "BANKNIFTY"].map(async k => {
         try {
           const m = (await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YIDX[k])}?range=1d&interval=1m`, { headers: { "User-Agent": UA } })).json()).chart.result[0].meta;
           const c = m.regularMarketPrice, pv = prev[k] || m.chartPreviousClose;
-          if (c && pv && Date.now() / 1000 - m.regularMarketTime < 120) idx[k] = { c: +c.toFixed(2), p: +((c / pv - 1) * 100).toFixed(2) };
+          // Yahoo's servers sometimes answer with a quote a few seconds older: never step back in time
+          if (c && pv && Date.now() / 1000 - m.regularMarketTime < 120 && m.regularMarketTime >= (YT[k] || 0)) { YT[k] = m.regularMarketTime; YQ[k] = { c: +c.toFixed(2), p: +((c / pv - 1) * 100).toFixed(2), ch: +(c - pv).toFixed(2) }; }
+          if (YQ[k]) idx[k] = YQ[k];
         } catch {}
       }));
       return { t: new Date().toISOString(), open: marketOpen(), idx };
