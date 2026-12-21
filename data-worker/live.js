@@ -293,3 +293,13 @@ async function ocFetch(ctx, sym, exp, n, alt) {
   ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { "Cache-Control": `max-age=${body.open ? 20 : 600}` } })));
   return [body];
 }
+
+// temporary: compare how often each source moves Nifty (removed after the check)
+export async function idxDbg() {
+  const cookie = await nseCookie(), o = { t: new Date().toISOString() };
+  try { const a = await nseJson("/api/allIndices", "/market-data/live-market-indices", cookie); const r = a.data.find(x => x.index === "NIFTY 50"); o.all = [r.last, a.timestamp]; } catch (e) { o.all = String(e.message); }
+  try { const a = await nseJson("/api/equity-stockIndices?index=NIFTY%2050", "/market-data/live-equity-market", cookie); o.esi = [a.metadata.last, a.timestamp]; } catch (e) { o.esi = String(e.message); }
+  try { const a = await nseJson("/api/marketStatus", "/", cookie); const r = a.marketState.find(x => x.index === "NIFTY 50"); o.ms = [r.last, r.tradeDate]; } catch (e) { o.ms = String(e.message); }
+  try { const j = await (await fetch("https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?range=1d&interval=1m", { headers: { "User-Agent": UA } })).json(); const m = j.chart.result[0].meta; o.y = [m.regularMarketPrice, new Date(m.regularMarketTime * 1000).toISOString()]; } catch (e) { o.y = String(e.message); }
+  return o;
+}
