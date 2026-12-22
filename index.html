@@ -513,13 +513,12 @@ html.ads-on .ad::before{content:"Advertisement";display:block;font-size:10px;let
 html.ads-on .adf{max-width:728px;min-height:100px}
 #rail{display:none}
 @media(min-width:768px){
- body{padding-bottom:24px;padding-left:var(--navW)}
- :root{--navW:92px}
- .top{left:0}
+ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
  .bar{max-width:none;padding-left:16px;padding-right:16px}
- .dock{left:0;right:auto;bottom:0;top:var(--hdrH,96px);width:var(--navW);border-top:0;border-right:1px solid var(--ln);padding:10px 6px calc(10px + env(safe-area-inset-bottom));overflow-y:auto;scrollbar-width:none}
- .dock nav{max-width:none;flex-direction:column;gap:2px;overflow:visible}
- .dock a{flex:0 0 auto;padding:8px 0;font-size:11px;border-radius:12px}
+ /* the section bar stays at the bottom on every screen; wider screens show every section in it */
+ .dock{padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
+ .dock nav{max-width:1100px;gap:4px}
+ .dock a{font-size:11.5px;padding:5px 0;border-radius:12px}
  .dock a.xw{display:flex}
  .dock a:hover{color:var(--ink)}
  .wrap{max-width:1040px;padding:0 24px}
@@ -533,15 +532,12 @@ html.ads-on .adf{max-width:728px;min-height:100px}
  #ipList>:not(.card):not(.ipc):not(a),#twList>:not(.card){grid-column:1/-1}
  .mgrid{grid-template-columns:repeat(4,1fr)}
  .grid2{gap:16px}
- #arFw{right:24px;bottom:24px}
+ #arFw{right:24px;bottom:96px}
 }
 @media(min-width:1100px){
- :root{--navW:228px}
- .dock{padding:14px 12px}
- .dock a{flex-direction:row;justify-content:flex-start;gap:12px;padding:6px 10px;font-size:14px;font-weight:500}
- .dock a i{width:36px;height:32px;border-radius:10px;flex:none}
- .dock a.on{background:color-mix(in srgb,var(--k) 12%,transparent)}
- .dock a.on i{background:transparent}
+ .dock nav{max-width:1240px}
+ .dock a{font-size:12.5px}
+ .dock a i{width:48px;height:30px}
  .wrap{max-width:1120px;padding:0 32px}
  .mgrid{grid-template-columns:repeat(5,1fr)}
  /* stock page: the chart and tabs get the room; the cards inside a tab pair up */
@@ -553,7 +549,7 @@ html.ads-on .adf{max-width:728px;min-height:100px}
 @media(min-width:1800px){#ipList{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1400px){
  body{padding-right:340px}
- #rail{display:block;position:fixed;right:0;top:var(--hdrH,96px);bottom:0;width:340px;padding:16px 24px 24px 8px;overflow-y:auto;scrollbar-width:thin}
+ #rail{display:block;position:fixed;right:0;top:var(--hdrH,96px);bottom:calc(72px + env(safe-area-inset-bottom));width:340px;padding:16px 24px 24px 8px;overflow-y:auto;scrollbar-width:thin}
  #rail .card{margin-bottom:14px}
  #rail h3{font:700 13px Hind,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
  .rlx{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--ln);text-decoration:none;color:var(--ink);font-size:14px;gap:8px}
@@ -562,7 +558,7 @@ html.ads-on .adf{max-width:728px;min-height:100px}
  html.ads-on #rail .ad{width:300px}
  html.ads-on #adTop{min-height:250px}
  html.ads-on #adTall{min-height:600px;position:sticky;top:0}
- #arFw{right:364px}
+ #arFw{right:364px;bottom:96px}
 }
 </style>
 </head>
