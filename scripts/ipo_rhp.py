@@ -240,6 +240,7 @@ def rhp_logo(raw):
         except Exception:
             continue
         placed = sorted(_placed(pg), key=lambda t: -t[1])
+        print('rhp cover', [(n, round(t, 2), getattr(imgs.get(n), 'image', None) and imgs[n].image.size) for n, t in placed][:8], 'images', len(imgs))
         for name, top in placed:
             if top < 0.6:
                 break
@@ -291,7 +292,7 @@ def rhp_logos(ipos, info, budget):
         if time.time() - start > budget:
             break
         d = info.get(i['id'])
-        if d and d.get('rlv') != 3:
+        if d and d.get('rlv') != 4:
             d.pop('rlt', None)
             if d.get('lgs') == 'rhp':
                 for x in ('lg', 'lgq', 'lgs', 'lgt'):
@@ -300,7 +301,7 @@ def rhp_logos(ipos, info, budget):
             continue
         if d.get('lg') and d.get('lgq', 0) >= 64:
             continue
-        d['rlt'], d['rlv'] = int(time.time()), 3
+        d['rlt'], d['rlv'] = int(time.time()), 4
         try:
             raw = rhp_pdf(i['rhp'])
             im = rhp_logo(raw) if raw else None
