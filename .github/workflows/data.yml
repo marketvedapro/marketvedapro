@@ -38,7 +38,7 @@ jobs:
   live:
     if: github.event.schedule != '33 13 * * 1-5'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
