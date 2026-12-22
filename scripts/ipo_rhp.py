@@ -234,10 +234,22 @@ def rhp_logo(raw):
             if st.mean[0] > 232 or st.stddev[0] < 12:  # white-on-white or a flat block
                 continue
             w, h = im.size
-            if w < 32 or h < 20:
+            if w < 32 or h < 20 or is_qr(im):
                 continue
             return im
     return None
+
+
+def is_qr(im):
+    """RHP covers carry a SEBI QR code: square, half black, many black/white flips on every row."""
+    w, h = im.size
+    if not 0.8 < w / h < 1.25:
+        return False
+    g = im.convert('L').resize((96, 96))
+    px = g.load()
+    dark = sum(1 for y in range(96) for x in range(96) if px[x, y] < 100) / 9216
+    flips = sum(1 for y in range(0, 96, 4) for x in range(1, 96) if (px[x, y] < 128) != (px[x - 1, y] < 128)) / 24
+    return 0.3 < dark < 0.7 and flips > 9
 
 
 def rhp_logos(ipos, info, budget):
@@ -247,11 +259,16 @@ def rhp_logos(ipos, info, budget):
         if time.time() - start > budget:
             break
         d = info.get(i['id'])
+        if d and d.get('rlv') != 2:
+            d.pop('rlt', None)
+            if d.get('lgs') == 'rhp':
+                for x in ('lg', 'lgq', 'lgs', 'lgt'):
+                    d.pop(x, None)
         if not d or not str(i.get('rhp', '')).startswith('http') or d.get('rlt') or d.get('lgs') == 'rhp':
             continue
         if d.get('lg') and d.get('lgq', 0) >= 64:
             continue
-        d['rlt'] = int(time.time())
+        d['rlt'], d['rlv'] = int(time.time()), 2
         try:
             raw = rhp_pdf(i['rhp'])
             im = rhp_logo(raw) if raw else None
@@ -457,7 +474,7 @@ def main():
         if d:
             old = info.get(i['id']) or {}
             if old.get('lgw') == d.get('web'):
-                d.update({x: old[x] for x in ('lg', 'lgt', 'lgw', 'lgq', 'lgv', 'lgs', 'rlt') if x in old})
+                d.update({x: old[x] for x in ('lg', 'lgt', 'lgw', 'lgq', 'lgv', 'lgs', 'rlt', 'rlv') if x in old})
             info[i['id']] = d
             print('rhp', i['id'], {k: (v if k != 'about' else v[:80]) for k, v in d.items() if k not in ('v', 'at')})
     try:
