@@ -377,7 +377,10 @@ export async function nseQuote(sym, cookie, maxAge = 900) {
     const j = await nseJson(QEP + se + "&symbol=" + encodeURIComponent(sym), "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie).catch(() => null);
     const e = j?.equityResponse?.[0]; const ob = e?.orderBook, md = e?.metaData, ti = e?.tradeInfo;
     if (!ob || !md || !num(ob.lastPrice ?? md.closePrice)) continue;
-    const c0 = num(ob.lastPrice) || num(md.closePrice), pc = num(md.previousClose);
+    const c0 = num(ob.lastPrice) || num(md.closePrice); let pc = num(md.previousClose);
+    // on a bonus/split ex-date NSE's previousClose is the old, unadjusted price; its own change figure is adjusted, so trust that
+    const nch = num(md.change), npc = num(md.pChange);
+    if (pc && nch != null && npc != null && Math.abs((c0 / pc - 1) * 100 - npc) > 15 && c0 - nch > 0) pc = +(c0 - nch).toFixed(2);
     const b = [1, 2, 3, 4, 5].map(i => [num(ob["buyPrice" + i]), num(ob["buyQuantity" + i])]).filter(x => x[0]);
     const s = [1, 2, 3, 4, 5].map(i => [num(ob["sellPrice" + i]), num(ob["sellQuantity" + i])]).filter(x => x[0]);
     const v = { s: sym, series: se, c: c0, pc, ch: pc ? +(c0 - pc).toFixed(2) : num(md.change), p: pc ? +((c0 / pc - 1) * 100).toFixed(2) : num(md.pChange),
