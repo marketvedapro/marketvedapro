@@ -389,6 +389,20 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .gk-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:auto}.ksv .gk-s{min-height:0}
 .gk-kg{text-align:right}.gk-kg span{display:block;font-size:12px;color:var(--mut)}.gk-kg b{font-size:17px}
 
+#sheetW.full{align-items:stretch;background:var(--bg);cursor:auto}
+#sheetW.full .sheet{max-width:760px;margin:0 auto;max-height:none;height:100%;border-radius:0;border:0;background:var(--bg);padding:0 16px;display:flex;flex-direction:column}
+#sheetW.full .shx{display:none}
+#sheetW.full .alh{position:sticky;top:0;z-index:3;background:var(--bg);grid-template-columns:40px minmax(0,1fr) 40px 40px;align-items:center;margin:0 -16px 4px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--ln)}
+.alt{display:flex;align-items:center;gap:10px;min-width:0}.alt img,.alt .lg{width:34px;height:34px;flex:none}
+.alt h2{font-size:18px!important;margin:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.alt p{font-size:12.5px;color:var(--mut);margin:1px 0 0}
+.alsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.alsum div{padding:10px 12px;border-radius:12px;background:var(--sf);border:1px solid var(--ln)}
+.alsum b{display:block;font:800 22px/1.1 Martel,Georgia,serif}.alsum span{font-size:12px;color:var(--mut)}
+.alsum .y b{color:var(--up)}.alsum .no b{color:var(--dn)}.alsum .n b{color:var(--mut)}
+#sheetW.full #alRes{flex:1 0 auto}
+.alw{min-width:0}.alw .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.albar{position:sticky;bottom:0;margin:10px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.albar .alall{margin:0}
 .alh{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:start;margin-bottom:6px}.alh h2{font-size:20px;margin:0 0 2px}.alh p{font-size:13px;margin:0}
 .alh .ib.on{color:var(--c)}
 .alr{display:grid;grid-template-columns:42px minmax(0,1fr) auto 36px;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--ln)}
@@ -396,7 +410,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .alr .nm{font-weight:600;font-size:16px}.alr .pm{font-size:13px;color:var(--mut);letter-spacing:.08em;margin-top:2px;font-variant-numeric:tabular-nums}
 .als{font:600 14.5px Hind,sans-serif;white-space:nowrap;background:none!important;padding:0}.als.al-y{color:var(--up)}.als.al-no{color:var(--dn)}.als.al-n{color:var(--mut)}.als.al-e{color:#f0a640}.als.al-wait{color:var(--mut)}
 .alr .ib svg,.alh .ib svg{width:20px;height:20px}
-.alall{position:sticky;bottom:0;width:100%;display:flex!important;align-items:center;justify-content:center;gap:8px;margin-top:12px;border-radius:14px}.alall svg{width:18px;height:18px}
+.alall{width:100%;display:flex!important;align-items:center;justify-content:center;gap:8px;margin-top:12px;border-radius:14px}.alall svg{width:18px;height:18px}
 .al-chip{flex:none;font:700 12px Hind,sans-serif;padding:4px 10px;border-radius:99px;white-space:nowrap}
 .al-y{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}.al-no{background:color-mix(in srgb,var(--dn) 16%,transparent);color:var(--dn)}
 .al-n{background:var(--sf2);color:var(--mut)}.al-e{background:color-mix(in srgb,#f0a640 18%,transparent);color:#f0a640}
@@ -1413,10 +1427,13 @@ async function allotCheck(i,all){if(!i)return;const PA=store.get('mvp.pans',[]),
  if(i.st!=='allot'&&i.st!=='listed'){openSheet(head+`<p>Allotment for this IPO comes out on <b>${esc(i.allot||'–')}</b>. Check back then; we'll also send an alert.</p>`);return}
  const nm2=i.n.replace(/ Limited$| Ltd\.?$/i,''),ic={eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',share:'<path d="M12 3v13M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',re:'<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'},sv=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>`;
  let showPan=0;const R=P.map(()=>null);
- openSheet(`<div class="alh"><div><h2>${esc(nm2)}</h2><p class="mut">Allotment${i.reg?' · '+esc(regName(i.reg)):''}${sub?` · ${P.length} PAN${P.length>1?'s':''} you applied with`:''}</p></div><button type="button" class="ib" id="alEye" aria-label="Show full PANs">${sv('eye')}</button><button type="button" class="ib" id="alShare" aria-label="Share results">${sv('share')}</button></div>
- <div id="alRes">${P.map((p,k)=>`<div class="alr"><div class="av">${esc(String(p.name||'?').slice(0,2).toUpperCase())}</div><div><div class="nm">${esc(p.name)}</div><div class="pm" data-pan="${esc(p.pan)}">${esc(mask(p.pan))}</div></div><b class="als al-wait">Checking…</b><button type="button" class="ib" data-rc="${k}" aria-label="Check ${esc(p.name)} again">${sv('re')}</button></div>`).join('')}</div>
+ const pr=i.pr?'₹'+String(i.pr).replace(/₹/g,'').replace(/\s*–\s*/,' – ₹'):'';
+ openSheet(`<div class="alh"><button type="button" class="ib" data-close aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="alt">${ipoLogo(i)}<div><h2>${esc(nm2)}</h2><p>${esc(regName(i.reg)||'Registrar')}${i.list?' · lists '+esc(i.list):''}</p></div></div><button type="button" class="ib" id="alEye" aria-label="Show full PANs">${sv('eye')}</button><button type="button" class="ib" id="alShare" aria-label="Share results">${sv('share')}</button></div>
+ <div class="alsum" id="alSum"><div class="y"><b>–</b><span>Allotted</span></div><div class="no"><b>–</b><span>Not allotted</span></div><div class="n"><b>–</b><span>Not applied</span></div></div>
+ ${sub?`<p class="mut" style="font-size:12.5px;margin:2px 2px 0">Checking the ${P.length} PAN${P.length>1?'s':''} you marked as applied${pr?' · price '+esc(pr):''}</p>`:''}
+ <div id="alRes">${P.map((p,k)=>`<div class="alr"><div class="av">${esc(String(p.name||'?').slice(0,2).toUpperCase())}</div><div class="alw"><div class="nm">${esc(p.name)}</div><div class="pm" data-pan="${esc(p.pan)}">${esc(mask(p.pan))}</div></div><b class="als al-wait">Checking…</b><button type="button" class="ib" data-rc="${k}" aria-label="Check ${esc(p.name)} again">${sv('re')}</button></div>`).join('')}</div>
  <p class="note" id="alNote">Asking ${esc(regName(i.reg))}. PANs go straight to the registrar and are not stored.</p>
- <button type="button" class="btn pri alall" id="alAll">${sv('re')} Refresh all</button>`);
+ <div class="albar"><button type="button" class="btn pri alall" id="alAll">${sv('re')} Refresh all</button></div>`,1);
  const row=k=>$('#alRes')?.children[k],setRow=(k,cls,txt)=>{const r=row(k);if(r){const b=r.querySelector('.als');b.className='als '+cls;b.textContent=txt}};
  $('#alEye').onclick=()=>{showPan=!showPan;document.querySelectorAll('#alRes .pm').forEach(e=>e.textContent=showPan?e.dataset.pan:mask(e.dataset.pan));$('#alEye').classList.toggle('on',showPan)};
  $('#alShare').onclick=async()=>{const t=`${nm2} IPO allotment\n`+P.map((p,k)=>`${p.name}: ${!R[k]?'not checked':R[k].error?'could not check':!R[k].found?'not applied':R[k].allotted>0?`allotted ${fN(R[k].allotted)} shares`:'not allotted'}`).join('\n')+'\n\nChecked on MarketVedaPro · marketvedapro.com';
@@ -1429,16 +1446,16 @@ async function allotCheck(i,all){if(!i)return;const PA=store.get('mvp.pans',[]),
    let j=await ask(ks);if(!j||!j.results||j.results.every(x=>x.error)){$('#alNote').textContent='The registrar is slow. Trying again…';await new Promise(z=>setTimeout(z,2500));j=await ask(ks)||j}
    if(!j||!j.results)throw new Error('no answer');
    const bad=ks.filter((k,n)=>j.results[n]&&j.results[n].error);if(bad.length){const again=await ask(bad);if(again&&again.results)bad.forEach((k,n)=>{const x=again.results[n];if(x&&!x.error)j.results[ks.indexOf(k)]=x})}
-   ks.forEach((k,n)=>{const x=j.results[n];R[k]=x;if(!x||x.error)setRow(k,'al-e','Try again');else if(!x.found)setRow(k,'al-n','Not applied');else if(x.allotted>0)setRow(k,'al-y',`Allotted · ${fN(x.allotted)}`);else setRow(k,'al-no','Not allotted')});
+   ks.forEach((k,n)=>{const x=j.results[n];R[k]=x;if(!x||x.error)setRow(k,'al-e','Try again');else if(!x.found)setRow(k,'al-n','Not applied');else if(x.allotted>0)setRow(k,'al-y',`Allotted · ${fN(x.allotted)} shares`);else setRow(k,'al-no','Not allotted')});
    apSet(i,o=>{ks.forEach((k,n)=>{const x=j.results[n];if(x&&!x.error){o.res[P[k].pan]={a:x.found?(+x.allotted||0):-1,at:Date.now()};if(x.found&&!o.pans.includes(P[k].pan))o.pans.push(P[k].pan)}})});
-   const won=R.filter(x=>x&&x.allotted>0).length,ap=R.filter(x=>x&&x.found).length;
+   const won=R.filter(x=>x&&x.allotted>0).length,ap=R.filter(x=>x&&x.found).length,na=R.filter(x=>x&&!x.error&&!x.found).length,S=$('#alSum');if(S){S.children[0].firstChild.textContent=won;S.children[1].firstChild.textContent=ap-won;S.children[2].firstChild.textContent=na}
    $('#alNote').textContent=won?`${won} of ${ap} applications got shares. Shares reach the demat account before listing${i.list?' ('+i.list+')':''}.`:`Checked with ${regName(i.reg)} just now${ap?`: ${ap} applied, none allotted. Blocked money is released within a day or two.`:'.'}`;
    if(won&&ks.length>1)inApp({t:`${won} allotted in ${nm2}`,b:'Congratulations!',k:'allot'},4000)}
   catch(e){ks.forEach(k=>setRow(k,'al-e','Try again'));$('#alNote').innerHTML=`The registrar didn't answer. Try again in a minute, or check on its site.`+ext}
   finally{const b=$('#alAll');if(b)b.disabled=false}};
  document.querySelectorAll('#alRes [data-rc]').forEach(b=>b.onclick=()=>run([+b.dataset.rc]));
  $('#alAll').onclick=()=>run(P.map((_,k)=>k));
- if(sub){const b=document.createElement('button');b.type='button';b.className='btn';b.style.cssText='display:block;width:100%;margin-top:8px';b.textContent=`Check the other ${PA.length-P.length} PAN${PA.length-P.length>1?'s':''} too`;b.onclick=()=>allotCheck(i,1);$('#alAll').after(b)}
+ if(sub){const b=document.createElement('button');b.type='button';b.className='btn';b.style.cssText='display:block;width:100%;margin:10px 0 0';b.textContent=`Check the other ${PA.length-P.length} PAN${PA.length-P.length>1?'s':''} too`;b.onclick=()=>allotCheck(i,1);$('#alNote').after(b)}
  run(P.map((_,k)=>k))}
 function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed:1,open:2,listed:3},L=(D?.ipos||[]).filter(i=>['allot','closed','listed','open'].includes(i.st)).sort((a,b)=>(b.id===sel)-(a.id===sel)||(RK[a.st]-RK[b.st])),P=store.get('mvp.pans',[]),AP=apGet();
  const apChip=i=>{const a=AP[apKey(i)];if(!a||!a.pans.length)return P.length?' · <span class="mut">Applied? tap ✎</span>':'';const got=a.pans.filter(p=>a.res[p]&&a.res[p].a>0).length,done=a.pans.filter(p=>a.res[p]).length;return ` · <b>${a.pans.length} PAN${a.pans.length>1?'s':''} applied</b>${done?` · ${got?`<span class="up">${got} allotted</span>`:'none allotted'}`:''}`};
@@ -1619,7 +1636,7 @@ function openFo(sym){const fo=(D?.fno||[]).find(x=>x.s===sym);if(!fo)return;cons
   <p class="note">Margins are approximate; NSE sets them daily. 9 out of 10 individual F&amp;O traders lose money (SEBI study).</p>`);
  $('#foStk').onclick=()=>{closeSheet();spTab='ov';openStock(s)}}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-fo]');if(r){e.stopPropagation();openFo(r.dataset.fo)}},true);
-function openSheet(h){$('#sheet').innerHTML='<div class="shx"><span class="shg"></span><button type="button" class="shc" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+h;$('#sheet').scrollTop=0;$('#sheetW').classList.add('on')}
+function openSheet(h,full){$('#sheetW').classList.toggle('full',!!full);$('#sheet').innerHTML='<div class="shx"><span class="shg"></span><button type="button" class="shc" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+h;$('#sheet').scrollTop=0;$('#sheetW').classList.add('on')}
 /* ---------- Account: sign in, sync, admin (Supabase Auth; the same login as the owner's other Pro Apps) ----------
    Synced: watchlist, IPO applications list, recent searches, city, GST choice, theme.
    Never synced: PANs (they stay on this phone only). */
@@ -1904,7 +1921,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-fb]');if(a
  let id=localStorage.getItem('mvp.vid'),n=0;if(!id){id=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('mvp.vid',id);n=1}
  const ua=navigator.userAgent,o=/iphone|ipad/i.test(ua)?'ios':/android/i.test(ua)?'android':'desktop';let r='';try{r=document.referrer?new URL(document.referrer).hostname:''}catch(x){}
  setTimeout(()=>fetch(DS+'/v',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({d:id,n,a:matchMedia('(display-mode: standalone)').matches||navigator.standalone?1:0,o,r})}).then(x=>{if(x.ok)localStorage.setItem('mvp.vday',day)}).catch(()=>{}),2500)}catch(x){}})();
-function closeSheet(){$('#sheetW').classList.remove('on')}
+function closeSheet(){$('#sheetW').classList.remove('on','full')}
 $('#sheetW').addEventListener('click',e=>{if(e.target.closest('[data-close]')||e.target===$('#sheetW'))closeSheet()});
 /* swipe the sheet down to close it */
 (()=>{let y0=null,dy=0;const sh=$('#sheet');sh.addEventListener('touchstart',e=>{y0=sh.scrollTop<=0?e.touches[0].clientY:null;dy=0},{passive:true});

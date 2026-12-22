@@ -16,7 +16,7 @@ id = "__PUSH_KV_ID__"
 binding = "AI"
 
 [triggers]
-crons = ["*/5 0-19 * * *"]
+crons = ["*/2 0-19 * * *"]
 
 # Per-address request limits (Cloudflare rate limiting, free): normal pages and the sensitive calls
 [[ratelimits]]
