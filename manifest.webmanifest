@@ -1,1 +1,142 @@
-{"name":"MarketVedaPro","short_name":"MarketVedaPro","description":"Know More. Invest Smarter. Live Indian stocks, IPOs, F&O, gold and silver.","start_url":"./#today","scope":"./","display":"standalone","background_color":"#0a1424","theme_color":"#0a1424","icons":[{"src":"icons/icon-192.png?v=5","sizes":"192x192","type":"image/png"},{"src":"icons/icon-512.png?v=5","sizes":"512x512","type":"image/png"},{"src":"icons/maskable-512.png?v=5","sizes":"512x512","type":"image/png","purpose":"maskable"}]}
+{
+  "name": "MarketVedaPro",
+  "short_name": "MarketVedaPro",
+  "description": "Know More. Invest Smarter. Live Indian stocks, IPOs, F&O, gold and silver.",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a1424",
+  "theme_color": "#0a1424",
+  "icons": [
+    {
+      "src": "icons/icon-192.png?v=5",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png?v=5",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png?v=5",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "orientation": "portrait",
+  "categories": [
+    "finance",
+    "business",
+    "news"
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false,
+  "screenshots": [
+    {
+      "src": "shots/1-today.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Today: Nifty, top movers and IPO dates"
+    },
+    {
+      "src": "shots/2-ipos.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Every IPO with price, lot, subscription and dates"
+    },
+    {
+      "src": "shots/3-allotment.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Allotment check for your whole family"
+    },
+    {
+      "src": "shots/4-gold.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Gold and silver rates with and without GST"
+    },
+    {
+      "src": "shots/5-fno.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "F&O option chain with the cost of one lot"
+    },
+    {
+      "src": "shots/6-markets.webp",
+      "sizes": "1080x1920",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Indices, sectors and world markets"
+    },
+    {
+      "src": "shots/wide-today.webp",
+      "sizes": "1280x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "MarketVedaPro on a computer"
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "shortcuts": [
+    {
+      "name": "Market today",
+      "short_name": "Today",
+      "url": "./#today",
+      "icons": [
+        {
+          "src": "icons/icon-192.png?v=5",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "IPOs",
+      "short_name": "IPOs",
+      "url": "./#ipos",
+      "icons": [
+        {
+          "src": "icons/icon-192.png?v=5",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "IPO allotment",
+      "short_name": "Allotment",
+      "url": "./#allot",
+      "icons": [
+        {
+          "src": "icons/icon-192.png?v=5",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Gold rate",
+      "short_name": "Gold",
+      "url": "./#gold",
+      "icons": [
+        {
+          "src": "icons/icon-192.png?v=5",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
