@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.marketvedapro.app",
+      "sha256_cert_fingerprints": [
+        "99:AC:F4:11:D0:61:16:37:4A:32:58:DF:C5:10:7E:F1:2C:88:1B:17:A2:30:55:6C:9B:10:46:D3:12:98:1E:BE"
+      ]
+    }
+  }
+]
