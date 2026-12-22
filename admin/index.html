@@ -24,6 +24,9 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .ib{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--sf);border:1px solid var(--ln);color:var(--ink);cursor:pointer}.ib.spin svg{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:4px;margin:0 0 14px}.seg button{position:relative;z-index:1;border:0;background:none;color:var(--mut);font:600 14px Hind;padding:9px;cursor:pointer}.seg button.on{color:var(--ink)}
 .seg .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:10px;background:var(--sf2);box-shadow:0 2px 10px rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.3,.8,.3,1)}
+.sumC{font-size:15.5px;line-height:1.65}.sumC b{color:#fff}.sumC h2{margin:0 0 6px;font-size:17px}.sumC ul{margin:6px 0 0;padding-left:18px}.sumC li{margin:2px 0}
+.ql{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(max-width:520px){.ql{grid-template-columns:1fr}}.ql a{display:block;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:inherit;text-decoration:none;font-weight:600;font-size:14px}.ql a:hover{border-color:#8b9dff}
+.hrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}.hrow:last-child{border:0}.hdot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px}.hok{background:#3fd08f}.hwarn{background:#e7a53a}.hbad{background:#e85a5a}.hrow small{display:block;color:var(--mut,#9aa);font-size:12.5px}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}@media(max-width:620px){.kpis{grid-template-columns:repeat(2,1fr)}}
 .kpi{position:relative;overflow:hidden;background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:14px}
 .kpi .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;margin-bottom:12px;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent)}
@@ -69,6 +72,7 @@ input{width:100%;background:var(--sf2);border:1.5px solid transparent;border-rad
 
 <div id="app" hidden>
  <div class="seg" id="seg"><span class="ind"></span><button data-d="7">7 days</button><button data-d="30" class="on">30 days</button><button data-d="60">60 days</button></div>
+ <div class="card sumC" id="sum"></div>
  <div class="kpis" id="kp"></div>
  <div class="card"><div class="ch"><h2>Visitors per day</h2><span id="avg"></span></div><div class="chart" id="chart"><div class="tip" id="tip"></div></div><div class="ax" id="ax"></div></div>
  <div class="two"><div class="card"><div class="ch"><h2>Devices</h2></div><div id="dev"></div></div><div class="card"><div class="ch"><h2>Came from</h2></div><div id="ref2"></div></div></div>
@@ -76,6 +80,11 @@ input{width:100%;background:var(--sf2);border:1.5px solid transparent;border-rad
  <div class="card"><div class="ch"><h2>Feedback</h2><span id="fbn"></span></div><div id="fbl"></div></div>
  <div class="card"><div class="ch"><h2>Feedback alerts</h2></div><p style="color:var(--mut);margin:0 0 12px;font-size:14px">Get a notification on this phone for every new feedback. Turn on notifications in the app first (bell icon).</p>
   <div class="row"><button class="btn" id="ph">Alert me on this phone</button><button class="btn g" id="phOff">Stop</button></div><p class="msg" id="e2"></p></div>
+ <div class="card"><div class="ch"><h2>Is everything working?</h2><span>checked when this page opens</span></div><div id="hl"></div></div>
+ <div class="card"><div class="ch"><h2>Quick links</h2></div><div class="ql">
+  <a href="/" target="_blank">📱 Open the app</a><a href="https://search.google.com/search-console?resource_id=https%3A%2F%2Fmarketvedapro.com%2F" target="_blank" rel="noopener">🔎 Google Search Console</a>
+  <a href="https://supabase.com/dashboard/project/abepvnyunreausmanvum/auth/users" target="_blank" rel="noopener">👤 Accounts (Supabase)</a><a href="https://github.com/marketvedapro/marketvedapro/actions" target="_blank" rel="noopener">⚙️ Data jobs (GitHub)</a>
+  <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">☁️ Data service (Cloudflare)</a><a href="https://console.cloud.google.com/auth/overview?project=marketvedapro" target="_blank" rel="noopener">🔐 Google login settings</a></div></div>
  <p class="foot">Visitors are counted once per device per day. No names or IP addresses are kept.</p>
 </div></div>
 <script>
@@ -94,18 +103,33 @@ async function api(p,body){const t=await tok(),h={'Content-Type':'application/js
  const r=await fetch(DS+p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
 const show=id=>['sign','lock','load','app'].forEach(k=>$('#'+k).hidden=k!==id);
-async function load(first){if(first)show('load');$('#ref').classList.add('spin');
+
+function summary(D,t,y,sum){const acc=window.ACC&&{total:ACC.accounts,new7:ACC.new7},fb=(DATA.feedback||[]).length,newFb=(DATA.feedback||[]).filter(f=>Date.now()-(typeof f.at==="number"?f.at:Date.parse(f.at||0))<864e5).length;
+ const trend=y.visitors?(t.visitors>y.visitors?`up from ${y.visitors} yesterday`:t.visitors<y.visitors?`down from ${y.visitors} yesterday`:'same as yesterday'):'';
+ $('#sum').innerHTML=`<h2>Today at a glance</h2><b>${t.visitors}</b> ${t.visitors===1?'person has':'people have'} opened MarketVedaPro today${trend?` (${trend})`:''}.<ul>
+  <li>Last ${days} days: <b>${sum('visitors')}</b> visits from <b>${sum('new')}</b> new ${sum('new')===1?'person':'people'}.</li>
+  <li><b>${DATA.alertsOn||0}</b> phone${DATA.alertsOn===1?'':'s'} get market and IPO alerts.</li>
+  ${acc?`<li><b>${acc.total||0}</b> account${acc.total===1?'':'s'} created${acc.new7?`, ${acc.new7} this week`:''}.</li>`:''}
+  <li>${fb?`<b>${fb}</b> feedback message${fb===1?'':'s'}${newFb?` · <b style="color:#3fd08f">${newFb} new today</b>`:''} (see below).`:'No feedback yet.'}</li></ul>`}
+async function health(){const box=$('#hl');if(!box)return;const row=(ok,t,s)=>`<div class="hrow"><span class="hdot ${ok===1?'hok':ok===0?'hbad':'hwarn'}"></span><div>${t}<small>${s}</small></div></div>`,out=[];
+ const ago=ms=>{const m=Math.round(ms/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+ try{const L=await (await fetch('/data/live.json?n='+Date.now())).json(),age=Date.now()-Date.parse(L.t);out.push(row(age<6*36e5?1:age<26*36e5?2:0,'Site data (stocks, IPOs, gold)','Last updated '+ago(age)+(age>6*36e5?' · the hourly GitHub job may be late; live prices still come from the data service':'')))}catch(e){out.push(row(0,'Site data','Could not read data/live.json'))}
+ try{const v=await (await fetch(DS+'/tick?s=INDICES')).json(),n=v.idx&&v.idx.NIFTY;out.push(row(n?1:0,'Live prices (data service)',n?`Nifty ${n.c.toLocaleString('en-IN')} · ${v.open?'market open':'market closed'}`:'No answer'))}catch(e){out.push(row(0,'Live prices (data service)','No answer from the data service'))}
+ try{const s=await (await fetch(DS+'/push/status')).json(),e=s.lastErr,recent=e&&Date.now()-Date.parse(e.at)<864e5;out.push(row(recent?2:1,'Phone alerts',recent?`Last problem ${ago(Date.now()-Date.parse(e.at))}: ${e.host} said ${e.code}. Old phones are removed by themselves.`:'No delivery problems in the last day'))}catch(e){out.push(row(2,'Phone alerts','Status not available'))}
+ box.innerHTML=out.join('')}
+async function load(first){setTimeout(health,0);if(first)show('load');$('#ref').classList.add('spin');
  try{DATA=await api('/admin/stats?days='+days);show('app');$('#ref').hidden=false;$('#who').innerHTML='<span class="live"></span>'+esc(SESS&&SESS.user&&SESS.user.email||'Admin key')+' · updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});draw();accounts()}
  finally{$('#ref').classList.remove('spin')}}
 async function accounts(){const t=await tok();if(!t)return;try{const r=await fetch(SB_URL+'/rest/v1/rpc/marketvedapro_account_stats',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)return;const a=await r.json();
- $('#accC').hidden=false;$('#acK').innerHTML=kpi(P.usr,a.accounts,'Total accounts','#8b9dff')+kpi(P.sp,a.new7,'New, last 7 days','#3fd08f')+kpi(P.chart,a.active7,'Active, last 7 days','#e7a53a')+kpi(P.cal,(a.byDay||[]).slice(-1)[0]?.n||0,'On the newest day','#e58ac0')}catch(e){}}
+ window.ACC=a;try{draw()}catch(e){} $('#accC').hidden=false;$('#acK').innerHTML=kpi(P.usr,a.accounts,'Total accounts','#8b9dff')+kpi(P.sp,a.new7,'New, last 7 days','#3fd08f')+kpi(P.chart,a.active7,'Active, last 7 days','#e7a53a')+kpi(P.cal,(a.byDay||[]).slice(-1)[0]?.n||0,'On the newest day','#e58ac0')}catch(e){}}
 const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 const n=v=>(+v||0).toLocaleString('en-IN');
 function kpi(ic,v,l,k,d){return `<div class="kpi" style="--k:${k}"><span class="ic">${I(ic)}</span>${d!=null&&isFinite(d)?`<span class="dl ${d>=0?'up':'dn'}">${d>=0?'▲':'▼'} ${Math.abs(d)}%</span>`:''}<b>${n(v)}</b><small>${l}</small></div>`}
-function draw(){const D=DATA.days.slice().reverse(),sum=k=>D.reduce((a,x)=>a+x[k],0),t=D[D.length-1]||{visitors:0},y=D[D.length-2]||{visitors:0};
+function draw(){const D0=DATA.days.slice().reverse(),f0=D0.findIndex(x=>x.visitors>0),D=f0>0?D0.slice(Math.max(0,f0-1)):D0,sum=k=>D.reduce((a,x)=>a+x[k],0),t=D[D.length-1]||{visitors:0},y=D[D.length-2]||{visitors:0};
  const dlt=y.visitors?Math.round((t.visitors-y.visitors)/y.visitors*100):null;
- $('#kp').innerHTML=kpi(P.eye,t.visitors,'Visitors today','#8b9dff',dlt)+kpi(P.usr,sum('new'),'New devices · '+days+'d','#3fd08f')+kpi(P.app,sum('app'),'Opened as app · '+days+'d','#e7a53a')+kpi(P.bell,DATA.alertsOn,'Phones with alerts','#e58ac0');
- $('#avg').textContent='peak '+n(Math.max(0,...D.map(x=>x.visitors)))+' · avg '+n(Math.round(sum('visitors')/Math.max(1,D.length)))+' / day · total '+n(sum('visitors'));
+ $('#kp').innerHTML=kpi(P.eye,t.visitors,'People today','#8b9dff',dlt)+kpi(P.usr,sum('new'),'New people · last '+days+' days','#3fd08f')+kpi(P.app,sum('app'),'Opened from home screen · '+days+' days','#e7a53a')+kpi(P.bell,DATA.alertsOn,'Phones getting alerts','#e58ac0');
+ summary(D,t,y,sum);
+ $('#avg').textContent='peak '+n(Math.max(0,...D.map(x=>x.visitors)))+' · avg '+(sum('visitors')/Math.max(1,D.length)).toFixed(1)+' / day · total '+n(sum('visitors'));
  // area chart
  const W=600,H=180,pad=8,mx=Math.max(4,...D.map(x=>x.visitors)),N=D.length,X=i=>N<2?W/2:pad+i*(W-2*pad)/(N-1),Y=v=>H-6-(v/mx)*(H-24);
  const pts=D.map((x,i)=>[X(i),Y(x.visitors)]),line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');

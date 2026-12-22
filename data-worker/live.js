@@ -202,8 +202,15 @@ export async function tickApi(ctx, s) {
     if (r) { const c = num(r.lastPrice); let pc = num(r.previousClose) ?? (c != null && num(r.change) != null ? c - num(r.change) : null);
       const F = await caFactors(), p0 = +num(r.pchange).toFixed(2), p = caAdj(sym, p0, F);
       if (p !== p0 && pc) pc = +(pc / F[sym]).toFixed(2);
-      return { s: sym, t: new Date().toISOString(), at: null, open: marketOpen(), c, ch: p !== p0 && pc ? +(c - pc).toFixed(2) : num(r.change) ?? (pc != null ? +(c - pc).toFixed(2) : null),
-        p, pc, src: "nse" }; }
+      const o = { s: sym, t: new Date().toISOString(), at: null, open: marketOpen(), c, ch: p !== p0 && pc ? +(c - pc).toFixed(2) : num(r.change) ?? (pc != null ? +(c - pc).toFixed(2) : null),
+        p, pc, src: "nse" };
+      // NSE's list moves every few seconds; Yahoo's quote moves with each trade, so use it while the market is open
+      if (o.open && pc) try {
+        const m = (await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}.NS?range=1d&interval=1m`, { headers: { "User-Agent": UA } })).json()).chart.result[0].meta;
+        const yc = m.regularMarketPrice, yt = m.regularMarketTime;
+        if (yc && Date.now() / 1000 - yt < 90 && yt >= (YT["s:" + sym] || 0) && Math.abs(yc / c - 1) < 0.03) { YT["s:" + sym] = yt; Object.assign(o, { c: +yc.toFixed(2), ch: +(yc - pc).toFixed(2), p: +((yc / pc - 1) * 100).toFixed(2), src: "live" }); }
+      } catch {}
+      return o; }
     const j = await nseJson("/api/quote-equity?symbol=" + encodeURIComponent(sym), "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie).catch(() => null);
     const p = j?.priceInfo;
     if (!p || num(p.lastPrice) == null) return await yahooTick(sym);
@@ -326,23 +333,36 @@ export async function ticksApi(s) {
   return [{ t: new Date(TR.at).toISOString(), open: true, q }];
 }
 
-// temporary probe (removed after checking which NSE pages answer)
-export async function nseProbe(sym) {
-  const cookie = await nseCookie(), o = {};
-  for (const [k, path, ref] of [
-    ["eqn", `/api/chart-databyindex?index=${encodeURIComponent(sym)}EQN`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
-    ["smn", `/api/chart-databyindex?index=${encodeURIComponent(sym)}SMN`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
-    ["stn", `/api/chart-databyindex?index=${encodeURIComponent(sym)}STN`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
-    ["ti", `/api/quote-equity?symbol=${encodeURIComponent(sym)}&section=trade_info`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
-    ["q", `/api/quote-equity?symbol=${encodeURIComponent(sym)}`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
-    ["mv", `/api/live-analysis-most-active-securities?index=value`, `/market-data/most-active-equities`],
-    ["vol", `/api/live-analysis-volume-gainers`, `/market-data/volume-gainers-spurts`],
-  ]) {
-    try { const j = await nseJson(path, ref, cookie); o[k] = JSON.stringify(j).slice(0, k === "ti" || k === "mv" ? 1500 : 500); } catch (e) { o[k] = String(e.message); }
-  }
-  const B = { "User-Agent": UA, Referer: "https://www.bseindia.com/", Origin: "https://www.bseindia.com", Accept: "application/json, text/plain, */*" };
-  for (const [k, u] of [["bdepth", "https://api.bseindia.com/BseIndiaAPI/api/MarketDepth/w?flag=&quotetype=EQ&scripcode=532540"], ["bsrch", "https://api.bseindia.com/BseIndiaAPI/api/PeerSmartSearch/w?Type=SS&text=" + encodeURIComponent(sym)], ["bint", "https://api.bseindia.com/BseIndiaAPI/api/StockReachGraph/w?scripcode=532540&flag=0&fromdate=&todate=&seriesid="]]) {
-    try { const r = await fetch(u, { headers: B }); o[k] = r.status + " " + (await r.text()).slice(0, 900); } catch (e) { o[k] = String(e.message); }
-  }
-  return o;
+
+// GET /active -> NSE's most traded stocks right now (by value and by volume) and volume spurts; cached 30 s
+export async function activeApi() {
+  const cache = caches.default, key = new Request("https://marketvedapro-data.cache/active");
+  const hit = await cache.match(key); if (hit) return [await hit.json()];
+  const cookie = await nseCookie();
+  const pick = r => ({ s: r.symbol, c: num(r.lastPrice ?? r.ltp), p: +num(r.pChange).toFixed(2), v: num(r.totalTradedVolumecsv ?? r.quantityTraded), val: num(r.totalTradedValuecsv) });
+  const [val, vol, sp] = await Promise.all([
+    nseJson("/api/live-analysis-most-active-securities?index=value", "/market-data/most-active-equities", cookie).catch(() => null),
+    nseJson("/api/live-analysis-most-active-securities?index=volume", "/market-data/most-active-equities", cookie).catch(() => null),
+    nseJson("/api/live-analysis-volume-gainers", "/market-data/volume-gainers-spurts", cookie).catch(() => null)]);
+  const body = { t: new Date().toISOString(), open: marketOpen(),
+    value: (val?.data || []).slice(0, 20).map(pick), volume: (vol?.data || []).slice(0, 20).map(pick),
+    spurts: (sp?.data || []).slice(0, 20).map(r => ({ s: r.symbol, c: num(r.ltp), p: +num(r.pChange).toFixed(2), x: r.week1AvgVolume ? +(parseVol(r.volume) / r.week1AvgVolume).toFixed(1) : null })) };
+  if (!body.value.length && !body.volume.length) return [{ error: "NSE didn't answer" }, 502];
+  await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + (body.open ? 30 : 600) } }));
+  return [body];
+}
+const parseVol = s => { const m = String(s || "").replace(/,/g, "").match(/([\d.]+)\s*(L|Cr)?/); return m ? +m[1] * (m[2] === "Cr" ? 1e7 : m[2] === "L" ? 1e5 : 1) : null; };
+
+// GET /goldsrc -> today's gold & silver from more than one source, for the Gold page's comparison card (cached 5 min)
+export async function goldSrcApi() {
+  const cache = caches.default, key = new Request("https://marketvedapro-data.cache/goldsrc");
+  const hit = await cache.match(key); if (hit) return [await hit.json()];
+  const y = async s => { const m = (await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1d&interval=5m`, { headers: { "User-Agent": UA } })).json()).chart.result[0].meta; return { v: m.regularMarketPrice, t: m.regularMarketTime }; };
+  const [dp, gc, si, fx] = await Promise.all([gold().catch(() => null), y("GC=F").catch(() => null), y("SI=F").catch(() => null), y("INR=X").catch(() => null)]);
+  const OZ = 31.1034768, out = { t: new Date().toISOString(), src: [] };
+  if (dp) out.src.push({ id: "dp", name: "dP Gold (Indian bullion, incl. 3% GST)", g24: dp.g24, g22: dp.g22, s: dp.s });
+  if (gc && fx) out.src.push({ id: "intl", name: "International price in ₹ (COMEX × USD/INR, before import duty & GST)", g24: Math.round(gc.v * fx.v / OZ * 10), s: si ? Math.round(si.v * fx.v / OZ * 1000) : null, usd: { gold: gc.v, silver: si?.v ?? null, inr: fx.v } });
+  if (!out.src.length) return [{ error: "no source answered" }, 502];
+  await cache.put(key, new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } }));
+  return [out];
 }
