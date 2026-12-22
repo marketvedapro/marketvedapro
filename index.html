@@ -503,6 +503,67 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .sheet,.arm,.drw aside,#sRes,.res{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .bar .mbtn{margin-right:14px}@media(max-width:440px){.bar .mbtn{margin-right:13px}}@media(max-width:350px){.bar .mbtn{margin-right:6px}}
 @media(max-width:350px){.bar .logo b{font-size:14.5px}.bar .logo img{width:26px;height:26px}.bar .logo i{font-size:9.5px;padding:2px 5px}.bar .ib{width:30px}}
+
+/* ============ Responsive layout: phone (default) · tablet (rail) · laptop (sidebar) · wide (sidebar + right panel) ============
+   Ads (later): every .ad slot is reserved in the layout but hidden until <html class="ads-on">. Slots:
+   rail-top 300x250 · rail-tall 300x600 (wide screens) · feed (in-page, phones and tablets). */
+.ad{display:none}
+html.ads-on .ad{display:block;margin:0 auto 12px;border-radius:12px;overflow:hidden;background:var(--sf);border:1px dashed var(--ln);text-align:center}
+html.ads-on .ad::before{content:"Advertisement";display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:4px 0}
+html.ads-on .adf{max-width:728px;min-height:100px}
+#rail{display:none}
+@media(min-width:768px){
+ body{padding-bottom:24px;padding-left:var(--navW)}
+ :root{--navW:92px}
+ .top{left:0}
+ .bar{max-width:none;padding-left:16px;padding-right:16px}
+ .dock{left:0;right:auto;bottom:0;top:var(--hdrH,96px);width:var(--navW);border-top:0;border-right:1px solid var(--ln);padding:10px 6px calc(10px + env(safe-area-inset-bottom));overflow-y:auto;scrollbar-width:none}
+ .dock nav{max-width:none;flex-direction:column;gap:2px;overflow:visible}
+ .dock a{flex:0 0 auto;padding:8px 0;font-size:11px;border-radius:12px}
+ .dock a.xw{display:flex}
+ .dock a:hover{color:var(--ink)}
+ .wrap{max-width:1040px;padding:0 24px}
+ /* feed pages: cards sit side by side, everything else spans the row */
+ #p-today.on,#p-markets.on,#p-fno.on,#p-picks.on,#p-allot.on,#p-watch.on,#p-news.on,#p-tomorrow.on,#p-events.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+ #p-today.on>*,#p-markets.on>*,#p-fno.on>*,#p-picks.on>*,#p-allot.on>*,#p-watch.on>*,#p-news.on>*,#p-tomorrow.on>*,#p-events.on>*{grid-column:1/-1;margin-bottom:0;min-width:0}
+ #p-today.on>.card,#p-markets.on>.card,#p-picks.on>.card,#p-allot.on>.card,#p-tomorrow.on>.card,#p-news.on>.card{grid-column:auto}
+ #p-today.on>.nws,#p-markets.on>.card:last-child:nth-child(odd){grid-column:1/-1}
+ #ipList,#twList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+ #ipList>*,#twList>*{margin-bottom:0;min-width:0}
+ #ipList>:not(.card):not(.ipc):not(a),#twList>:not(.card){grid-column:1/-1}
+ .mgrid{grid-template-columns:repeat(4,1fr)}
+ .grid2{gap:16px}
+ #arFw{right:24px;bottom:24px}
+}
+@media(min-width:1100px){
+ :root{--navW:228px}
+ .dock{padding:14px 12px}
+ .dock a{flex-direction:row;justify-content:flex-start;gap:12px;padding:6px 10px;font-size:14px;font-weight:500}
+ .dock a i{width:36px;height:32px;border-radius:10px;flex:none}
+ .dock a.on{background:color-mix(in srgb,var(--k) 12%,transparent)}
+ .dock a.on i{background:transparent}
+ .wrap{max-width:1120px;padding:0 32px}
+ .mgrid{grid-template-columns:repeat(5,1fr)}
+ /* stock page: the chart and tabs get the room; the cards inside a tab pair up */
+ #p-stock .sppane[hidden]{display:none}
+ #p-stock .sppane:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+ #p-stock .sppane:not([hidden])>*{margin-bottom:0;min-width:0}
+ #p-stock .sppane:not([hidden])>:not(.card){grid-column:1/-1}
+}
+@media(min-width:1800px){#ipList{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1400px){
+ body{padding-right:340px}
+ #rail{display:block;position:fixed;right:0;top:var(--hdrH,96px);bottom:0;width:340px;padding:16px 24px 24px 8px;overflow-y:auto;scrollbar-width:thin}
+ #rail .card{margin-bottom:14px}
+ #rail h3{font:700 13px Hind,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+ .rlx{display:flex;justify-content:space-between;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--ln);text-decoration:none;color:var(--ink);font-size:14px;gap:8px}
+ .rlx:last-child{border-bottom:0}
+ .rlx small{color:var(--mut);font-size:12px}
+ html.ads-on #rail .ad{width:300px}
+ html.ads-on #adTop{min-height:250px}
+ html.ads-on #adTall{min-height:600px;position:sticky;top:0}
+ #arFw{right:364px}
+}
 </style>
 </head>
 <body><noscript><main style="padding:20px;font-family:sans-serif;max-width:760px"><h1>MarketVedaPro (Market Veda Pro)</h1><p>MarketVedaPro is a free Indian stock market website and app. It shows live NSE and BSE share prices, top gainers and losers, sector moves, IPO dates, GMP, subscription and family allotment status, F&amp;O lot sizes, daily 24K and 22K gold and silver rates, market news, stock picks screens and Ask Arth, an AI helper in English and Telugu. It is for study and information only and does not give buy or sell advice.</p><p><a href="/share-market-today/">Share market today</a> · <a href="/ipo/">IPO list</a> · <a href="/gold-rate-today/">Gold rate today</a> · <a href="/privacy/">Privacy policy</a></p></main></noscript>
@@ -516,6 +577,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 <div class="tick" aria-label="Index prices"><div class="tr" id="tick"></div></div></header>
 <div id="drW" class="drw" aria-hidden="true"><aside id="drA" role="dialog" aria-modal="true" aria-label="Menu"></aside></div>
 
+<aside id="rail" aria-label="Market at a glance"><div class="card" id="rlIdx"></div><div class="ad" id="adTop" data-ad="rail-top"></div><div class="card" id="rlIpo"></div><div class="card" id="rlMov"></div><div class="ad" id="adTall" data-ad="rail-tall"></div></aside>
 <main class="wrap">
   <section class="page" id="p-today"></section>
   <section class="page" id="p-tomorrow"></section>
@@ -2050,7 +2112,19 @@ function show(){const k=location.hash.slice(1)||'today';if(k.startsWith('stock-'
  const ok=[...PAGES,...XPAGES].some(p=>p[0]===k)?k:'today';document.documentElement.dataset.sec=ok;
  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+ok));document.querySelectorAll('#dock a').forEach(a=>{const nar=matchMedia('(max-width:620px)').matches,tgt=MORE_OF.has(ok)||(nar&&!DOCK_MAIN.has(ok))?'more':ok,on=a.dataset.k===tgt;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo(0,0)}
 addEventListener('hashchange',()=>{if($('#sheetW').classList.contains('on'))closeSheet();show();if(location.hash==='#events'&&D)renderEvents2();if(location.hash==='#account')renderAccount()});
-function renderAll(){setTimeout(()=>{drawActive();loadActive()},0);renderTicker();renderToday();renderTomorrow();renderFno();renderMarkets();renderStocks();renderPicks();renderIpos();renderAllot();renderGold();renderWatch();renderFaq();renderMore();renderAccount();if(location.hash==='#events')renderEvents2()}
+
+/* ---- right panel on wide screens (indices, IPO dates, top movers) + ad slots that stay hidden until ads are switched on ---- */
+const ADS={on:false};if(ADS.on)document.documentElement.classList.add('ads-on');
+function renderRail(){if(!D||innerWidth<1400)return;const N={NIFTY:'Nifty 50',SENSEX:'Sensex',BANKNIFTY:'Bank Nifty',MIDCAP:'Midcap 100',SMALLCAP:'Smallcap 100',VIX:'India VIX'};
+ const ix=Object.entries(D.idx||{}).filter(([k])=>N[k]).map(([k,v])=>`<a class="rlx" href="#markets"><span>${N[k]}</span><span>${f2(v.c)} <b class="${cls(v.p)}">${pc(v.p)}</b></span></a>`).join('');
+ const a=$('#rlIdx');if(a)a.innerHTML=`<h3>Markets now</h3>${ix}`;
+ const ip=(D.ipos||[]).filter(i=>['open','upcoming','allot','closed'].includes(i.st)).slice(0,6).map(i=>`<a class="rlx" href="#ipos"><span>${esc(i.n.replace(/ Limited$/,''))}</span><small>${i.st==='open'?'closes '+esc(i.close||''):i.st==='upcoming'?'opens '+esc(i.open||''):'allotment '+esc(i.allot||'')}</small></a>`).join('');
+ const b=$('#rlIpo');if(b)b.innerHTML=`<h3>IPO dates</h3>${ip||'<p class="mut">No live IPOs right now.</p>'}`;
+ const st=(D.stocks||[]).filter(x=>x.p!=null&&x.c>20).slice().sort((x,y)=>y.p-x.p),mv=[...st.slice(0,4),...st.slice(-3).reverse()].map(x=>`<a class="rlx" href="#stock-${encodeURIComponent(x.s)}"><span>${esc(x.s)}</span><b class="${cls(x.p)}">${pc(x.p)}</b></a>`).join('');
+ const c=$('#rlMov');if(c)c.innerHTML=`<h3>Top movers</h3>${mv}`}
+function placeAds(){if(!ADS.on)return;[['#p-today>.band','feed'],['#p-ipos>.band','feed'],['#p-markets>.band','feed']].forEach(([q,n])=>{const e=document.querySelector(q);if(e&&!(e.nextElementSibling&&e.nextElementSibling.classList.contains('ad')))e.insertAdjacentHTML('afterend',`<div class="ad adf" data-ad="${n}"></div>`)})}
+addEventListener('resize',()=>{clearTimeout(renderRail.t);renderRail.t=setTimeout(renderRail,200)});setInterval(()=>{if(document.visibilityState==='visible')renderRail()},5000);
+function renderAll(){setTimeout(()=>{drawActive();loadActive();try{renderRail();placeAds()}catch(e){}},0);renderTicker();renderToday();renderTomorrow();renderFno();renderMarkets();renderStocks();renderPicks();renderIpos();renderAllot();renderGold();renderWatch();renderFaq();renderMore();renderAccount();if(location.hash==='#events')renderEvents2()}
 let X2=null;
 function loadX(){return fetch('data/legacy.json?'+Math.floor(Date.now()/60000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.updated)X2=j}).catch(()=>{})}
 /* Live prices from the data service (NSE, about once a minute in market hours). The GitHub data file
