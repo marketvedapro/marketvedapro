@@ -325,3 +325,20 @@ export async function ticksApi(s) {
   }
   return [{ t: new Date(TR.at).toISOString(), open: true, q }];
 }
+
+// temporary probe (removed after checking which NSE pages answer)
+export async function nseProbe(sym) {
+  const cookie = await nseCookie(), o = {};
+  for (const [k, path, ref] of [
+    ["eqn", `/api/chart-databyindex?index=${encodeURIComponent(sym)}EQN`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
+    ["smn", `/api/chart-databyindex?index=${encodeURIComponent(sym)}SMN`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
+    ["stn", `/api/chart-databyindex?index=${encodeURIComponent(sym)}STN`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
+    ["ti", `/api/quote-equity?symbol=${encodeURIComponent(sym)}&section=trade_info`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
+    ["q", `/api/quote-equity?symbol=${encodeURIComponent(sym)}`, `/get-quotes/equity?symbol=${encodeURIComponent(sym)}`],
+    ["mv", `/api/live-analysis-most-active-securities?index=value`, `/market-data/most-active-equities`],
+    ["vol", `/api/live-analysis-volume-gainers`, `/market-data/volume-gainers-spurts`],
+  ]) {
+    try { const j = await nseJson(path, ref, cookie); o[k] = JSON.stringify(j).slice(0, k === "ti" || k === "mv" ? 1500 : 500); } catch (e) { o[k] = String(e.message); }
+  }
+  return o;
+}

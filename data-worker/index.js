@@ -5,7 +5,7 @@
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
 
 import { pushApi, pushCron, dataKick } from "./push.js";
-import { liveApi, tickApi, ticksApi, ipoLiveApi, ocApi } from "./live.js";
+import { liveApi, tickApi, ticksApi, ipoLiveApi, ocApi, nseProbe } from "./live.js";
 import { companiesApi, checkApi } from "./allot.js";
 import { adminApi } from "./admin.js";
 import { aiApi } from "./ai.js";
@@ -83,6 +83,7 @@ export default {
       if (url.pathname === "/check" && req.method === "POST") { const [b, st] = await checkApi(req); return out(req, b, st || 200); }
       if (url.pathname === "/ipolive") { const [b, st] = await ipoLiveApi(ctx); return out(req, b, st || 200); }
       if (url.pathname === "/oc") { const [b, st] = await ocApi(ctx, s, url.searchParams.get("e"), +url.searchParams.get("n") || 0); return out(req, b, st || 200, b.open ? 20 : 300); }
+      if (url.pathname === "/dbg/nse") return out(req, await nseProbe(url.searchParams.get("s") || "TCS"), 200);
       if (url.pathname === "/ticks") { const [b, st] = await ticksApi(url.searchParams.get("s")); return out(req, b, st || 200); }
       if (url.pathname === "/tick") { const [b, st] = await tickApi(ctx, s); return out(req, b, st || 200); }
       if (url.pathname === "/v" || url.pathname === "/fb" || url.pathname.startsWith("/admin/")) { const [b, st] = await adminApi(req, env, url.pathname); return out(req, b, st || 200); }
