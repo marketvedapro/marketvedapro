@@ -366,3 +366,16 @@ export async function goldSrcApi() {
   await cache.put(key, new Response(JSON.stringify(out), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } }));
   return [out];
 }
+
+// temporary probe
+export async function nseProbe2(sym) {
+  const cookie = await nseCookie(), o = { t: new Date().toISOString() };
+  for (const [k, path, ref] of [
+    ["gq", `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolData&marketType=N&series=EQ&symbol=${sym}`, `/get-quotes/equity?symbol=${sym}`],
+    ["gid", `/api/NextApi/apiClient?functionName=getIndexData&&type=All`, `/market-data/live-market-indices`],
+    ["gmi", `/api/NextApi/apiClient?functionName=getMarketStatistics`, `/`],
+    ["gch", `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolChartData&symbol=${sym}EQN&days=1D`, `/get-quotes/equity?symbol=${sym}`],
+    ["ich", `/api/NextApi/apiClient?functionName=getGraphChart&type=NIFTY%2050&flag=1D`, `/`],
+  ]) { try { const j = await nseJson(path, ref, cookie); o[k] = JSON.stringify(j).slice(0, 700); } catch (e) { o[k] = String(e.message); } }
+  return o;
+}
