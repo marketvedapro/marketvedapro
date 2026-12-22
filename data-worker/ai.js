@@ -8,7 +8,8 @@ const PER_DEVICE = 8, PER_DAY = 100;
 const MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/google/gemma-3-12b-it", "@cf/meta/llama-3.1-8b-instruct-fast"];
 const STOP = new Set(["india", "indian", "bank", "limited", "industries", "the", "and", "power", "finance", "financial", "capital",
   "services", "motors", "steel", "energy", "life", "infra", "global", "national", "state", "first", "new", "best", "good", "share",
-  "stock", "stocks", "price", "market", "today", "what", "about", "with", "from", "this", "that", "which", "will", "gold", "silver", "silver", "nifty"]);
+  "stock", "stocks", "price", "market", "today", "what", "about", "with", "from", "this", "that", "which", "will", "gold", "silver", "nifty",
+  "current", "latest", "value", "rate", "level", "performance", "quote", "live", "high", "high", "show", "tell", "much", "does", "doing", "how", "share", "shares", "company", "trading", "status", "news", "results", "update", "right", "sensex", "index", "points"]);
 let MK = { t: 0, d: null };
 
 async function marketData() {
