@@ -200,17 +200,52 @@ def rhp_pdf(url):
     return raw
 
 
+def _placed(pg):
+    """Image XObject names drawn on a page, with the top edge of each (0 = page bottom, 1 = page top)."""
+    from pypdf.generic import ContentStream
+    H = float(pg.mediabox.height) or 1
+    xo = (pg.get('/Resources') or {}).get('/XObject') or {}
+    xo = xo.get_object() if hasattr(xo, 'get_object') else xo
+    out, st, m = [], [], [1, 0, 0, 1, 0, 0]
+    try:
+        ops = ContentStream(pg.get_contents(), pg.pdf).operations
+    except Exception:
+        return out
+    for args, op in ops:
+        if op == b'q':
+            st.append(m[:])
+        elif op == b'Q' and st:
+            m = st.pop()
+        elif op == b'cm' and len(args) == 6:
+            a, b, c, d, e, f = [float(x) for x in args]
+            m = [a * m[0] + b * m[2], a * m[1] + b * m[3], c * m[0] + d * m[2], c * m[1] + d * m[3], e * m[0] + f * m[2] + m[4], e * m[1] + f * m[3] + m[5]]
+        elif op == b'Do' and args:
+            o = xo.get(args[0])
+            o = o.get_object() if o is not None else None
+            if o is not None and o.get('/Subtype') == '/Image':
+                top = (m[5] + max(m[3], 0)) / H
+                out.append((str(args[0]).lstrip('/'), top))
+    return out
+
+
 def rhp_logo(raw):
-    """The company logo printed on the RHP cover (page 1): the first picture there that is logo-sized and not blank."""
+    """The company logo on the RHP cover: the highest picture on page 1 that is logo-sized, not blank, not the QR code.
+    Lead managers' logos sit lower on the cover, so only the top part of the page is used."""
     from pypdf import PdfReader
-    from PIL import ImageStat
+    from PIL import ImageStat, ImageChops, Image
     rd = PdfReader(io.BytesIO(raw))
     for pg in rd.pages[:2]:
         try:
-            imgs = list(pg.images)
+            imgs = {f.name.rsplit('.', 1)[0]: f for f in pg.images}
         except Exception:
             continue
-        for f in imgs[:6]:
+        placed = sorted(_placed(pg), key=lambda t: -t[1])
+        for name, top in placed:
+            if top < 0.6:
+                break
+            f = imgs.get(name)
+            if f is None:
+                continue
             try:
                 im = f.image.convert('RGBA')
             except Exception:
@@ -218,20 +253,17 @@ def rhp_logo(raw):
             w, h = im.size
             if w < 40 or h < 24 or w > 3000 or h > 3000 or max(w / h, h / w) > 5:
                 continue
-            a = im.getchannel('A')
-            bb = a.getbbox()
+            bb = im.getchannel('A').getbbox()
             if bb and bb != (0, 0) + im.size:
                 im = im.crop(bb)
-            # trim a plain white margin
             rgb = im.convert('RGB')
-            from PIL import ImageChops, Image
             diff = ImageChops.difference(rgb, Image.new('RGB', rgb.size, (255, 255, 255))).convert('L').point(lambda v: 255 if v > 18 else 0)
             bb = diff.getbbox()
             if not bb:
                 continue
             im = im.crop(bb)
             st = ImageStat.Stat(im.convert('L'), mask=im.getchannel('A'))
-            if st.mean[0] > 232 or st.stddev[0] < 12:  # white-on-white or a flat block
+            if st.mean[0] > 232 or st.stddev[0] < 12:
                 continue
             w, h = im.size
             if w < 32 or h < 20 or is_qr(im):
@@ -259,7 +291,7 @@ def rhp_logos(ipos, info, budget):
         if time.time() - start > budget:
             break
         d = info.get(i['id'])
-        if d and d.get('rlv') != 2:
+        if d and d.get('rlv') != 3:
             d.pop('rlt', None)
             if d.get('lgs') == 'rhp':
                 for x in ('lg', 'lgq', 'lgs', 'lgt'):
@@ -268,7 +300,7 @@ def rhp_logos(ipos, info, budget):
             continue
         if d.get('lg') and d.get('lgq', 0) >= 64:
             continue
-        d['rlt'], d['rlv'] = int(time.time()), 2
+        d['rlt'], d['rlv'] = int(time.time()), 3
         try:
             raw = rhp_pdf(i['rhp'])
             im = rhp_logo(raw) if raw else None
