@@ -376,6 +376,8 @@ export async function nseProbe2(sym) {
     ["gmi", `/api/NextApi/apiClient?functionName=getMarketStatistics`, `/`],
     ["gch", `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolChartData&symbol=${sym}EQN&days=1D`, `/get-quotes/equity?symbol=${sym}`],
     ["ich", `/api/NextApi/apiClient?functionName=getGraphChart&type=NIFTY%2050&flag=1D`, `/`],
-  ]) { try { const j = await nseJson(path, ref, cookie); o[k] = JSON.stringify(j).slice(0, 700); } catch (e) { o[k] = String(e.message); } }
+    ["gqs", `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolData&marketType=N&series=SM&symbol=WTICAB`, `/get-quotes/equity?symbol=WTICAB`],
+    ["gchs", `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolChartData&symbol=WTICABSMN&days=1D`, `/get-quotes/equity?symbol=WTICAB`],
+  ]) { try { const j = await nseJson(path, ref, cookie); o[k] = k === "gq" ? j : JSON.stringify(j).slice(0, 700); } catch (e) { o[k] = String(e.message); } }
   return o;
 }
