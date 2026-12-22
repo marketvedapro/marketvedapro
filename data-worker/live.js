@@ -391,10 +391,12 @@ export async function nseQuote(sym, cookie, maxAge = 900) {
 // 1-day chart from NSE (works for SME and new listings too); index charts by NSE index name
 export async function nseDayChart(sym, idx) {
   const cookie = await nseCookie();
-  const path = idx ? `/api/NextApi/apiClient?functionName=getGraphChart&type=${encodeURIComponent(sym)}&flag=1D`
-    : `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolChartData&symbol=${encodeURIComponent(sym + (seriesOf(sym)[0] || "EQ"))}N&days=1D`;
-  const j = await nseJson(path, idx ? "/" : "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie);
-  const g = (idx ? j?.data?.grapthData : j?.grapthData) || [];
+  let g = [];
+  if (idx) g = (await nseJson(`/api/NextApi/apiClient?functionName=getGraphChart&type=${encodeURIComponent(sym)}&flag=1D`, "/", cookie))?.data?.grapthData || [];
+  else for (const se of seriesOf(sym)) { // SME shares trade as SM/ST, some as BE
+    g = (await nseJson(`/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolChartData&symbol=${encodeURIComponent(sym + se)}N&days=1D`, "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie).catch(() => null))?.grapthData || [];
+    if (g.length > 1) break;
+  }
   const t = [], c = []; let last = 0;
   for (const r of g) { const ts = Math.floor(r[0] / 1000) - 19800, v = num(r[1]); if (!v || ts <= last) continue; last = ts; t.push(ts); c.push(v); } // NSE stamps are IST shown as UTC
   if (t.length < 2) return null;

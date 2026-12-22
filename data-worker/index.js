@@ -109,7 +109,7 @@ export default {
       } else if (url.pathname === "/info") {
         body = await info(s); age = 900;
       } else return out(req, { error: "not found" }, 404);
-      if (!body) return out(req, { error: "no data" }, 404);
+      if (!body || (body.c && body.c.length < 2 && url.pathname === "/chart")) return out(req, { error: "no data" }, 404);
       const res = out(req, body, 200, age);
       ctx.waitUntil(cache.put(key, res.clone()));
       return res;
