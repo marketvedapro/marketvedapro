@@ -72,17 +72,49 @@ h2{font:800 22px/1.25 Martel,Georgia,serif;margin:30px 0 4px}
 .end{margin:30px 0 0;padding:22px 18px;border-radius:22px;background:linear-gradient(160deg,#211d3a,#15171c 75%);border:1px solid rgba(169,155,255,.25)}
 .end h2{margin-top:0}
 .fine{color:var(--mut);font-size:12px;margin:22px 0 calc(24px + env(safe-area-inset-bottom))}
+.intro,.itx{display:contents}
+.top>*{flex:none}
 @media(min-width:640px){.feat{grid-template-columns:repeat(3,minmax(0,1fr))}.f.wide{grid-column:auto}}
+/* tablet */
+@media(min-width:768px){
+ .wrap{max-width:960px;padding:0 28px}
+ .top{padding-left:max(28px,calc((100% - 960px)/2 + 28px));padding-right:max(28px,calc((100% - 960px)/2 + 28px))}
+ .hero{height:clamp(240px,34vh,320px)}
+ h1{font-size:clamp(40px,5.4vw,52px)}
+ .lead{font-size:17.5px}
+ .steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .steps li{grid-template-columns:1fr;gap:8px;padding:16px}
+ .end{padding:30px 28px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 24px}
+ .end h2,.end .lead{grid-column:1}.end .cta{grid-column:2;grid-row:1/3;margin:0}
+ h2{font-size:26px;margin-top:44px}
+}
+/* laptop: text beside the animated hero */
+@media(min-width:1024px){
+ .wrap{max-width:1180px;padding:0 40px}
+ .top{padding-left:max(40px,calc((100% - 1180px)/2 + 40px));padding-right:max(40px,calc((100% - 1180px)/2 + 40px))}
+ .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:48px;align-items:center;min-height:min(640px,calc(100vh - 120px));padding:24px 0}
+ .itx{display:block}
+ .hero{position:relative;top:auto;order:2;height:min(440px,58vh);margin:0}
+ h1{font-size:clamp(46px,4.4vw,60px);margin-top:0}
+ .feat{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ .f{padding:16px}.f.wide{grid-column:auto}
+ .f b{font-size:16px}.f p{font-size:13.5px}
+}
+@media(min-width:1600px){.wrap{max-width:1320px}.top{padding-left:calc((100% - 1320px)/2 + 40px);padding-right:calc((100% - 1320px)/2 + 40px)}}
 </style>
 </head>
 <body>
 <header class="top"><a class="logo" href="./#today" data-go><img src="icons/icon-192.png" alt=""><b>MarketVeda</b><i>PRO</i></a><a class="skip" href="./#today" data-go>Skip</a></header>
 <main class="wrap">
+  <section class="intro">
   <div class="hero"><canvas id="cv" aria-hidden="true"></canvas><span class="bar" id="pb"></span></div>
+  <div class="itx">
   <h1>Know more. Invest smarter.</h1>
   <p class="lead">Every Indian market number that matters, in one free app: live stocks, tomorrow's signals, F&amp;O, IPOs with family allotment, and gold and silver rates.</p>
   <div class="cta"><a class="btn pri" href="./#today" data-go>Open MarketVedaPro</a><a class="btn" href="#features">See everything</a></div>
   <div class="trust"><span>Free</span><span>Every NSE stock</span><span>PANs stay on your phone</span></div>
+  </div>
+  </section>
 
   <h2 id="features">Everything in MarketVedaPro</h2>
   <p class="h2s">Tap any one to open it.</p>
@@ -143,7 +175,7 @@ const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
 const NOTE=['#a99bff','#d99a66','#4cb9e6','#e85aa3','#f3a03f','#bdb8a6','#e7c350','#a99bff'].map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
 let SP=0,sp=0;const prog=()=>{const m=document.documentElement.scrollHeight-innerHeight;SP=m>0?Math.min(1,Math.max(0,scrollY/m)):0};addEventListener('scroll',prog,{passive:true});prog();
 const colAt=p=>{const f=p*(NOTE.length-1),i=Math.min(NOTE.length-2,Math.floor(f)),u=f-i;return NOTE[i].map((v,j)=>Math.round(v+(NOTE[i+1][j]-v)*u))};
-function frame(now){const t=(now-t0)/1000;sp+=(SP-sp)*(reduce?1:.12);const intro=reduce?1:ease(t/1.2),draw=Math.min(1,.35+sp*1.3)*intro,rise=(.1+.9*sp)*intro;
+function frame(now){const t=(now-t0)/1000;sp+=(SP-sp)*(reduce?1:.12);const intro=reduce?1:ease(t/1.2),wd=innerWidth>=1024,draw=(wd?1:Math.min(1,.35+sp*1.3))*intro,rise=(wd?1:(.1+.9*sp))*(reduce?1:ease(t/2.2));
  const C=colAt(sp),cs=a=>`rgba(${C},${a})`;document.getElementById('pb').style.width=(sp*100)+'%';document.getElementById('pb').style.background=`rgb(${C})`;
  cv.parentNode.style.borderColor=cs(.4);
  cx.clearRect(0,0,W,H);
