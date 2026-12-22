@@ -340,5 +340,9 @@ export async function nseProbe(sym) {
   ]) {
     try { const j = await nseJson(path, ref, cookie); o[k] = JSON.stringify(j).slice(0, k === "ti" || k === "mv" ? 1500 : 500); } catch (e) { o[k] = String(e.message); }
   }
+  const B = { "User-Agent": UA, Referer: "https://www.bseindia.com/", Origin: "https://www.bseindia.com", Accept: "application/json, text/plain, */*" };
+  for (const [k, u] of [["bdepth", "https://api.bseindia.com/BseIndiaAPI/api/MarketDepth/w?flag=&quotetype=EQ&scripcode=532540"], ["bsrch", "https://api.bseindia.com/BseIndiaAPI/api/PeerSmartSearch/w?Type=SS&text=" + encodeURIComponent(sym)], ["bint", "https://api.bseindia.com/BseIndiaAPI/api/StockReachGraph/w?scripcode=532540&flag=0&fromdate=&todate=&seriesid="]]) {
+    try { const r = await fetch(u, { headers: B }); o[k] = r.status + " " + (await r.text()).slice(0, 900); } catch (e) { o[k] = String(e.message); }
+  }
   return o;
 }
