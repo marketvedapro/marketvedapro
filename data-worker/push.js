@@ -267,10 +267,11 @@ function ipoEvents(L, now, pub = {}) {
     const tmr = dmy(new Date(now.getTime() + 864e5));
     if (day && i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${ik(i)}-${td}`, old: `up-${i.id}-${td}`, type: "ipo", t: `🗓️ ${short(i.n)} IPO opens tomorrow`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
     const ad = daysSince(i.allot, now);
-    // "allotment is out": the moment the registrar puts the IPO up (checked every 5 minutes); only if the registrar
-    // can't be read, fall back to the date (NSE status "allot" the day after, or 9 PM on the allotment day)
+    // "allotment is out": only when the registrar actually lists the IPO (checked every 5 minutes). The allotment date
+    // alone is never taken as proof (registrars often post late at night or the next day). Only if the registrar still
+    // can't be read or matched by noon the day AFTER the allotment date do we send it, when results are out for sure.
     const p = pub[ik(i)];
-    if (p === true || (p == null && ((i.st === "allot" && ad != null && ad >= 1 && ad <= 3) || (i.allot === td && m >= 21 * 60))) || (p === false && ad != null && ad >= 1 && ad <= 3 && m >= 12 * 60)) // last case: name not matched on the registrar's list
+    if (p === true || (p !== true && ad != null && ad >= 1 && ad <= 3 && m >= 12 * 60))
       out.push({ id: `al-${ik(i)}`, old: `al-${i.id}`, type: "ipo", t: `🎯 ${short(i.n)} allotment is out`, k: "allot", sticky: 1, a: [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }],
         b: p === true ? `Results are out now on ${regShort(i.reg)}. Tap to check if you got shares${i.list ? ` · lists ${i.list}` : ""}.` : `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot" });
     if (day && i.list === td && m < 11 * 60) out.push({ id: `ls-${ik(i)}-${td}`, old: `ls-${i.id}-${td}`, type: "ipo", t: `🔔 ${short(i.n)} lists today at 10 AM`, k: "ipo", a: [{ a: "ipo", t: "Listing price", u: SITE + "#ipos" }], b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
