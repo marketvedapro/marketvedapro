@@ -1590,7 +1590,7 @@ function renderAccount(){const el=$('#p-account');if(!el)return;const u=SB.sess&
    else if(ACV==='fp'){await SB.recover(e);SB.fpE=e;ACV='fp2';renderAccount();N('Code sent to '+e+'. Check spam too.',1)}
    else if(ACV==='fp2'){const c=$('#acC').value.replace(/\s/g,'');await SB.verifyRecovery(SB.fpE,c);await SB.setPassword(p);await SB.afterIn();ACV='in';toastMsg('Password changed. You are signed in.')}}
   catch(x){N(nice(String(x.message||x)));const bb=$('#acGo');if(bb){bb.classList.remove('busy');bb.disabled=false}}};
- const gg=$('#acG');if(gg){gg.onclick=()=>{gg.classList.add('busy');gg.disabled=true;location.href=SB_URL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname)};gsiButton(gg)}
+ const gg=$('#acG');if(gg){gg.onclick=()=>{gg.classList.add('busy');gg.disabled=true;location.href=SB_URL+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+location.pathname)};window.gsiButton(gg)}
  if(SB.google==null){SB.google=0;fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:SB_KEY}}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.external&&j.external.google){SB.google=1;if(!(SB.sess&&SB.sess.user))renderAccount()}}).catch(()=>{})}
  el.querySelectorAll('input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')$('#acGo').click()});axEyes(el)}
 function axField(id,type,ac,label,ic,eye){return `<label class="axf"><span class="axfi">${axi(ic)}</span><input id="${id}" type="${type}" autocomplete="${ac}" placeholder=" "${type==='email'?' inputmode="email" autocapitalize="off"':''}${id==='acC'?' inputmode="numeric" maxlength="6"':''}><span class="axfl">${label}</span>${eye?`<button type="button" class="axeye" data-eye="${id}" aria-label="Show password">${axi('eye')}</button>`:''}</label>`}
@@ -1599,13 +1599,13 @@ function toastMsg(m){let t=$('#mvpToast');if(!t){t=document.createElement('div')
 // Google sign-in on marketvedapro.com itself (Google shows our site, not the Supabase address); the old redirect button stays as the fallback
 const GCID='519765626495-m9jpm7rmd3go8eao92ise9f513a4ovd7.apps.googleusercontent.com';let GSI=null;
 function gsiLoad(){return GSI||(GSI=new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.id)return ok();const t=document.createElement('script');t.src='https://accounts.google.com/gsi/client';t.async=true;t.onload=()=>ok();t.onerror=()=>{GSI=null;no()};document.head.appendChild(t);setTimeout(()=>{GSI=null;no()},8000)}))}
-async function gsiButton(gg){try{await gsiLoad()}catch(e){return}if(!gg.isConnected)return;
+window.gsiButton=async function(gg){try{await gsiLoad()}catch(e){return}if(!gg.isConnected)return;
  const raw=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
  const hashed=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,'0')).join('');
  google.accounts.id.initialize({client_id:GCID,nonce:hashed,ux_mode:'popup',context:'signin',itp_support:true,callback:async r=>{try{const j=await SB.call('/auth/v1/token?grant_type=id_token',{method:'POST',headers:SB.hdr(),body:JSON.stringify({provider:'google',id_token:r.credential,nonce:raw})});SB.keep(j);await SB.afterIn();toastMsg('You are signed in')}catch(e){N('Google sign-in did not finish: '+e.message)}}});
  const box=document.createElement('div');box.className='axgsi';gg.after(box);
  google.accounts.id.renderButton(box,{type:'standard',theme:'outline',size:'large',shape:'pill',text:'continue_with',logo_alignment:'center',width:Math.min(400,Math.max(220,gg.offsetWidth||320))});
- gg.style.display='none';const alt=document.createElement('button');alt.type='button';alt.className='axgalt';alt.textContent='Google button not working? Try the other way';alt.onclick=()=>{gg.style.display='';gg.click()};box.after(alt)}
+ gg.style.display='none';const alt=document.createElement('button');alt.type='button';alt.className='axgalt';alt.textContent='Google button not working? Try the other way';alt.onclick=()=>{gg.style.display='';gg.click()};box.after(alt)};
 // confirmation link landing back here (#access_token=…): sign in straight away
 (()=>{const h=location.hash;if(/^#error=|&error_description=/.test(h)){const q=new URLSearchParams(h.slice(1));history.replaceState(null,'',location.pathname+'#account');setTimeout(()=>toastMsg('Sign-in did not finish: '+(q.get('error_description')||q.get('error')||'try again').replace(/\+/g,' ').slice(0,90)),600);return}if(!/access_token=/.test(h))return;const q=new URLSearchParams(h.slice(1));const at=q.get('access_token'),rt=q.get('refresh_token');if(!at)return;
  history.replaceState(null,'',location.pathname+'#account');
