@@ -248,8 +248,8 @@ async function allotOnRegistrar(env, L, now) {
 const ik = i => String(i.n || i.id).toLowerCase().replace(/\b(limited|ltd|ipo|the)\b/g, "").replace(/[^a-z0-9]/g, "").slice(0, 16) || i.id;
 function ipoEvents(L, now, pub = {}) {
   const m = now.getUTCHours() * 60 + now.getUTCMinutes();
-  if (m < 8 * 60 + 30 || m >= 23 * 60) return []; // no IPO alerts at night (allotment results can come out till about 10 PM)
-  const day = m < 21 * 60; // only "allotment is out" goes out after 9 PM
+  if (m >= 90 && m < 8 * 60 + 30) return []; // nothing between 1:30 AM and 8:30 AM
+  const day = m >= 8 * 60 + 30 && m < 21 * 60; // 9 PM to 1:30 AM: only "allotment is out" (registrars often post results late at night)
   const td = dmy(now), out = [];
   for (const i of L.ipos || []) {
     const sub = i.sub != null ? ` · ${(+i.sub).toFixed(2)}x subscribed` : "", pr = i.pr || "";
