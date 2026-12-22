@@ -255,6 +255,15 @@ function ipoEvents(L, now, pub = {}) {
     const sub = i.sub != null ? ` · ${(+i.sub).toFixed(2)}x subscribed` : "", pr = i.pr || "";
     if (day && i.open === td && i.st === "open") out.push({ id: `op-${ik(i)}-${td}`, old: `op-${i.id}-${td}`, type: "ipo", t: `🚀 ${short(i.n)} IPO opens today`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? (i.seg || "SME") : "Mainboard"} · ${pr}${i.gmp != null && i.gmp > 0 ? ` · Buzz +₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
     if (day && i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${ik(i)}-${td}`, old: `cl-${i.id}-${td}`, type: "ipo", t: `⏰ Last day: ${short(i.n)} IPO closes today`, k: "urgent", sticky: 1, a: [{ a: "ipo", t: "Apply details", u: SITE + "#ipos" }], b: `Last day to bid. Approve the UPI mandate in your bank app before 5 PM.${sub}`, u: SITE + "#ipos" });
+    // IPO closed: the final subscription, once, from the evening it closes (NSE posts the last figures by about 5:10 PM);
+    // if that evening was missed, the next morning until noon
+    const cdays = daysSince(i.close, now), fin = /\b(1[7-9]|2\d):\d\d/.test(i.catT || "") && String(i.catT).includes(String(i.close).split(" ")[0]);
+    if (i.sub != null && ((cdays === 0 && (m >= 19 * 60 || (fin && m >= 17 * 60 + 15)) && day) || (cdays === 1 && m < 12 * 60))) {
+      const c = i.cat || {}, x = v => v != null ? (+v).toFixed(2) + "x" : null;
+      const parts = [["QIB", c.q], ["NII", c.n], ["Retail", c.r]].filter(([, v]) => v != null).map(([k, v]) => `${k} ${x(v)}`);
+      out.push({ id: `sc-${ik(i)}`, old: `sc-${i.id}`, type: "ipo", t: `📊 ${short(i.n)} IPO closed · ${x(i.sub)} subscribed`, k: "ipo", a: [{ a: "ipo", t: "See subscription", u: SITE + "#subs" }],
+        b: `${parts.length ? parts.join(" · ") + ". " : ""}${i.allot ? `Allotment ${i.allot}` : ""}${i.list ? `, listing ${i.list}` : ""}.`.replace(/^\./, "").trim(), u: SITE + "#subs" });
+    }
     const tmr = dmy(new Date(now.getTime() + 864e5));
     if (day && i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${ik(i)}-${td}`, old: `up-${i.id}-${td}`, type: "ipo", t: `🗓️ ${short(i.n)} IPO opens tomorrow`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
     const ad = daysSince(i.allot, now);
@@ -349,3 +358,4 @@ export async function pushCron(env) {
     if (budget > 0) await broadcast(env, ev, budget);
   } else for (const ev of fresh) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
 }
+export { ipoEvents as _ipoEvents };
