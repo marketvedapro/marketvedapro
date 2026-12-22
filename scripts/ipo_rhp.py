@@ -264,9 +264,10 @@ def rhp_logo(raw):
                 continue
             im = im.crop(bb)
             st = ImageStat.Stat(im.convert('L'), mask=im.getchannel('A'))
+            w, h = im.size
+            print('rhp cand', name, im.size, round(st.mean[0]), round(st.stddev[0]), is_qr(im), f.image.mode)
             if st.mean[0] > 232 or st.stddev[0] < 12:
                 continue
-            w, h = im.size
             if w < 32 or h < 20 or is_qr(im):
                 continue
             return im
@@ -292,7 +293,7 @@ def rhp_logos(ipos, info, budget):
         if time.time() - start > budget:
             break
         d = info.get(i['id'])
-        if d and d.get('rlv') != 4:
+        if d and d.get('rlv') != 5:
             d.pop('rlt', None)
             if d.get('lgs') == 'rhp':
                 for x in ('lg', 'lgq', 'lgs', 'lgt'):
@@ -301,7 +302,7 @@ def rhp_logos(ipos, info, budget):
             continue
         if d.get('lg') and d.get('lgq', 0) >= 64:
             continue
-        d['rlt'], d['rlv'] = int(time.time()), 4
+        d['rlt'], d['rlv'] = int(time.time()), 5
         try:
             raw = rhp_pdf(i['rhp'])
             im = rhp_logo(raw) if raw else None
