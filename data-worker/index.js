@@ -5,7 +5,7 @@
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
 
 import { pushApi, pushCron, dataKick } from "./push.js";
-import { liveApi, tickApi, ticksApi, ipoLiveApi, ocApi, activeApi, goldSrcApi, nseProbe2 } from "./live.js";
+import { liveApi, tickApi, ticksApi, ipoLiveApi, ocApi, activeApi, goldSrcApi, nseDayChart } from "./live.js";
 import { companiesApi, checkApi } from "./allot.js";
 import { adminApi } from "./admin.js";
 import { aiApi } from "./ai.js";
@@ -83,7 +83,6 @@ export default {
       if (url.pathname === "/check" && req.method === "POST") { const [b, st] = await checkApi(req); return out(req, b, st || 200); }
       if (url.pathname === "/ipolive") { const [b, st] = await ipoLiveApi(ctx); return out(req, b, st || 200); }
       if (url.pathname === "/oc") { const [b, st] = await ocApi(ctx, s, url.searchParams.get("e"), +url.searchParams.get("n") || 0); return out(req, b, st || 200, b.open ? 20 : 300); }
-      if (url.pathname === "/dbg/nse2") return out(req, await nseProbe2(url.searchParams.get("s") || "RELIANCE"), 200);
       if (url.pathname === "/goldsrc") { const [b, st] = await goldSrcApi(); return out(req, b, st || 200); }
       if (url.pathname === "/active") { const [b, st] = await activeApi(); return out(req, b, st || 200); }
       if (url.pathname === "/ticks") { const [b, st] = await ticksApi(url.searchParams.get("s")); return out(req, b, st || 200); }
@@ -102,7 +101,10 @@ export default {
       if (url.pathname === "/chart") {
         const r = url.searchParams.get("r") || "1d";
         if (!RANGES[r]) return out(req, { error: "bad range" }, 400);
-        body = await chart(s, r, ohlc).catch(() => null);
+        // 1-day charts come from NSE itself (also works for SME shares); longer ranges from the history feed
+        const NIDX = { "^NSEI": "NIFTY 50", "^NSEBANK": "NIFTY BANK", "^CNXIT": "NIFTY IT", "^INDIAVIX": "INDIA VIX" };
+        if (r === "1d" && !ohlc && (/\.NS$/.test(s) || NIDX[s])) body = await nseDayChart(NIDX[s] || s.replace(/\.NS$/, ""), !!NIDX[s]).catch(() => null);
+        if (!body) body = await chart(s, r, ohlc).catch(() => null);
         age = RANGES[r][2];
       } else if (url.pathname === "/info") {
         body = await info(s); age = 900;

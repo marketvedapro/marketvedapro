@@ -185,31 +185,24 @@ export async function tickApi(ctx, s) {
       const prev = {};
       for (const r of ai?.data || []) { const k = IDXN[r.index]; if (k) { idx[k] = { c: num(r.last), p: +num(r.percentChange).toFixed(2), ch: num(r.variation) }; prev[k] = num(r.previousClose); } }
       Object.assign(idx, await yahooIdx(["SENSEX"]));
-      // NSE's index list moves about once a minute; Yahoo's feed moves every few seconds, so use it for the headline indices
-      if (marketOpen()) await Promise.all(["NIFTY", "BANKNIFTY"].map(async k => {
-        try {
-          const m = (await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YIDX[k])}?range=1d&interval=1m`, { headers: { "User-Agent": UA } })).json()).chart.result[0].meta;
-          const c = m.regularMarketPrice, pv = prev[k] || m.chartPreviousClose;
-          // Yahoo's servers sometimes answer with a quote a few seconds older: never step back in time
-          if (c && pv && Date.now() / 1000 - m.regularMarketTime < 120 && m.regularMarketTime >= (YT[k] || 0)) { YT[k] = m.regularMarketTime; YQ[k] = { c: +c.toFixed(2), p: +((c / pv - 1) * 100).toFixed(2), ch: +(c - pv).toFixed(2) }; }
-          if (YQ[k]) idx[k] = YQ[k];
-        } catch {}
-      }));
+      // NSE's newer index feed moves every few seconds (the old list once a minute)
+      try {
+        const gi = await nseJson("/api/NextApi/apiClient?functionName=getIndexData&&type=All", "/market-data/live-market-indices", cookie);
+        for (const r of gi?.data || []) { const k = IDXN[r.indexName]; const c = num(r.last), pv = num(r.previousClose); if (k && c && pv) idx[k] = { c, p: +((c / pv - 1) * 100).toFixed(2), ch: +(c - pv).toFixed(2) }; }
+      } catch {}
       return { t: new Date().toISOString(), open: marketOpen(), idx };
     }
-    // NSE's per-stock quote page refuses Cloudflare (403), so read the whole live list (one NSE call every 1.5 s at most, shared by everyone)
+    // NSE's own quote service: price, day range and the buy/sell order book (fresh each second)
+    const nq = await nseQuote(sym, cookie).catch(() => null);
+    if (nq) { const F = await caFactors(); let { pc } = nq; if (F[sym] && pc) pc = +(pc / F[sym]).toFixed(2);
+      return { ...nq, t: new Date().toISOString(), at: null, open: marketOpen(), pc, ch: pc ? +(nq.c - pc).toFixed(2) : nq.ch, p: pc ? +((nq.c / pc - 1) * 100).toFixed(2) : nq.p, src: "nse" }; }
+    // fallback: the whole live list (one NSE call every 1.5 s at most, shared by everyone)
     const r = await tradedRow(sym, cookie);
     if (r) { const c = num(r.lastPrice); let pc = num(r.previousClose) ?? (c != null && num(r.change) != null ? c - num(r.change) : null);
       const F = await caFactors(), p0 = +num(r.pchange).toFixed(2), p = caAdj(sym, p0, F);
       if (p !== p0 && pc) pc = +(pc / F[sym]).toFixed(2);
       const o = { s: sym, t: new Date().toISOString(), at: null, open: marketOpen(), c, ch: p !== p0 && pc ? +(c - pc).toFixed(2) : num(r.change) ?? (pc != null ? +(c - pc).toFixed(2) : null),
         p, pc, src: "nse" };
-      // NSE's list moves every few seconds; Yahoo's quote moves with each trade, so use it while the market is open
-      if (o.open && pc) try {
-        const m = (await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}.NS?range=1d&interval=1m`, { headers: { "User-Agent": UA } })).json()).chart.result[0].meta;
-        const yc = m.regularMarketPrice, yt = m.regularMarketTime;
-        if (yc && Date.now() / 1000 - yt < 90 && yt >= (YT["s:" + sym] || 0) && Math.abs(yc / c - 1) < 0.03) { YT["s:" + sym] = yt; Object.assign(o, { c: +yc.toFixed(2), ch: +(yc - pc).toFixed(2), p: +((yc / pc - 1) * 100).toFixed(2), src: "live" }); }
-      } catch {}
       return o; }
     const j = await nseJson("/api/quote-equity?symbol=" + encodeURIComponent(sym), "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie).catch(() => null);
     const p = j?.priceInfo;
@@ -348,7 +341,12 @@ export async function activeApi() {
     value: (val?.data || []).slice(0, 20).map(pick), volume: (vol?.data || []).slice(0, 20).map(pick),
     spurts: (sp?.data || []).slice(0, 20).map(r => ({ s: r.symbol, c: num(r.ltp), p: +num(r.pChange).toFixed(2), x: r.week1AvgVolume ? +(parseVol(r.volume) / r.week1AvgVolume).toFixed(1) : null })) };
   if (!body.value.length && !body.volume.length) return [{ error: "NSE didn't answer" }, 502];
-  await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + (body.open ? 30 : 600) } }));
+  // buyers vs sellers waiting: pending buy and sell quantity in NSE's order book for the 24 most traded stocks
+  const top = [...new Set([...body.value, ...body.volume].map(r => r.s))].slice(0, 24), bs = [];
+  for (let i = 0; i < top.length; i += 6) await Promise.all(top.slice(i, i + 6).map(async s => { const q = await nseQuote(s, cookie, 20000).catch(() => null); if (q && q.depth && q.depth.tb + q.depth.ts > 0) bs.push({ s, c: q.c, p: q.p, tb: q.depth.tb, ts: q.depth.ts, b: Math.round(q.depth.tb / (q.depth.tb + q.depth.ts) * 100) }); }));
+  body.buyers = bs.filter(r => r.b > 50).sort((a, b) => b.b - a.b).slice(0, 10);
+  body.sellers = bs.filter(r => r.b < 50).sort((a, b) => a.b - b.b).slice(0, 10);
+  await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=" + (body.open ? 60 : 600) } }));
   return [body];
 }
 const parseVol = s => { const m = String(s || "").replace(/,/g, "").match(/([\d.]+)\s*(L|Cr)?/); return m ? +m[1] * (m[2] === "Cr" ? 1e7 : m[2] === "L" ? 1e5 : 1) : null; };
@@ -367,17 +365,41 @@ export async function goldSrcApi() {
   return [out];
 }
 
-// temporary probe
-export async function nseProbe2(sym) {
-  const cookie = await nseCookie(), o = { t: new Date().toISOString() };
-  for (const [k, path, ref] of [
-    ["gq", `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolData&marketType=N&series=EQ&symbol=${sym}`, `/get-quotes/equity?symbol=${sym}`],
-    ["gid", `/api/NextApi/apiClient?functionName=getIndexData&&type=All`, `/market-data/live-market-indices`],
-    ["gmi", `/api/NextApi/apiClient?functionName=getMarketStatistics`, `/`],
-    ["gch", `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolChartData&symbol=${sym}EQN&days=1D`, `/get-quotes/equity?symbol=${sym}`],
-    ["ich", `/api/NextApi/apiClient?functionName=getGraphChart&type=NIFTY%2050&flag=1D`, `/`],
-    ["gqs", `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolData&marketType=N&series=SM&symbol=WTICAB`, `/get-quotes/equity?symbol=WTICAB`],
-    ["gchs", `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolChartData&symbol=WTICABSMN&days=1D`, `/get-quotes/equity?symbol=WTICAB`],
-  ]) { try { const j = await nseJson(path, ref, cookie); o[k] = k === "gq" ? j : JSON.stringify(j).slice(0, 700); } catch (e) { o[k] = String(e.message); } }
-  return o;
+
+// ---------- NSE's own quote service (the same one nseindia.com's stock page uses) ----------
+const QC = new Map(); // per-instance: symbol -> { at, v }
+const QEP = "/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolData&marketType=N&series=";
+function seriesOf(sym) { const r = TR && TR.m.get(sym); return r && r.series ? [r.series] : ["EQ", "BE", "SM", "ST", "BZ"]; }
+export async function nseQuote(sym, cookie, maxAge = 900) {
+  const c = QC.get(sym); if (c && Date.now() - c.at < maxAge) return c.v;
+  cookie = cookie || await nseCookie();
+  for (const se of seriesOf(sym)) {
+    const j = await nseJson(QEP + se + "&symbol=" + encodeURIComponent(sym), "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie).catch(() => null);
+    const e = j?.equityResponse?.[0]; const ob = e?.orderBook, md = e?.metaData, ti = e?.tradeInfo;
+    if (!ob || !md || !num(ob.lastPrice ?? md.closePrice)) continue;
+    const c0 = num(ob.lastPrice) || num(md.closePrice), pc = num(md.previousClose);
+    const b = [1, 2, 3, 4, 5].map(i => [num(ob["buyPrice" + i]), num(ob["buyQuantity" + i])]).filter(x => x[0]);
+    const s = [1, 2, 3, 4, 5].map(i => [num(ob["sellPrice" + i]), num(ob["sellQuantity" + i])]).filter(x => x[0]);
+    const v = { s: sym, series: se, c: c0, pc, ch: pc ? +(c0 - pc).toFixed(2) : num(md.change), p: pc ? +((c0 / pc - 1) * 100).toFixed(2) : num(md.pChange),
+      o: num(md.open), h: num(md.dayHigh), l: num(md.dayLow), avg: num(md.averagePrice), vol: num(ti?.totalTradedVolume), val: num(ti?.totalTradedValue), dlv: num(ti?.deliveryToTradedQuantity),
+      depth: { b, s, tb: num(ob.totalBuyQuantity), ts: num(ob.totalSellQuantity) } };
+    QC.set(sym, { at: Date.now(), v }); if (QC.size > 400) QC.delete(QC.keys().next().value);
+    return v;
+  }
+  return null;
+}
+// 1-day chart from NSE (works for SME and new listings too); index charts by NSE index name
+export async function nseDayChart(sym, idx) {
+  const cookie = await nseCookie();
+  const path = idx ? `/api/NextApi/apiClient?functionName=getGraphChart&type=${encodeURIComponent(sym)}&flag=1D`
+    : `/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolChartData&symbol=${encodeURIComponent(sym + (seriesOf(sym)[0] || "EQ"))}N&days=1D`;
+  const j = await nseJson(path, idx ? "/" : "/get-quotes/equity?symbol=" + encodeURIComponent(sym), cookie);
+  const g = (idx ? j?.data?.grapthData : j?.grapthData) || [];
+  const t = [], c = []; let last = 0;
+  for (const r of g) { const ts = Math.floor(r[0] / 1000) - 19800, v = num(r[1]); if (!v || ts <= last) continue; last = ts; t.push(ts); c.push(v); } // NSE stamps are IST shown as UTC
+  if (t.length < 2) return null;
+  let prev = null;
+  if (idx) { const r0 = g.find(r => num(r[3]) != null); if (r0) prev = +(num(r0[1]) - num(r0[3])).toFixed(2); }
+  else { const q = await nseQuote(sym, cookie, 5000).catch(() => null); prev = q?.pc ?? null; }
+  return { s: sym, r: "1d", t, c, prev, cur: c[c.length - 1], src: "nse" };
 }
