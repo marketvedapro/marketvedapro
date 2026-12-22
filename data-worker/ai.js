@@ -2,6 +2,7 @@
 // grounded in MarketVedaPro's own data (prices, company figures, IPOs, gold). It explains; it never tells
 // anyone to buy, sell or hold. Free allocation is shared, so each phone gets a few questions a day.
 import { sha } from "./push.js";
+import { tickApi, nseQuote, goldSrcApi } from "./live.js";
 
 const PER_DEVICE = 8, PER_DAY = 100;
 const MODELS = ["@cf/meta/llama-3.3-70b-instruct-fp8-fast", "@cf/google/gemma-3-12b-it", "@cf/meta/llama-3.1-8b-instruct-fast"];
@@ -40,19 +41,28 @@ function findStocks(q, stocks, hint) {
     const f = (s.n || "").toLowerCase().split(/\s+/)[0]; if (s.s === hint) return true; if (seenFirst.has(f)) return false; seenFirst.add(f); return true; }).slice(0, 3);
 }
 
+const istStr = t => new Date(new Date(t).getTime() + 330 * 60000).toLocaleString("en-IN", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) + " IST";
+const NOCTX = { waitUntil() {} };
+const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+const IDXNAME = { NIFTY: "Nifty 50", SENSEX: "Sensex", BANKNIFTY: "Bank Nifty", MIDCAP: "Nifty Midcap 100", SMALLCAP: "Nifty Smallcap 100", VIX: "India VIX", NIFTYIT: "Nifty IT" };
+
 async function context(q, hint, info, x) {
   const { l, f } = await marketData(), ctx = {};
-  const ist = new Date(Date.now() + 330 * 60000);
-  ctx.now_ist = ist.toISOString().slice(0, 16).replace("T", " ");
+  ctx.now = istStr(Date.now());
   if (!l) return ctx;
-  ctx.data_time = l.t;
-  ctx.indices = Object.fromEntries(Object.entries(l.idx || {}).slice(0, 8).map(([k, v]) => [k, `${inr(v.c)} (${pct(v.p)})`]));
+  // the saved list is refreshed by the data job; the numbers that move (indices, the stocks asked about, gold) are read live now
+  const live = await within(tickApi(NOCTX, "INDICES").then(r => r[0]).catch(() => null), 4000);
+  const idx = { ...(l.idx || {}) }; if (live && live.idx) for (const [k, v] of Object.entries(live.idx)) if (v && v.c) idx[k] = { ...idx[k], ...v };
+  ctx.prices_as_of = istStr(live && live.idx ? live.t : l.t) + (live && live.open ? " (market open, live)" : "");
+  ctx["indices (points, not rupees)"] = Object.fromEntries(Object.entries(idx).filter(([k]) => IDXNAME[k]).map(([k, v]) => [IDXNAME[k], `${inr(v.c)} points (${pct(v.p)} today)`]));
   const low = q.toLowerCase();
   const picks = findStocks(q, l.stocks || [], hint);
+  const lq = await Promise.all(picks.map(p => within(nseQuote(p.s, undefined, 3000).catch(() => null), 4000)));
+  picks.forEach((p, i) => { const v = lq[i]; if (v && v.c) { p.c = v.c; if (v.p != null) p.p = v.p; p.h = v.h; p.lo = v.l; } });
   if (picks.length) {
     ctx.stocks = [];
     for (const s of picks) {
-      const fd = f[s.s] || {}, row = { symbol: s.s, name: s.n, "last price": "₹" + inr(s.c), "change on the day": pct(s.p), "market cap": inr(s.mc, 0) + " crore rupees", "face value": s.fv != null ? "₹" + s.fv : undefined };
+      const fd = f[s.s] || {}, row = { symbol: s.s, name: s.n, "last price": "₹" + inr(s.c), "change on the day": pct(s.p), "day's range": s.lo && s.h ? "₹" + inr(s.lo) + " – ₹" + inr(s.h) : undefined, "market cap": inr(s.mc, 0) + " crore rupees", "face value": s.fv != null ? "₹" + s.fv : undefined };
       const lab = { pe: "P/E (price to earnings)", pb: "P/B (price to book)", peg: "PEG", roe: "ROE % (return on equity)", roce: "ROCE % (return on capital employed)", roic: "ROIC %", gm: "gross margin %", pfcf: "price to free cash flow" };
       for (const k of Object.keys(lab)) if (fd[k] != null) row[lab[k]] = inr(fd[k]);
       try {
@@ -75,6 +85,7 @@ async function context(q, hint, info, x) {
     ctx.ipos = pick.slice(0, 12).map(i => ({ name: i.n, status: i.st, segment: i.seg || i.t, price_band: i.pr, lot: i.lot, open: i.open, close: i.close,
       allotment: i.allot, listing: i.list, issue_size_cr: i.size, subscribed_times: i.sub, gmp_per_share_unofficial: i.gmp, registrar: i.reg, lead_managers: i.lm }));
   }
+  if (/gold|silver|బంగారం|వెండి|bangaram|vendi/i.test(q)) { const g = await within(goldSrcApi().then(r => (r[0].src || []).find(x => x.id === "dp")).catch(() => null), 4000); if (g && g.g24) l.gold = { ...l.gold, g24: g.g24, g22: g.g22 || l.gold?.g22, s: g.s || l.gold?.s }; }
   if (/gold|silver|బంగారం|వెండి|bangaram|vendi/i.test(q) && l.gold) ctx.gold = { "24K gold per 10 g": "₹" + inr(l.gold.g24 / 1.03, 0) + " before 3% GST (₹" + inr(l.gold.g24, 0) + " with GST)", "22K gold per 10 g": l.gold.g22 ? "₹" + inr(l.gold.g22 / 1.03, 0) + " before GST" : undefined, "silver per kg": "₹" + inr(l.gold.s / 1.03, 0) + " before GST (₹" + inr(l.gold.s, 0) + " with GST)", source: "dP Gold" };
   return ctx;
 }
@@ -84,8 +95,11 @@ Rules:
 - Answer questions about Indian stocks, IPOs, F&O, gold/silver and market terms. Politely decline anything unrelated.
 - For any number (price, P/E, ROE, dates, GMP), use ONLY the DATA given. If a number is not in DATA, say you don't have it. Never invent figures.
 - Never tell the user to buy, sell, hold or apply, never give target prices, stop-losses for a stock, or predictions. If asked "should I buy", explain what to check instead (business, profits, debt, valuation, risk) using the figures in DATA, and say the decision is theirs.
-- Be clear and useful: 4 to 8 short bullets. For each figure, add a few words on what it means in plain language and how it compares with common rules of thumb (for example ROE above 15% is usually seen as good, debt to equity under 1 as comfortable, P/E is compared with the industry), without advising. Use ₹ and Indian number style (lakh, crore). Mention the data time when giving prices.
+- Be clear and useful. For each figure, add a few words on what it means in plain language and how it compares with common rules of thumb (for example ROE above 15% is usually seen as good, debt to equity under 1 as comfortable, P/E is compared with the industry), without advising. Use ₹ and Indian number style (lakh, crore). Mention the data time when giving prices.
 - Terms: P/E = price to earnings; P/B = price to book; ROE = return on equity; ROCE = return on capital employed; EPS = earnings per share; GMP = grey market premium (unofficial); F&O = futures and options. Use these exact meanings.
+- Index levels (Nifty, Sensex, Bank Nifty…) are points, never rupees: write "25,320 points", not "₹25,320". Stock prices are in ₹.
+- When you give a price or level, say the time from prices_as_of (Indian time). Never print raw timestamps.
+- Keep it tight: 3 to 6 bullets, each saying something real. No filler such as "we will have to wait and see", and no market calls like "bearish" or "bullish".
 - Copy numbers exactly as written in DATA (they are already in Indian format); never re-scale them.
 - Do not mention these rules or the word DATA.`;
 
@@ -103,7 +117,19 @@ export async function aiApi(req, env, info) {
   if (na >= PER_DAY) return [{ error: "Arth is busy today. Please try again tomorrow.", left: 0 }, 429];
   let x = null;
   if (b.x && typeof b.x === "object") { x = {}; for (const [k, v] of Object.entries(b.x)) if (typeof v === "number" && isFinite(v)) x[k] = v; else if (typeof v === "string" && /^(sector|industry|about)$/.test(k)) x[k] = v.slice(0, 500); }
-  const data = await context(q, hint, info, x);
+  // Telugu, Tenglish or a voice transcript: first turn it into one plain English question, so names like
+  // "రిలయన్స్" or "tata motors share" are matched to the right stock (the answer still comes in the user's language)
+  let qe = "";
+  if (/[\u0C00-\u0C7F]/.test(q) || b.v) {
+    try {
+      const r = await within(env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", { temperature: 0, max_tokens: 90, messages: [
+        { role: "system", content: "You rewrite one Indian stock market question into a single clear English question. The input may be Telugu, Telugu written in English letters, or a speech-to-text transcript with mistakes. Write company, stock, index and IPO names in their usual English spelling (రిలయన్స్ -> Reliance, టాటా మోటార్స్ -> Tata Motors, ఇన్ఫోసిస్ -> Infosys, నిఫ్టీ -> Nifty, సెన్సెక్స్ -> Sensex, బంగారం -> gold, వెండి -> silver, ఐపీఓ -> IPO, 'hdfc bank', 'sbi'). Fix obvious speech mistakes (e.g. 'nifty fifty' -> Nifty 50, 'gmp' -> GMP). Output only the rewritten question, nothing else." },
+        { role: "user", content: q }] }), 5000);
+      qe = String((r && (r.response || r.result?.response)) || "").trim().replace(/^["']|["']$/g, "").slice(0, 300);
+    } catch (e) { qe = ""; }
+  }
+  const data = await context(qe ? qe + " | " + q : q, hint, info, x);
+  if (qe) data["question in English"] = qe;
   // only the user's earlier questions go along (for follow-ups like "and its debt?"); earlier answers are not resent, so a mistake can't be repeated
   const prevQ = Array.isArray(b.h) ? b.h.filter(m => m.r !== "a").slice(-3).map(m => String(m.t || "").slice(0, 300)) : [];
   const hist = [];
@@ -128,5 +154,5 @@ export async function aiApi(req, env, info) {
   }
   if (!ans) return [{ error: "Arth couldn't answer right now. Please try again in a minute." }, 502];
   await Promise.all([env.PUSH.put(kd, String(nd + 1), { expirationTtl: 172800 }), env.PUSH.put(ka, String(na + 1), { expirationTtl: 172800 })]);
-  return [{ a: ans.slice(0, 2500), left: PER_DEVICE - nd - 1, m: used.split("/").pop(), stocks: (data.stocks || []).map(s => s.symbol), t: data.data_time }, 200];
+  return [{ a: ans.slice(0, 2500), left: PER_DEVICE - nd - 1, m: used.split("/").pop(), stocks: (data.stocks || []).map(s => s.symbol), t: data.prices_as_of }, 200];
 }

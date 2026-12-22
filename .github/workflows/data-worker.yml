@@ -42,6 +42,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CF_ACCT_ID }}
           workingDirectory: data-worker
+          wranglerVersion: "4.54.0"
       - name: Key for starting data updates
         env:
           T: ${{ secrets.DISPATCH_TOKEN }}

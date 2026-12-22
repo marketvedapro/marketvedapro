@@ -194,7 +194,7 @@ export async function tickApi(ctx, s) {
     }
     // NSE's own quote service: price, day range and the buy/sell order book (fresh each second)
     const nq = await nseQuote(sym, cookie).catch(() => null);
-    if (nq) { const F = await caFactors(); let { pc } = nq; if (F[sym] && pc) pc = +(pc / F[sym]).toFixed(2);
+    if (nq) { const F = await caFactors(); let { pc } = nq; if (F[sym] && pc && !nq.pcFix) pc = +(pc / F[sym]).toFixed(2);
       return { ...nq, t: new Date().toISOString(), at: null, open: marketOpen(), pc, ch: pc ? +(nq.c - pc).toFixed(2) : nq.ch, p: pc ? +((nq.c / pc - 1) * 100).toFixed(2) : nq.p, src: "nse" }; }
     // fallback: the whole live list (one NSE call every 1.5 s at most, shared by everyone)
     const r = await tradedRow(sym, cookie);
@@ -380,10 +380,11 @@ export async function nseQuote(sym, cookie, maxAge = 900) {
     const c0 = num(ob.lastPrice) || num(md.closePrice); let pc = num(md.previousClose);
     // on a bonus/split ex-date NSE's previousClose is the old, unadjusted price; its own change figure is adjusted, so trust that
     const nch = num(md.change), npc = num(md.pChange);
-    if (pc && nch != null && npc != null && Math.abs((c0 / pc - 1) * 100 - npc) > 15 && c0 - nch > 0) pc = +(c0 - nch).toFixed(2);
+    let pcFix = false;
+    if (pc && nch != null && npc != null && Math.abs((c0 / pc - 1) * 100 - npc) > 15 && c0 - nch > 0) { pc = +(c0 - nch).toFixed(2); pcFix = true; }
     const b = [1, 2, 3, 4, 5].map(i => [num(ob["buyPrice" + i]), num(ob["buyQuantity" + i])]).filter(x => x[0]);
     const s = [1, 2, 3, 4, 5].map(i => [num(ob["sellPrice" + i]), num(ob["sellQuantity" + i])]).filter(x => x[0]);
-    const v = { s: sym, series: se, c: c0, pc, ch: pc ? +(c0 - pc).toFixed(2) : num(md.change), p: pc ? +((c0 / pc - 1) * 100).toFixed(2) : num(md.pChange),
+    const v = { s: sym, series: se, c: c0, pc, pcFix, ch: pc ? +(c0 - pc).toFixed(2) : num(md.change), p: pc ? +((c0 / pc - 1) * 100).toFixed(2) : num(md.pChange),
       o: num(md.open), h: num(md.dayHigh), l: num(md.dayLow), avg: num(md.averagePrice), vol: num(ti?.totalTradedVolume), val: num(ti?.totalTradedValue), dlv: num(ti?.deliveryToTradedQuantity),
       depth: { b, s, tb: num(ob.totalBuyQuantity), ts: num(ob.totalSellQuantity) } };
     QC.set(sym, { at: Date.now(), v }); if (QC.size > 400) QC.delete(QC.keys().next().value);

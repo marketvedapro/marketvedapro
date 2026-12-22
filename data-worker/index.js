@@ -22,7 +22,37 @@ function cors(req) {
   return { "Access-Control-Allow-Origin": ALLOWED.includes(o) ? o : ALLOWED[0], "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type, X-Admin-Key, Authorization", "Vary": "Origin" };
 }
 const out = (req, body, status = 200, maxAge = 0) => new Response(JSON.stringify(body), {
-  status, headers: { "Content-Type": "application/json", "Cache-Control": maxAge ? `public, max-age=${maxAge}` : "no-store", ...cors(req) } });
+  status, headers: { "Content-Type": "application/json", "Cache-Control": maxAge ? `public, max-age=${maxAge}` : "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", ...cors(req) } });
+
+// ---- Shield: keeps bots, scrapers and attackers off the service --------------------------------------
+// 1) Only our own site (and its installed app) may use the API from a browser; scripts with no Origin may only
+//    read the public registrar list (the data job uses it) and the health check.
+// 2) Per-address limits: Cloudflare's rate limiter when bound, plus a per-instance counter as a backstop.
+// 3) Known attack tools and junk requests are turned away before any work is done.
+const BAD_UA = /sqlmap|nikto|nmap|masscan|zgrab|nuclei|acunetix|wpscan|dirbuster|gobuster|ffuf|feroxbuster|havij|netsparker|jaeles|httpx|whatweb|python-requests\/2\.[0-9]+$|libwww-perl|go-http-client\/1\.1$|scrapy|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider/i;
+const OPEN_PATHS = new Set(["/", "/companies"]);
+const LIMITS = { strict: [20, 60], ai: [12, 60], auth: [20, 60], normal: [240, 60] }; // [requests, seconds] per address
+const TIER = p => p === "/check" || p === "/fb" || p === "/v" || p.startsWith("/push/") ? "strict" : p === "/ai" || p === "/stt" ? "ai" : p.startsWith("/admin/") ? "auth" : "normal";
+const HITS = new Map();
+function localLimit(key, [n, sec]) {
+  const now = Date.now(), w = HITS.get(key);
+  if (!w || now - w.t > sec * 1000) { HITS.set(key, { t: now, c: 1 }); if (HITS.size > 5000) HITS.clear(); return true; }
+  return ++w.c <= n;
+}
+const deny = (req, status, msg) => new Response(JSON.stringify({ error: msg }), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": status === 429 ? "60" : "", ...cors(req) } });
+async function shield(req, env, url) {
+  const p = url.pathname, ua = req.headers.get("User-Agent") || "", o = req.headers.get("Origin") || "";
+  if (!ua || BAD_UA.test(ua)) return deny(req, 403, "blocked");
+  if (url.search.length > 600 || /(\.\.|%2e%2e|<script|union\s+select|\/etc\/passwd|\bwp-(admin|login)|\.php\b|\.env\b|\.git\/)/i.test(decodeURIComponent(p + url.search).slice(0, 800))) return deny(req, 400, "bad request");
+  if (req.method !== "GET" && req.method !== "POST") return deny(req, 405, "method not allowed");
+  if (req.method === "POST" && +(req.headers.get("Content-Length") || 0) > 64 * 1024 && p !== "/stt") return deny(req, 413, "too large");
+  if (!OPEN_PATHS.has(p) && !ALLOWED.includes(o)) return deny(req, 403, "use marketvedapro.com");
+  const ip = req.headers.get("CF-Connecting-IP") || "0", tier = TIER(p), key = tier + "|" + ip;
+  if (!localLimit(key, LIMITS[tier])) return deny(req, 429, "too many requests, slow down");
+  const rl = tier === "normal" ? env.RL : env.RL_STRICT;
+  if (rl) { try { const { success } = await rl.limit({ key }); if (!success) return deny(req, 429, "too many requests, slow down"); } catch {} }
+  return null;
+}
 
 let YC = null; // Yahoo cookie + crumb, needed for company details
 async function crumb() {
@@ -76,6 +106,7 @@ export default {
   async fetch(req, env, ctx) {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
     const url = new URL(req.url), s = (url.searchParams.get("s") || "").trim();
+    const blocked = await shield(req, env, url); if (blocked) return blocked;
     try {
       if (url.pathname === "/") return out(req, { ok: true, service: "MarketVedaPro data" }, 200, 300);
       if (url.pathname === "/live") { const [b, st] = await liveApi(ctx); return out(req, b, st || 200, b.open ? 30 : 300); }
