@@ -191,16 +191,93 @@ def objects(text):
     return out or None
 
 
-def one(i):
-    raw = fetch(i['rhp'])
-    if not raw:
-        return None
-    if raw[:2] == b'PK':
+def rhp_pdf(url):
+    raw = fetch(url)
+    if raw and raw[:2] == b'PK':
         z = zipfile.ZipFile(io.BytesIO(raw))
         pdfs = sorted([n for n in z.namelist() if n.lower().endswith('.pdf')], key=lambda n: -z.getinfo(n).file_size)
-        if not pdfs:
-            return None
-        raw = z.read(pdfs[0])
+        raw = z.read(pdfs[0]) if pdfs else None
+    return raw
+
+
+def rhp_logo(raw):
+    """The company logo printed on the RHP cover (page 1): the first picture there that is logo-sized and not blank."""
+    from pypdf import PdfReader
+    from PIL import ImageStat
+    rd = PdfReader(io.BytesIO(raw))
+    for pg in rd.pages[:2]:
+        try:
+            imgs = list(pg.images)
+        except Exception:
+            continue
+        for f in imgs[:6]:
+            try:
+                im = f.image.convert('RGBA')
+            except Exception:
+                continue
+            w, h = im.size
+            if w < 40 or h < 24 or w > 3000 or h > 3000 or max(w / h, h / w) > 5:
+                continue
+            a = im.getchannel('A')
+            bb = a.getbbox()
+            if bb and bb != (0, 0) + im.size:
+                im = im.crop(bb)
+            # trim a plain white margin
+            rgb = im.convert('RGB')
+            from PIL import ImageChops, Image
+            diff = ImageChops.difference(rgb, Image.new('RGB', rgb.size, (255, 255, 255))).convert('L').point(lambda v: 255 if v > 18 else 0)
+            bb = diff.getbbox()
+            if not bb:
+                continue
+            im = im.crop(bb)
+            st = ImageStat.Stat(im.convert('L'), mask=im.getchannel('A'))
+            if st.mean[0] > 232 or st.stddev[0] < 12:  # white-on-white or a flat block
+                continue
+            w, h = im.size
+            if w < 32 or h < 20:
+                continue
+            return im
+    return None
+
+
+def rhp_logos(ipos, info, budget):
+    """Cover logo from the RHP for IPOs whose website gave no clear logo (like the listing sites show)."""
+    start = time.time()
+    for i in ipos:
+        if time.time() - start > budget:
+            break
+        d = info.get(i['id'])
+        if not d or not str(i.get('rhp', '')).startswith('http') or d.get('rlt') or d.get('lgs') == 'rhp':
+            continue
+        if d.get('lg') and d.get('lgq', 0) >= 64:
+            continue
+        d['rlt'] = int(time.time())
+        try:
+            raw = rhp_pdf(i['rhp'])
+            im = rhp_logo(raw) if raw else None
+        except Exception as e:
+            print('rhp logo', i['id'], e)
+            im = None
+        if im is None:
+            print('rhp logo', i['id'], 'none')
+            continue
+        os.makedirs(LOGO_DIR, exist_ok=True)
+        for e in ('png', 'svg'):
+            try:
+                os.remove(f'{LOGO_DIR}/{i["id"]}.{e}')
+            except OSError:
+                pass
+        q = min(im.size)
+        im.thumbnail((160, 160))
+        im.save(f'{LOGO_DIR}/{i["id"]}.png')
+        d.update({'lg': f'{i["id"]}.png?{int(time.time())}', 'lgq': q, 'lgs': 'rhp', 'lgw': d.get('web'), 'lgv': 3, 'lgt': int(time.time())})
+        print('rhp logo', i['id'], im.size)
+
+
+def one(i):
+    raw = rhp_pdf(i['rhp'])
+    if not raw:
+        return None
     pages = pdf_text(raw)
     cover = '\n'.join(pages[:4])
     text = '\n'.join(pages)
@@ -327,7 +404,7 @@ def logos(info, budget=60):
     for k, d in info.items():
         if time.time() - start > budget:
             break
-        if not d.get('web') or (d.get('lg') and d.get('lgw') == d['web'] and d.get('lgq', 0) >= 48 and d.get('lgv') == 3):
+        if d.get('lgs') == 'rhp' or not d.get('web') or (d.get('lg') and d.get('lgw') == d['web'] and d.get('lgq', 0) >= 48 and d.get('lgv') == 3):
             continue
         if d.get('lgt') and time.time() - d['lgt'] < 86400 * 3 and d.get('lgw') == d['web'] and d.get('lgv') == 3:
             continue
@@ -380,13 +457,17 @@ def main():
         if d:
             old = info.get(i['id']) or {}
             if old.get('lgw') == d.get('web'):
-                d.update({x: old[x] for x in ('lg', 'lgt', 'lgw', 'lgq', 'lgv') if x in old})
+                d.update({x: old[x] for x in ('lg', 'lgt', 'lgw', 'lgq', 'lgv', 'lgs', 'rlt') if x in old})
             info[i['id']] = d
             print('rhp', i['id'], {k: (v if k != 'about' else v[:80]) for k, v in d.items() if k not in ('v', 'at')})
     try:
         logos(info)
     except Exception as e:
         print('logos', e)
+    try:
+        rhp_logos(ipos, info, min(120, max(0, 280 - (time.time() - start))))
+    except Exception as e:
+        print('rhp logos', e)
     live_ids = {i['id'] for i in ipos}
     info = {k: v for k, v in info.items() if k in live_ids}
     with open(OUT, 'w') as f:
