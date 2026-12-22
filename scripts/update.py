@@ -20,6 +20,9 @@ It never loops or restarts itself.
 """
 import csv, io, json, os, re, time, datetime as dt, urllib.request, urllib.parse, http.cookiejar
 import ipo_extra as IX
+import faulthandler, socket, sys
+socket.setdefaulttimeout(30)
+faulthandler.dump_traceback_later(420, exit=False, file=sys.stderr)
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT = os.path.join(ROOT, 'data', 'live.json')

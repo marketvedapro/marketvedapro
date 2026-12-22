@@ -45,7 +45,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Live prices, F&O, IPOs, gold
-        run: python3 scripts/update.py
+        run: timeout 450 python3 -X faulthandler scripts/update.py || echo "update.py stopped (slow source); keeping the last data"
       - name: IPO company details from each prospectus (new IPOs only)
         run: pip install --quiet pypdf pillow && timeout 300 python3 scripts/ipo_rhp.py || true
       - name: Data for the original page (indices, global, news, search)
