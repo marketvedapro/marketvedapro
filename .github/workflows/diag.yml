@@ -7,5 +7,4 @@ jobs:
     timeout-minutes: 3
     steps:
       - run: |
-          curl -s -m 30 -H "Origin: https://marketvedapro.com" "https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev/push/status" | python3 -m json.tool
-          curl -s -m 30 -H "Origin: https://marketvedapro.com" "https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev/push/status?day=2026-12-22" | python3 -c "import json,sys;print(json.load(sys.stdin)['sent'])"
+          curl -s -m 30 -X POST "https://in.mpms.mufg.com/Initial_Offer/IPO.aspx/GetDetails" -H "Content-Type: application/json; charset=utf-8" -H "Referer: https://in.mpms.mufg.com/Initial_Offer/public-issues.html" -H "User-Agent: Mozilla/5.0" -d "{}" | head -c 3000
