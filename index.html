@@ -429,13 +429,17 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .pmb{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}.pmb .btn{margin:0}
 .pmh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:14px 2px 8px;font-size:12.5px;color:var(--mut)}.pmh b{font-size:15px;color:var(--ink)}.pmh .pmhint{margin-left:auto}
 .pmsm{height:64px;min-height:64px;font-size:12.5px!important;color:var(--mut)}.pmsm:focus{height:140px;color:var(--ink)}
+#sheet{overflow-x:hidden;touch-action:pan-y;overscroll-behavior-x:none}#sheet .in,#sheet textarea{max-width:100%;box-sizing:border-box}
+.pmdup{margin-top:10px}.pmdup summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 2px;list-style:none}.pmdup summary::before{content:"▸ ";}.pmdup[open] summary::before{content:"▾ "}
+.pmdup .pmlist{margin-top:6px}
+#pmS{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));box-shadow:0 -10px 18px var(--sf)}
 .pmlist{border:1px solid var(--ln);border-radius:16px;background:var(--sf);overflow:hidden}
-.pmr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--ln)}.pmr:last-child{border-bottom:0}
-.pmr .av{width:40px;height:40px;border-radius:11px;background:var(--sf2);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--mut)}
-.pmw{min-width:0}.pmn{width:100%;border:0;border-bottom:1px dashed transparent;background:none;color:var(--ink);font:600 16px Hind,sans-serif;padding:2px 0;outline:none}
+.pmr{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--ln)}.pmr>*{min-width:0}.pmr:last-child{border-bottom:0}
+.pmr .av{width:36px;height:36px;border-radius:10px;font-size:12px!important;background:var(--sf2);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--mut)}
+.pmw{min-width:0;overflow:hidden}.pmn{width:100%;max-width:100%;box-sizing:border-box;min-width:0;border:0;border-bottom:1px dashed transparent;background:none;color:var(--ink);font:600 16px Hind,sans-serif;padding:2px 0;outline:none}
 .pmn:hover{border-bottom-color:var(--ln)}.pmn:focus{border-bottom:1px solid var(--c)}.pmn::placeholder{color:#e0a24a;font-weight:500}
-.pmp{display:block;font-size:13px;color:var(--mut);letter-spacing:.09em;margin-top:2px;font-variant-numeric:tabular-nums}
-.pmck{position:relative;width:26px;height:26px;cursor:pointer}.pmck input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pmp{display:block;font-size:12px;color:var(--mut);letter-spacing:.09em;margin-top:2px;font-variant-numeric:tabular-nums}
+.pmck{position:relative;width:26px;height:26px;cursor:pointer;flex:none}.pmck input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
 .pmck i{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--ln);transition:.15s}
 .pmck input:checked+i{background:var(--c);border-color:var(--c)}.pmck input:checked+i::after{content:"";display:block;width:7px;height:12px;margin:4px 0 0 8px;border:solid #14110a;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 .pmck input:focus-visible+i{outline:2px solid var(--c);outline-offset:2px}
@@ -1552,7 +1556,11 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
     if(!nm&&!/[A-Z]{5}[0-9]{4}[A-Z]/i.test(ln.slice(m.index+10)))nm=okName(ln.slice(m.index+10));
     nm=nm||'';if(nm===nm.toUpperCase())nm=nm.toLowerCase();out.push({pan,name:nm.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,30),dup:seen.has(pan)})}});return out};
   let R=[];const draw=()=>{const nw=R.filter(r=>!r.dup),ini=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase()};
-   $('#pmL').innerHTML=R.length?`<div class="pmh"><b>${R.length} PAN${R.length>1?'s':''} found</b>${R.length-nw.length?`<span>${R.length-nw.length} already saved</span>`:''}<span class="pmhint">Tap a name to fix it</span></div><div class="pmlist">`+R.map((r,k)=>`<div class="pmr${r.dup?' dup':''}"><span class="av">${esc(ini(r.name))}</span><div class="pmw"><input class="pmn" data-n="${k}" value="${esc(r.name)}" placeholder="Add a name" maxlength="30" autocomplete="off" ${r.dup?'disabled':''}><span class="pmp">${esc(r.pan)}</span></div>${r.dup?'<span class="pmtag">Saved</span>':`<label class="pmck" aria-label="Add ${esc(r.name||r.pan)}"><input type="checkbox" data-k="${k}" checked><i></i></label>`}</div>`).join('')+'</div>':'';
+   const row=(r,k)=>`<div class="pmr${r.dup?' dup':''}"><span class="av">${esc(ini(r.name))}</span><div class="pmw"><input class="pmn" data-n="${k}" value="${esc(r.name)}" placeholder="Add a name" maxlength="30" autocomplete="off" ${r.dup?'disabled':''}><span class="pmp">${esc(r.pan)}</span></div>${r.dup?'<span class="pmtag">Saved</span>':`<label class="pmck" aria-label="Add ${esc(r.name||r.pan)}"><input type="checkbox" data-k="${k}" checked><i></i></label>`}</div>`;
+   const nwk=R.map((r,k)=>[r,k]).filter(([r])=>!r.dup),dpk=R.map((r,k)=>[r,k]).filter(([r])=>r.dup);
+   $('#pmL').innerHTML=R.length?`<div class="pmh"><b>${nwk.length?`${nwk.length} new PAN${nwk.length>1?'s':''}`:'No new PANs'}</b>${nwk.length?'<span class="pmhint">Tap a name to fix it</span>':''}</div>`
+    +(nwk.length?`<div class="pmlist">${nwk.map(([r,k])=>row(r,k)).join('')}</div>`:'')
+    +(dpk.length?`<details class="pmdup"><summary>${dpk.length} already saved</summary><div class="pmlist">${dpk.map(([r,k])=>row(r,k)).join('')}</div></details>`:''):'';
    $('#pmT').classList.toggle('pmsm',R.length>0);const c=R.filter((r,k)=>!r.dup&&document.querySelector(`#pmL [data-k="${k}"]`)?.checked).length;$('#pmS').disabled=!c;$('#pmS').textContent=c?`Save ${c} PAN${c>1?'s':''}`:'Save';
    document.querySelectorAll('#pmL .pmn').forEach(x=>x.oninput=()=>{const av=x.closest('.pmr').querySelector('.av');av.textContent=ini(x.value);R[+x.dataset.n].name=x.value})};
   $('#pmT').oninput=()=>{R=parse($('#pmT').value);draw();$('#pmE').textContent=$('#pmT').value.trim()&&!R.length?'No PAN found in this text. A PAN looks like ABCDE1234F.':'Read on this phone only. Nothing you paste is sent anywhere.'};
