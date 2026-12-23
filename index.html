@@ -238,11 +238,13 @@ html.light .dock a.on{--k:var(--c)}
 .ipsw a i{font-style:normal;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--c);color:#14110a}
 #p-allot.on>.ipsw{grid-column:1/-1}
 .iph{font:800 26px/1.1 Martel,Georgia,serif;margin:6px 2px 6px}
-.iptab{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--ln);margin:0 -4px}.iptab::-webkit-scrollbar{display:none}
-.iptab button{flex:1 0 auto;background:none;border:0;color:var(--mut);font:600 15px Hind,sans-serif;padding:12px 4px 10px;border-bottom:2.5px solid transparent;cursor:pointer;white-space:nowrap}
-.iptab button i{font-style:normal;font-size:11px;margin-left:5px;padding:1px 6px;border-radius:99px;background:var(--sf2);color:var(--mut)}
-.iptab button.on{color:var(--ink,var(--tx));border-bottom-color:var(--c)}.iptab button.on i{background:var(--c);color:#14110a}
-.ipfl{margin:12px 0 4px}.ipfl .seg{display:inline-flex;width:auto}
+.iptab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0 0}
+.iptab button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;background:var(--sf);border:1px solid var(--ln);color:var(--mut);font:600 12px Hind,sans-serif;padding:8px 2px 7px;border-radius:14px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+.iptab button i{order:-1;font-style:normal;font:800 19px/1.1 Martel,Georgia,serif;color:var(--ink,var(--tx))}
+.iptab button.on{background:var(--c);border-color:var(--c);color:#14110a}.iptab button.on i{color:#14110a}
+.iptab button:not(.on):hover{border-color:color-mix(in srgb,var(--c) 45%,var(--ln))}
+@media(min-width:620px){.iptab button{font-size:13.5px;padding:10px 4px 9px}.iptab button i{font-size:22px}}
+.ipfl{margin:10px 0 2px}.ipfl .seg{display:inline-flex;width:auto;padding:3px}.ipfl .seg button{padding:6px 14px;font-size:13.5px}
 .ipr{--k:var(--mut);display:block;padding:14px 2px;border-bottom:1px solid var(--ln);cursor:pointer;color:inherit}
 .ipr-op{--k:var(--up)}.ipr-hot{--k:#f3a03f}.ipr-up{--k:#4cb9e6}.ipr-cl{--k:#d9a441}.ipr-al{--k:#a99bff}.ipr-lu{--k:var(--up)}.ipr-ld{--k:var(--dn)}
 .ipr-h{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center}
@@ -312,9 +314,6 @@ html.light .dock a.on{--k:var(--c)}
 .sec{margin-top:16px}
 .sec h3{font-size:15px;margin-bottom:6px}
 
-/* IPO sections: all four fit on small phones */
-#ipS button{flex:1 1 0;min-width:0;padding:9px 4px;font-size:13px}
-#ipS i{margin-left:3px;font-size:11px}
 @media (max-width:380px){#ipS button{font-size:12px;padding:8px 2px}#ipS i{display:block;margin:1px 0 0}
  .dock a{font-size:10px}.dock a i{width:40px}}
 
