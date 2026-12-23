@@ -1160,7 +1160,10 @@ function sigCard(s){return `<div class="sc ${s.p>=0?'su':'sd'}" data-sym="${esc(
 const istNow=()=>new Date(Date.now()+(330+new Date().getTimezoneOffset())*6e4);
 // today's row uses the live Nifty (the saved list is only refreshed by the data job)
 function nifty8Live(){const a=(X2.nifty8||[]).map(r=>r.slice()),n=D.idx&&D.idx.NIFTY;if(!a.length||!n||n.c==null)return a;const t=new Date(Date.now()+(330+new Date().getTimezoneOffset())*6e4),h=t.getHours()*60+t.getMinutes(),wd=t.getDay();if(wd===0||wd===6||h<555)return a;
- const ds=t.getDate()+' '+t.toLocaleString('en',{month:'short'}),last=a[a.length-1];if(String(last[0])===ds||String(last[0]).startsWith(ymdL(t)))last[1]=n.c;else{a.push([ds,n.c]);if(a.length>8)a.shift()}return a}
+ const lb=d=>d.getDate()+' '+d.toLocaleString('en',{month:'short'}),ds=lb(t),last=a[a.length-1];if(String(last[0])===ds||String(last[0]).startsWith(ymdL(t)))last[1]=n.c;else{a.push([ds,n.c])}
+ /* the last session can be missing from the daily history: rebuild it from today's live change (NSE) */
+ if(n.p!=null){const pd=new Date(t);do pd.setDate(pd.getDate()-1);while(!tradeDay(pd));const pl=lb(pd),i=a.length-1;if(i>0&&String(a[i-1][0])!==pl&&!a.some(r=>String(r[0])===pl))a.splice(i,0,[pl,+(n.c/(1+n.p/100)).toFixed(2)])}
+ while(a.length>8)a.shift();return a}
 const ymdL=n=>n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
 const isHol=n=>((D&&D.hol)||['2026-12-25']).includes(ymdL(n));
 const tradeDay=n=>n.getDay()>0&&n.getDay()<6&&!isHol(n);
@@ -2256,10 +2259,10 @@ function drawDepth(d){const C=$('#spDepC'),B=$('#spDep');if(!C||!B||!d||(!d.b.le
 
 /* Most traded (by value / by volume) and volume spurts, live from NSE every 30 s, on Today and Stocks */
 let MT=null,mtK='value';
-async function loadActive(force){if(!force&&MT&&Date.now()-MT.at<(marketOpen()?3e4:6e5))return;try{const j=await (await fetch(DS+'/active',{cache:'no-store'})).json();if(j&&(j.value||[]).length){MT={...j,at:Date.now()};drawActive()}}catch(e){}}
+async function loadActive(force){if(!force&&MT&&Date.now()-MT.at<(marketOpen()?3e4:6e5))return;try{const j=await (await fetch(DS+'/active',{cache:'no-store'})).json();if(j&&(j.value||[]).length){MT={...j,at:Date.now()};loadActive.err=0;drawActive();return}}catch(e){}loadActive.err=(loadActive.err||0)+1;if(!MT)drawActive()}
 function drawActive(){for(const [pg,after] of [['today','#tmC'],['stocks','#prC']]){const sec=document.getElementById('p-'+pg);if(!sec)continue;let box=sec.querySelector('.mtC');
   if(!box){const ref=sec.querySelector(after);if(!ref)continue;box=document.createElement('div');box.className='card mtC';pg==='stocks'?ref.before(box):ref.after(box)}
-  if(!MT){box.innerHTML='<h2>Most traded</h2><div class="empty">Loading…</div>';continue}
+  if(!MT){box.innerHTML='<h2>Most traded</h2><div class="empty">'+(loadActive.err?'NSE\'s most-traded list didn\'t load. Trying again in a minute.':'Loading…')+'</div>';continue}
   const L=(MT[mtK]||[]).slice(0,10).map(r=>{const s=findStock(r.s)||{s:r.s,n:r.s};const o={...s,c:r.c??s.c,p:r.p??s.p};delete o.ch;
    const tag=(mtK==='buyers'||mtK==='sellers')&&r.b!=null?`${mtK==='buyers'?r.b:100-r.b}% of pending orders are ${mtK==='buyers'?'buy':'sell'}`:mtK==='value'&&r.val?`₹${(r.val/1e7).toLocaleString('en-IN',{maximumFractionDigits:0})} Cr traded`:mtK==='volume'&&r.v?`${big(r.v)} shares`:r.x?`${r.x}× usual volume`:'';
    return `<div class="row" data-sym="${esc(r.s)}">${logo(o)}<div><div class="nm">${esc(o.n||r.s)}</div><div class="sub">${esc(r.s)}${tag?' · '+tag:''}</div></div><div class="rt"><div class="px">₹${f2(o.c)}</div>${badge(o)}</div></div>`}).join('');
@@ -2273,12 +2276,14 @@ async function goldSrcCard(){const sec=$('#p-gold');if(!sec)return;let box=sec.q
  if(!GS||Date.now()-GS.at>3e5){try{const j=await (await fetch(DS+'/goldsrc')).json();if(j&&j.src)GS={...j,at:Date.now()}}catch(e){}}
  if(!GS){box.innerHTML='<h2>Compare sources</h2><div class="empty">Couldn\'t load other sources right now.</div>';return}
  const per=v=>v?inr(Math.round(v/10))+'/g':'–',kg=v=>v?inr(v)+'/kg':'–',dp=GS.src.find(s=>s.id==='dp'),it=GS.src.find(s=>s.id==='intl');
+ /* the top card and this table must show one rate: take the fresher dP Gold reading for both */
+ if(dp&&dp.g24&&D&&D.gold&&(Math.round(dp.g24)!==Math.round(D.gold.g24)||(dp.s&&Math.round(dp.s)!==Math.round(D.gold.s)))){D.gold={...D.gold,g24:dp.g24,g22:Math.round(dp.g24*916/999),s:dp.s||D.gold.s,src:'dP Gold'};GS.syncAt=Date.now();try{_rgOnly&&_rgOnly()}catch(e){}}
  const rows=[];if(dp){rows.push(['dP Gold · with 3% GST',per(dp.g24),kg(dp.s)]);rows.push(['dP Gold · before GST',per(dp.g24/1.03),kg(dp.s&&Math.round(dp.s/1.03))])}
  if(it)rows.push(['International price in ₹',per(it.g24),kg(it.s)]);
  const gap=dp&&it?((dp.g24/1.03)/it.g24-1)*100:null;
  box.innerHTML=`<h2>Compare sources</h2><table class="tb"><tr><th>Source</th><th>24K gold</th><th>Silver</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table>
   <p class="note">The international price is COMEX gold and silver turned into rupees at today's USD/INR rate${it&&it.usd?` ($${it.usd.gold.toFixed(1)}/oz · ₹${it.usd.inr.toFixed(2)}/$)`:''}. It leaves out India's import duty and GST, so Indian prices are normally higher${gap!=null?` (today ${gap>=0?'+':''}${gap.toFixed(1)}% before GST)`:''}. Jewellers add making charges and their own margin, so their board rate can differ by ₹50–200/g.</p>`}
-{const _rg=renderGold;renderGold=function(){_rg.apply(this,arguments);goldSrcCard()}}
+var _rgOnly=null;{const _rg=renderGold;_rgOnly=()=>_rg();renderGold=function(){_rg.apply(this,arguments);goldSrcCard()}}
 
 /* live prices on the lists you're looking at (movers, watchlist, signals, picks): one request for every stock on screen */
 async function listTick(){if(document.hidden||!D||!marketOpen()||document.querySelector('#sov.on'))return;const pg=(location.hash.slice(1)||'today');if(pg.startsWith('stock-'))return;
@@ -2413,7 +2418,7 @@ function ipoStFix(j){const M={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Se
   const R={upcoming:0,open:1,closed:2,allot:3,listed:4};if(R[st]>(R[i.st]??-1))i.st=st}}
 let LSC=0;addEventListener('scroll',()=>{LSC=Date.now()},{passive:true});addEventListener('touchmove',()=>{LSC=Date.now()},{passive:true});
 const scrollIdle=()=>new Promise(r=>{const c=()=>Date.now()-LSC>350||!D?r():setTimeout(c,200);c()});
-async function load(){await loadX();if(!load.dm){load.dm=1;loadDom();fetch('data/ipo_info.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j){IPI=j;if(D)renderIpos()}}).catch(()=>{})}try{const r=await fetch('data/live.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j!=='object'||!j.idx||!j.idx.NIFTY||j.sample)throw 0;if(Array.isArray(j.stocks))j.stocks=j.stocks.filter(x=>!isRE(x.s));ipoStFix(j);D=j}catch(e){if(!D){$('#p-today').innerHTML='<div class="err">Couldn\'t load live prices. Check your connection; we\'ll try again in a minute.</div>';return}}
+async function load(){await loadX();if(!load.dm){load.dm=1;loadDom();fetch('data/ipo_info.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j){IPI=j;if(D)renderIpos()}}).catch(()=>{})}try{const r=await fetch('data/live.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j!=='object'||!j.idx||!j.idx.NIFTY||j.sample)throw 0;if(Array.isArray(j.stocks)){j.stocks=j.stocks.filter(x=>!isRE(x.s));for(const x of j.stocks)if(/DVR$/.test(x.s)&&x.n&&!/DVR/.test(x.n))x.n+=' (DVR shares)'}ipoStFix(j);D=j}catch(e){if(!D){$('#p-today').innerHTML='<div class="err">Couldn\'t load live prices. Check your connection; we\'ll try again in a minute.</div>';return}}
  if(D)mergeLive(await loadLive());
  await scrollIdle();renderAll();bootDone();if(show.pend){renderStockPage(show.pend);show.pend=null}deepRun();if(!F)loadFund().then(()=>{if(F)renderAll()})}
 if(store.get('mvp.theme','dark')==='light')document.documentElement.classList.add('light');

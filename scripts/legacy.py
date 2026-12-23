@@ -66,7 +66,22 @@ def closes(sym, n=8):
     if not r:
         return []
     ts, cl = r.get('timestamp') or [], (r.get('indicators', {}).get('quote') or [{}])[0].get('close') or []
-    out = [[dt.datetime.fromtimestamp(t, IST).strftime('%-d %b'), round(c, 2)] for t, c in zip(ts, cl) if c]
+    days = [(dt.datetime.fromtimestamp(t, IST).date(), round(c, 2)) for t, c in zip(ts, cl) if c]
+    # Yahoo sometimes drops the last session's daily bar: put it back from the 1-day chart's previous close
+    try:
+        if days:
+            today = days[-1][0]
+            pw = today - dt.timedelta(days=1)
+            while pw.weekday() >= 5:
+                pw -= dt.timedelta(days=1)
+            if len(days) > 1 and days[-2][0] < pw:
+                k = chart(sym)
+                pc = k and k.get('meta', {}).get('chartPreviousClose')
+                if pc:
+                    days.insert(len(days) - 1, (pw, round(pc, 2)))
+    except Exception:
+        pass
+    out = [[d.strftime('%-d %b'), c] for d, c in days]
     return out[-n:]
 
 
