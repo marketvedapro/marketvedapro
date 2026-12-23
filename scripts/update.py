@@ -811,12 +811,12 @@ def watch_merge(out, prev):
         byk.setdefault(x['key'], x)
     used, fetched = set(), 0
     try:
-        g2 = IX.gmp_list2(get)
+        g2, how2 = IX.gmp_list2(get)
     except Exception as e:
-        g2 = {}
-    print(f'::notice::IPO GMP page 2: {len(g2)} issues')
+        g2, how2 = {}, f'error {e}'
+    print(f'::notice::IPO GMP page 2: {len(g2)} issues ({how2})')
     for it in out:
-        if it.get('st') in ('open', 'upcoming', 'closed', 'allot') and it.get('gmp') is None:
+        if it.get('st') in ('open', 'upcoming', 'closed', 'allot'):  # the live page wins when it has the issue
             v = IX.find2(g2, it['n'])
             if v is not None:
                 it['gmp'], it['gmpU'] = v, 'live'
@@ -840,7 +840,7 @@ def watch_merge(out, prev):
             continue
         used.add(x['slug'])
         it['slug'] = x['slug']
-        if x['gmp'] is not None:
+        if x['gmp'] is not None and IX.find2(g2, it['n']) is None:
             it['gmp'], it['gmpU'] = x['gmp'], x['upd']
         if fetched < 16 and (it.get('size') is None or not it.get('lot')):
             d = IX.watch_detail(get, x['slug'], today)

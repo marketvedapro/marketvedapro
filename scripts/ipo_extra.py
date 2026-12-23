@@ -225,33 +225,48 @@ def squash(name):
 
 
 def gmp_list2(get):
-    """Second public GMP page, for issues the first one leaves out (e.g. issues open right now).
-    Returns {squashed name: gmp}. Reads the table whose header row has an 'IPO' and a 'GMP' column."""
-    page = get(IZ + '/ipo-grey-market-premium-live-ipo-gmp', IZ + '/')
-    out = {}
-    if not page:
-        return out
-    for tb in re.finditer(r'(?is)<table\b.*?</table>', page):
-        t = tb.group(0)
-        hdr = [text(h).lower() for h in re.findall(r'(?is)<th\b[^>]*>(.*?)</th>', t)]
-        if 'gmp' not in hdr:
+    """Second public GMP page, for issues the first one leaves out. Returns ({squashed name: gmp}, note).
+    Reads a table with an IPO column and a GMP column; if there is none, the cards that say 'Grey Market Premium'."""
+    out, note = {}, ''
+    for path in ('/ipo-grey-market-premium-live-ipo-gmp', '/'):
+        page = get(IZ + path, IZ + '/')
+        if not page:
+            note += f'{path}: no page; '
             continue
-        gi = hdr.index('gmp')
-        for row in re.finditer(r'(?is)<tr\b[^>]*>(.*?)</tr>', t):
-            cells = [text(c) for c in re.findall(r'(?is)<td\b[^>]*>(.*?)</td>', row.group(1))]
-            if len(cells) <= gi:
+        note += f'{path}: {len(page)} chars'
+        for tb in re.finditer(r'(?is)<table\b.*?</table>', page):
+            t = tb.group(0)
+            hdr = [text(h).lower() for h in re.findall(r'(?is)<th\b[^>]*>(.*?)</th>', t)]
+            gi = next((n for n, h in enumerate(hdr) if 'gmp' in h and 'est' not in h), None)
+            if gi is None:
                 continue
-            m = re.search(r'(-?)\s*₹\s*(-?)\s*([\d,]+(?:\.\d+)?)', cells[gi])
-            if not m:
-                continue
-            g = num(m.group(3))
-            if m.group(1) or m.group(2):
-                g = -g
-            name = re.sub(r'\b(Ongoing|Upcoming|Closed|Allotted|Listed|Mainboard|NSE SME|BSE SME|SME)\b', ' ', cells[0])
-            k = squash(name)
-            if len(k) >= 3 and k not in out:
-                out[k] = g
-    return out
+            for row in re.finditer(r'(?is)<tr\b[^>]*>(.*?)</tr>', t):
+                cells = [text(c) for c in re.findall(r'(?is)<t[dh]\b[^>]*>(.*?)</t[dh]>', row.group(1))]
+                if len(cells) <= gi or cells[gi].lower().startswith('gmp'):
+                    continue
+                m = re.search(r'(-?)\s*₹\s*(-?)\s*([\d,]+(?:\.\d+)?)', cells[gi])
+                if not m:
+                    continue
+                g = num(m.group(3))
+                if m.group(1) or m.group(2):
+                    g = -g
+                name = re.sub(r'\b(Ongoing|Upcoming|Closed|Allotted|Listed|Mainboard|NSE SME|BSE SME|SME)\b', ' ', cells[0])
+                k = squash(name)
+                if len(k) >= 3 and k not in out:
+                    out[k] = g
+        if not out:  # cards: "<name> Mainboard Open ... Grey Market Premium ₹0.50"
+            flat = text(page)
+            for m in re.finditer(r'([A-Z][A-Za-z0-9&.,()\' -]{2,60}?)\s+(?:Mainboard|NSE SME|BSE SME)\s+(?:Open|Closing Today|Upcoming|Closed|Allotted|Listed)\b(?:(?!Grey Market Premium).){0,260}?Grey Market Premium\s*i?\s*(-?)\s*₹\s*(-?)\s*([\d,]+(?:\.\d+)?)', flat):
+                g = num(m.group(4))
+                if m.group(2) or m.group(3):
+                    g = -g
+                k = squash(m.group(1))
+                if len(k) >= 3 and k not in out:
+                    out[k] = g
+        note += f' -> {len(out)}; '
+        if out:
+            break
+    return out, note
 
 
 def find2(g2, name):
