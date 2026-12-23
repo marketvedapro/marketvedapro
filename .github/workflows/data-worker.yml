@@ -59,3 +59,11 @@ jobs:
         run: |
           if [ -z "$K" ]; then echo "::warning::ADMIN_KEY not set: the admin page stays locked"; exit 0; fi
           cd data-worker && echo "$K" | npx -y wrangler@4 secret put ADMIN_KEY
+      - name: Key for city shop gold rates
+        env:
+          K: ${{ secrets.SHOPRATE_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ env.CF_ACCT_ID }}
+        run: |
+          if [ -z "$K" ]; then echo "::warning::SHOPRATE_KEY not set: no city shop gold rates"; exit 0; fi
+          cd data-worker && echo "$K" | npx -y wrangler@4 secret put SHOPRATE_KEY

@@ -1,0 +1,42 @@
+// City jewellery-shop gold & silver rates (the rate shops put on their board each morning).
+// Fetched twice a day, ~10:00 and ~15:00 IST, from a licensed data feed when its key is set
+// (worker secret SHOPRATE_KEY). Without the key nothing is fetched and the app shows no shop rate.
+export const SHOP_CITIES = ["Hyderabad", "Vijayawada", "Visakhapatnam", "Bengaluru", "Chennai", "Mumbai", "Delhi", "Kolkata"];
+const API = "https://api.apiexpress.in/v1/commodity/gold";
+const ist = () => new Date(Date.now() + 330 * 60000);
+const n = v => { const x = parseFloat(String(v ?? "").replace(/[₹,\s]/g, "")); return isFinite(x) && x > 0 ? x : null; };
+
+async function fetchCity(env, city) {
+  const r = await fetch(`${API}?city=${encodeURIComponent(city)}`, { headers: { Authorization: `Bearer ${env.SHOPRATE_KEY}`, Accept: "application/json" } });
+  if (!r.ok) throw new Error("feed " + r.status);
+  const j = await r.json(); const d = j.data || j;
+  let g24 = n(d.gold_24k), g22 = n(d.gold_22k), s = n(d.silver);
+  if (!g24) throw new Error("no 24K");
+  // normalise: per gram for gold, per kg for silver
+  if (g24 > 40000) { g24 /= 10; if (g22) g22 /= 10; }
+  if (s && s < 2000) s *= 1000;
+  return { city, g24: Math.round(g24), g22: g22 ? Math.round(g22) : null, s: s ? Math.round(s) : null,
+    gst: !!d.gst_included, src: "apiexpress.in", srcAt: d.updated || null, at: new Date().toISOString() };
+}
+
+// called from the 2-minute cron: runs once per slot
+export async function shopRateCron(env) {
+  if (!env.SHOPRATE_KEY || !env.PUSH) return;
+  const t = ist(), m = t.getUTCHours() * 60 + t.getUTCMinutes(), wd = t.getUTCDay();
+  if (wd === 0) return; // shops publish Mon-Sat
+  const slot = m >= 600 && m < 615 ? "am" : m >= 900 && m < 915 ? "pm" : null;
+  if (!slot) return;
+  const day = t.toISOString().slice(0, 10), flag = `shop:ran:${day}:${slot}`;
+  if (await env.PUSH.get(flag)) return;
+  await env.PUSH.put(flag, "1", { expirationTtl: 86400 * 2 });
+  for (const c of SHOP_CITIES) {
+    try { const v = await fetchCity(env, c); v.slot = slot; await env.PUSH.put("shop:" + c.toLowerCase(), JSON.stringify(v)); } catch (e) {}
+  }
+}
+
+export async function shopRateApi(env, city) {
+  const c = SHOP_CITIES.find(x => x.toLowerCase() === String(city || "").toLowerCase());
+  if (!c) return [{ none: true, cities: SHOP_CITIES }];
+  const v = env.PUSH && await env.PUSH.get("shop:" + c.toLowerCase());
+  return [v ? JSON.parse(v) : { none: true, city: c }];
+}
