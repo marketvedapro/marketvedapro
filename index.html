@@ -1493,6 +1493,12 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
   return `<div class="card"><h2>My applied IPOs<small>${rows.length}</small></h2>${rows.map(([k,a])=>`<div style="padding:10px 0;border-bottom:1px solid var(--ln)"><div class="nm" style="font-weight:600">${esc(a.n||k)}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${a.pans.map(pan=>{const p=P.find(x=>x.pan===pan),r=a.res[pan],nm=esc(p?p.name:mask(pan));return `<span class="al-chip ${!r?'al-n':r.a>0?'al-y':r.a<0?'al-e':'al-no'}">${nm}: ${!r?'waiting':r.a>0?fN(r.a)+' shares':r.a<0?'no application found':'not allotted'}</span>`}).join('')}</div></div>`).join('')}<button type="button" class="btn" id="apClr" style="margin-top:10px">Clear finished ones</button></div>`})()}`;
  $('#addPan').onclick=()=>{openSheet(`<form id="panF"><h2 style="font-size:20px">Add a PAN</h2><input class="in" id="pnN" placeholder="Name, e.g. Amma" required maxlength="30" autocomplete="off"><input class="in" id="pnP" placeholder="PAN, e.g. ABCDE1234F" maxlength="10" required autocomplete="off" style="text-transform:uppercase"><p class="note" id="pnE">Stored only on this phone. Sent only to the IPO registrar when you check, never stored.</p><button class="btn pri">Save</button><button type="button" class="btn" id="pnPh" style="margin-top:8px;width:100%">Read it from a PAN card photo instead</button></form>`);
   $('#pnPh').onclick=()=>{$('#addMany').click();setTimeout(()=>$('#pmPh')?.click(),80)};
+  /* pasting a name and PAN together (or many) splits them automatically */
+  const onPaste=e=>{const t=(e.clipboardData||window.clipboardData)?.getData('text')||'',pans=t.toUpperCase().match(/(?<![A-Z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Z0-9])/g)||[];if(!pans.length||t.trim().length<=10&&e.target.id==='pnP')return;
+   e.preventDefault();if(pans.length>1){$('#addMany').click();setTimeout(()=>{const a=$('#pmT');if(a){a.value=t;a.oninput()}},80);return}
+   const nm=t.replace(/(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])/,' ').replace(/\b(non[- ]?allotted|not allotted|not applied|allotted|name|pan)\b/gi,' ').replace(/[^A-Za-z .'-]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);
+   $('#pnP').value=pans[0];if(nm)$('#pnN').value=nm;$('#pnE').className='note';$('#pnE').textContent='Name and PAN split for you. Check them, then save.'};
+  $('#pnN').addEventListener('paste',onPaste);$('#pnP').addEventListener('paste',onPaste);
   $('#panF').onsubmit=e=>{e.preventDefault();const pan=$('#pnP').value.toUpperCase().trim();if(!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){$('#pnE').textContent='That PAN doesn\'t look right. It should be 5 letters, 4 numbers, then 1 letter.';$('#pnE').className='note dn';return}
    const P=store.get('mvp.pans',[]);const nm=$('#pnN').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,30);if(!nm){$('#pnE').textContent='Add a name for this PAN.';$('#pnE').className='note dn';return}
    {const d=P.find(x=>x.pan===pan);if(d){$('#pnE').textContent='This PAN is already saved as '+d.name+'.';$('#pnE').className='note dn';return}}
@@ -1508,13 +1514,14 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
   <div id="pmL"></div><p class="note" id="pmE">Read on this phone only. Nothing you paste is sent anywhere.</p>
   <button type="button" class="btn pri" id="pmS" disabled style="width:100%">Save</button>`);
   const STOP=/permanent account|income tax|govt|government|father|date of birth|signature|^name$|allotted|applied|not applied|pending|refresh|card|^\W*$/i;
-  const okName=t=>{t=String(t||'').replace(/[^A-Za-z .'-]/g,' ').replace(/\s+/g,' ').trim();return t.length>=2&&t.length<=30&&!STOP.test(t)&&!/^[A-Z]{1,2}$/.test(t)?t:''};
+  const NOISE=/\b(non[- ]?allotted|not allotted|not applied|allotted|applied|pending|refresh all|refresh|check|name|pan|ipo|status)\b/gi;
+  const okName=t=>{t=String(t||'').replace(NOISE,' ').replace(/[^A-Za-z .'-]/g,' ').replace(/\s+/g,' ').replace(/^[ .'-]+|[ .'-]+$/g,'').trim();{const w=t.split(' ');if(w.length>1&&/^[A-Z]{1,2}$/.test(w[0])){const r=w.slice(1),ini=r.map(x=>x[0]).join('').toUpperCase().slice(0,2);if(w[0]===r[0].slice(0,2).toUpperCase()||w[0]===ini)t=r.join(' ')}}return t.length>=2&&t.length<=30&&!STOP.test(t)&&!/^[A-Z]{1,2}$/.test(t)?t:''};
   const parse=txt=>{const L=String(txt).split(/\r?\n/).map(x=>x.trim()),out=[],seen=new Set(store.get('mvp.pans',[]).map(x=>x.pan));
-   L.forEach((ln,n)=>{for(const m of ln.toUpperCase().matchAll(/\b([A-Z]{5}[0-9]{4}[A-Z])\b/g)){const pan=m[1];if(out.some(o=>o.pan===pan))continue;
-    let nm=okName(ln.slice(0,m.index));
+   L.forEach((ln,n)=>{let prev=0;for(const m of ln.toUpperCase().matchAll(/(?<![A-Z0-9])([A-Z]{5}[0-9]{4}[A-Z])(?![A-Z0-9])/g)){const pan=m[1],seg=ln.slice(prev,m.index);prev=m.index+10;if(out.some(o=>o.pan===pan))continue;
+    let nm=okName(seg);
     for(let k=n-1;!nm&&k>=Math.max(0,n-3);k--){if(/[A-Z]{5}[0-9]{4}[A-Z]/i.test(L[k]))break;nm=okName(L[k])}
     if(!nm){const j=L.findIndex((x,k)=>k>n&&/^(?:\S+\s*\/\s*)?name$/i.test(x));if(j>0)nm=okName(L[j+1])}
-    if(!nm)nm=okName(ln.slice(m.index+10));
+    if(!nm&&!/[A-Z]{5}[0-9]{4}[A-Z]/i.test(ln.slice(m.index+10)))nm=okName(ln.slice(m.index+10));
     nm=nm||'';if(nm===nm.toUpperCase())nm=nm.toLowerCase();out.push({pan,name:nm.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,30),dup:seen.has(pan)})}});return out};
   let R=[];const draw=()=>{const nw=R.filter(r=>!r.dup);$('#pmL').innerHTML=R.length?`<div class="pmh">${R.length} PAN${R.length>1?'s':''} found${R.length-nw.length?` · ${R.length-nw.length} already saved`:''}. Check each name and PAN before saving:</div>`+R.map((r,k)=>`<label class="pmr${r.dup?' dup':''}"><input type="checkbox" data-k="${k}" ${r.dup?'disabled':'checked'}><input class="in" data-n="${k}" value="${esc(r.name)}" placeholder="Name" maxlength="30" ${r.dup?'disabled':''}><span>${esc(r.pan)}</span></label>`).join(''):'';
    const c=R.filter((r,k)=>!r.dup&&document.querySelector(`#pmL [data-k="${k}"]`)?.checked).length;$('#pmS').disabled=!c;$('#pmS').textContent=c?`Save ${c} PAN${c>1?'s':''}`:'Save'};
