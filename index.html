@@ -857,7 +857,7 @@ function worldCard(){if(!X2)return '';const M=[['USD / INR',X2.usdinr,'₹',2],[
  (X2.breadth?`<div class="card"><h2>Market breadth</h2><div style="display:flex;align-items:baseline;gap:8px"><span class="big" style="font-size:28px">${X2.breadth.up}/${X2.breadth.n}</span><span class="mut">${esc(X2.breadth.label)} rose ${dayW()}</span></div><div class="bar2"><i style="width:${X2.breadth.up/X2.breadth.n*100}%"></i></div></div>`:'')}
 let tmZ='A';
 function todayMovers(){const LT=listedToday();
- const lt=LT.length?`<div class="card"><h2>Listed today</h2>${LT.sort((a,b)=>b.ig-a.ig).map(x=>`<div class="mv" data-sym="${esc(x.s)}">${logo(x)}<div><div class="nm">${esc(x.n||x.s)}</div><div class="sub">IPO ₹${f2(x.ip)}${x.lp?` · listed ₹${f2(x.lp)}`:''} · now ₹${f2(x.c)}</div></div>${badge({...x,p:x.ig})}</div>`).join('')}<p class="note">Gain from the IPO price, as an allottee sees it.</p></div>`:'';
+ const lt=LT.length?`<div class="card"><h2>Listed today</h2>${LT.sort((a,b)=>b.ig-a.ig).map(x=>`<div class="mv" data-sym="${esc(x.s)}" data-ip="${x.ip}">${logo(x)}<div><div class="nm">${esc(x.n||x.s)}</div><div class="sub">IPO ₹${f2(x.ip)}${x.lp?` · listed ₹${f2(x.lp)}`:''} · now <span class="px">₹${f2(x.c)}</span></div></div>${badge({...x,p:x.ig})}</div>`).join('')}<p class="note">Gain from the IPO price, as an allottee sees it.</p></div>`:'';
  return lt+`<div class="card" id="tmC"><h2>Top movers today</h2>${segs('tmZ',[['A','All'],['L','Large'],['M','Mid'],['S','Small']],tmZ)}<div class="cols"><div><h3 class="up">${arr(1)}Gainers</h3><div id="tmG"></div></div><div><h3 class="dn">${arr(-1)}Losers</h3><div id="tmL"></div></div></div><p class="note">Large: ₹20,000 Cr+ · Mid: ₹5,000–20,000 Cr · Small: under ₹5,000 Cr. <a href="#stocks">All movers →</a></p></div>`}
 function drawTM(){const g=$('#tmG');if(!g)return;const a=moversPool().filter(x=>zOk(x,tmZ));
  g.innerHTML=a.filter(x=>x.p>0).sort((x,y)=>y.p-x.p).slice(0,5).map(moverCol).join('')||'<div class="empty">None.</div>';
@@ -2260,7 +2260,11 @@ function drawDepth(d){const C=$('#spDepC'),B=$('#spDep');if(!C||!B||!d||(!d.b.le
 
 /* Most traded (by value / by volume) and volume spurts, live from NSE every 30 s, on Today and Stocks */
 let MT=null,mtK='value';
-async function loadActive(force){if(!force&&MT&&Date.now()-MT.at<(marketOpen()?3e4:6e5))return;try{const j=await (await fetch(DS+'/active',{cache:'no-store'})).json();if(j&&(j.value||[]).length){MT={...j,at:Date.now()};loadActive.err=0;drawActive();return}}catch(e){}loadActive.err=(loadActive.err||0)+1;if(!MT)drawActive()}
+async function loadActive(force){if(!force&&MT&&Date.now()-MT.at<(marketOpen()?3e4:6e5))return;try{const j=await (await fetch(DS+'/active',{cache:'no-store'})).json();if(j&&(j.value||[]).length){MT={...j,at:Date.now()};loadActive.err=0;
+  /* NSE's most-traded rows are fresh prices: copy them into the stock lists so tiles and lists agree with this card */
+  if(D&&j.open!==false){const m=new Map();for(const k of ['value','volume','buyers','sellers','spurts'])for(const r of j[k]||[])if(r.s&&r.c!=null&&r.p!=null&&!(LT.at&&Date.now()-(LT.at[r.s]||0)<15e3))m.set(r.s,r);
+   if(m.size){for(const o of [...(D.stocks||[]),...(D.fno||[]),...(D.tw?.up||[]),...(D.tw?.dn||[])]){const r=m.get(o.s);if(r){o.c=r.c;o.p=r.p;delete o.ch}}try{liveRefresh()}catch(e){}}}
+  drawActive();return}}catch(e){}loadActive.err=(loadActive.err||0)+1;if(!MT)drawActive()}
 function drawActive(){for(const [pg,after] of [['today','#tmC'],['stocks','#prC']]){const sec=document.getElementById('p-'+pg);if(!sec)continue;let box=sec.querySelector('.mtC');
   if(!box){const ref=sec.querySelector(after);if(!ref)continue;box=document.createElement('div');box.className='card mtC';pg==='stocks'?ref.before(box):ref.after(box)}
   if(!MT){box.innerHTML='<h2>Most traded</h2><div class="empty">'+(loadActive.err?'NSE\'s most-traded list didn\'t load. Trying again in a minute.':'Loading…')+'</div>';continue}
@@ -2297,7 +2301,7 @@ async function listTick(){if(document.hidden||!D||!marketOpen()||document.queryS
    for(const e of els.filter(e=>e.dataset.sym===sym)){const was=e.dataset.lc!=null?+e.dataset.lc:null;if(was===c)continue;e.dataset.lc=c;
     const px=e.querySelector('.px');if(px)px.textContent='₹'+f2(c);
     const sub=e.querySelector('.sub');if(!px&&sub)for(const n of sub.childNodes)if(n.nodeType===3&&/₹[\d,]+\.\d\d/.test(n.textContent))n.textContent=n.textContent.replace(/₹[\d,]+\.\d\d/,'₹'+f2(c));
-    const b=e.querySelector('.bdg');if(b)b.outerHTML=badge(s);
+    const b=e.querySelector('.bdg'),ip=+e.dataset.ip;if(b)b.outerHTML=ip?badge({s:sym,c,ch:+(c-ip).toFixed(2),p:+((c/ip-1)*100).toFixed(2)}):badge(s);
     if(was!=null){e.classList.remove('tku','tkd');void e.offsetWidth;e.classList.add(c>was?'tku':'tkd')}}}}
  catch(e){}finally{LT.lb=0}}
 setInterval(()=>{if(Date.now()-LT.act<18e4)listTick()},2000);
