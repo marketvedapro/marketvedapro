@@ -976,6 +976,7 @@ async function fillInfo(sym,s){let [i,mx,IND]=await Promise.all([infoOf(sym),ser
  let dd=(DAYD&&DAYD.d[sym])||{};
  if(dayStale){const k=await dsGet(`/chart?s=${encodeURIComponent(sym)}.NS&r=1dm&ohlc=1`);if(spSym!==sym)return;
   if(k&&k.o&&k.t&&k.t.length&&istDay(k.t[k.t.length-1])===sessDay){const v=k.v.reduce((a,b)=>a+(b||0),0);dd={o:k.o.find(x=>x!=null),h:Math.max(...k.h.filter(x=>x!=null)),l:Math.min(...k.l.filter(x=>x!=null)),v:v||null,pc:LT.sym===sym&&LT.pc?LT.pc:k.prev}}}
+ {const st=findStock(sym);if(st&&st.c!=null&&st.p!=null&&dd)dd={...dd,pc:st.c/(1+st.p/100)}}
  const p=L?.c??i?.price,prev=dd.pc??(L&&L.p!=null?L.c/(1+L.p/100):i?.prev);
  if(i){if(i.name&&(!s.n||s.n===sym))$('#spN').textContent=i.name;if(i.sector)$('#spSub').textContent=`${sym} · NSE · ${i.industry||i.sector}`}
  let dh=dd.h,dl=dd.l;if(dh==null){const t=await series(sym,'1d');if(t&&t.c&&t.c.length>1){dh=Math.max(...t.c);dl=Math.min(...t.c)}}
@@ -2236,6 +2237,8 @@ async function stockTick(){const h=location.hash;if(!h.startsWith('#stock-')||do
    const now=Math.floor(Date.now()/1000);if(!LT.t.length||now-LT.t[LT.t.length-1]>=20){LT.t.push(now);LT.c.push(q.c)}else LT.c[LT.c.length-1]=q.c;
    const P=$('#spP'),C=$('#spC');if(P&&prev!=null&&q.c!==prev)flash(P,q.c>prev);if(P)P.textContent='₹'+f2(q.c);
    if(C&&q.ch!=null)C.innerHTML=`<b class="${cls(q.p)}" style="font-size:15px">${q.ch>=0?'+':'−'}${f2(Math.abs(q.ch))} (${q.p>=0?'+':'−'}${Math.abs(q.p).toFixed(2)}%)</b> <span class="mut" style="font-size:13px">1D</span>`;
+   /* keep the range line under the chart on the same numbers as the header (NSE change vs previous close) */
+   if(q.ch!=null&&q.c!=null){const pv=q.c-q.ch;if(!spDay||spDay.sym!==sym)spDay={sym};spDay.p=q.c;spDay.prev=pv;if(spDay.h!=null)spDay.h=Math.max(spDay.h,q.c);if(spDay.l!=null)spDay.l=Math.min(spDay.l,q.c);setRg()}
    const T=$('#spT');if(T)T.innerHTML='<span class="dot live"></span> Live · NSE · '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'});
    if(spRange==='1d'&&!$('#ctip')?.style.display?.includes('block')&&Date.now()-(LT.dc||0)>5000){LT.dc=Date.now();drawChart(sym)}
    if(q.depth)drawDepth(q.depth);
