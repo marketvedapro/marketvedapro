@@ -58,9 +58,10 @@ async function caFactors() {
   CAF = { day, f }; return f;
 }
 // adjusted % change; only when the raw move matches the ratio (in case the feed is already adjusted)
-function caAdj(sym, p, F) {
+function caAdj(sym, p, F, c, pc) {
   const f = F && F[sym]; if (!f || p == null) return p;
-  const a = (1 + p / 100) * f;
+  // with the price and NSE's unadjusted previous close, work it out exactly (a rounded % loses precision: 19.40 vs 19.56)
+  const a = c && pc ? c * f / pc : (1 + p / 100) * f;
   return a > 0.6 && a < 1.6 ? +((a - 1) * 100).toFixed(2) : p;
 }
 
@@ -74,7 +75,7 @@ async function fromNse() {
   const q = {}, CA = await caFactors();
   for (const r of rows) {
     if (!SERIES.has(r.series) || /-RE\d*$/.test(r.symbol)) continue; // rights entitlements are not shares
-    const c = num(r.lastPrice), p = caAdj(r.symbol, num(r.pchange), CA);
+    const c = num(r.lastPrice), p = caAdj(r.symbol, num(r.pchange), CA, c, num(r.previousClose));
     if (c == null || p == null) continue;
     const mc = num(r.totalMarketCap);
     q[r.symbol] = mc ? [c, +p.toFixed(2), Math.round(mc / 100)] : [c, +p.toFixed(2)];
@@ -211,7 +212,7 @@ export async function tickApi(ctx, s) {
     // fallback: the whole live list (one NSE call every 1.5 s at most, shared by everyone)
     const r = await tradedRow(sym, cookie);
     if (r) { const c = num(r.lastPrice); let pc = num(r.previousClose) ?? (c != null && num(r.change) != null ? c - num(r.change) : null);
-      const F = await caFactors(), p0 = +num(r.pchange).toFixed(2), p = caAdj(sym, p0, F);
+      const F = await caFactors(), p0 = +num(r.pchange).toFixed(2), p = caAdj(sym, p0, F, c, pc);
       if (p !== p0 && pc) pc = +(pc / F[sym]).toFixed(2);
       const o = { s: sym, t: new Date().toISOString(), at: null, open: marketOpen(), c, ch: p !== p0 && pc ? +(c - pc).toFixed(2) : num(r.change) ?? (pc != null ? +(c - pc).toFixed(2) : null),
         p, pc, src: "nse" };
@@ -331,7 +332,7 @@ export async function ticksApi(s) {
   for (const sym of syms) {
     const r = TR.m.get(sym); if (!r) continue;
     const c = num(r.lastPrice); if (c == null) continue;
-    let pc = num(r.previousClose); const p0 = +num(r.pchange).toFixed(2), p = caAdj(sym, p0, F);
+    let pc = num(r.previousClose); const p0 = +num(r.pchange).toFixed(2), p = caAdj(sym, p0, F, c, pc);
     if (p !== p0 && pc) pc = +(pc / F[sym]).toFixed(2);
     q[sym] = [c, p];
   }

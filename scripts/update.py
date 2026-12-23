@@ -189,11 +189,11 @@ def ca_factors():
     return f
 
 
-def ca_adj(sym, p, F):
+def ca_adj(sym, p, F, c=None, pc=None):
     f = F.get(sym)
     if not f or p is None:
         return p
-    a = (1 + p / 100) * f
+    a = c * f / pc if c and pc else (1 + p / 100) * f  # exact when the price and NSE's unadjusted previous close are known
     return round((a - 1) * 100, 2) if 0.6 < a < 1.6 else p
 
 
@@ -288,7 +288,7 @@ def nse_stocks():
                 sh = fnum(r.get('issuedCap'))  # shares issued
                 mc = round(sh * c / 1e7, 0) if sh else None  # ₹ crore
             sym = r['symbol']
-            out[sym] = {'s': sym, 'n': names.get(sym) or sym, 'c': c, 'p': ca_adj(r['symbol'], round(float(r['pchange']), 2), CA),
+            out[sym] = {'s': sym, 'n': names.get(sym) or sym, 'c': c, 'p': ca_adj(r['symbol'], round(float(r['pchange']), 2), CA, c, fnum(r.get('previousClose'))),
                         'mc': mc, 'z': size(mc)}
             if FV.get(sym):
                 out[sym]['fv'] = FV[sym]
