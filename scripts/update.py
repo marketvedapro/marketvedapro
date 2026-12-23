@@ -72,6 +72,9 @@ def fnum(v):
 def prev_close(sym, m):
     """The close of the session before the latest one. Yahoo's chartPreviousClose/previousClose
     can point a day too far back, so read it from the daily bars instead."""
+    fc = m.get('fulldayChange', m.get('regularMarketChange'))
+    if m.get('regularMarketPrice') and isinstance(fc, (int, float)):  # Yahoo's own day change wins
+        return m['regularMarketPrice'] - fc
     try:
         j = getj(f'https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=10d&interval=1d')
         r = j['chart']['result'][0]

@@ -91,6 +91,10 @@ async function fromNse() {
 
 // close of the session before the latest one (Yahoo's chartPreviousClose can point a day too far back)
 async function yPrev(sym, m, UA0) {
+  // Yahoo's own day change is the most reliable: its daily bars sometimes miss a session, and then
+  // chartPreviousClose points at the session before (Sensex showed -1.00% instead of -0.02% on 23 Dec)
+  const fc = m.fulldayChange ?? m.regularMarketChange;
+  if (m.regularMarketPrice && fc != null && isFinite(fc)) return m.regularMarketPrice - fc;
   try {
     const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=10d&interval=1d`, { headers: { "User-Agent": UA0 } })).json();
     const r = j.chart.result[0], off = r.meta.gmtoffset ?? 19800, ts = r.timestamp, cs = r.indicators.quote[0].close;
