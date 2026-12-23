@@ -463,6 +463,8 @@ html.sheet-lock,html.sheet-lock body{overflow:hidden!important}
 .pmck input:focus-visible+i{outline:2px solid var(--c);outline-offset:2px}
 .pmr.dup{opacity:.6}.pmtag{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--sf2);color:var(--mut)}
 .pmr .in{margin:0;padding:8px 10px}.pmr span{font-size:12.5px;color:var(--mut);letter-spacing:.06em}.pmr.dup{opacity:.55}
+#alRes [data-rc].busy svg,#alAll.busy svg{animation:spin .8s linear infinite}#alAll.busy{opacity:.85}
+.als.al-wait{animation:alw 1.2s ease-in-out infinite}@keyframes alw{50%{opacity:.45}}
 .alh{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:start;margin-bottom:6px}.alh h2{font-size:20px;margin:0 0 2px}.alh p{font-size:13px;margin:0}
 .alh .ib.on{color:var(--c)}
 .alr{display:grid;grid-template-columns:42px minmax(0,1fr) auto 36px;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--ln)}
@@ -1479,7 +1481,8 @@ function panErr(pan){pan=String(pan||'').toUpperCase().replace(/\s/g,'');
  if(!/^[A-Z]{5}/.test(pan))return 'The first 5 characters of a PAN are letters.';if(!/^[A-Z]{5}[0-9]{4}/.test(pan))return 'Characters 6 to 9 of a PAN are numbers.';
  if(!/[A-Z]$/.test(pan))return 'The last character of a PAN is a letter.';if(!PANT[pan[3]])return `This is not a valid PAN: the 4th letter can't be "${pan[3]}". It must be P for a person (or C, H, F, A, T, B, L, J, G).`;
  if(pan.slice(5,9)==='0000')return 'This is not a valid PAN: the numbers can\'t be 0000.';return ''}
-function panWarn(pan,name){pan=String(pan||'').toUpperCase();const w=String(name||'').toUpperCase().replace(/[^A-Z ]/g,' ').split(/\s+/).filter(x=>x.length>1);
+function panWarn(){return ''}
+function panWarnOld(pan,name){pan=String(pan||'').toUpperCase();const w=String(name||'').toUpperCase().replace(/[^A-Z ]/g,' ').split(/\s+/).filter(x=>x.length>1);
  if(pan[3]!=='P'||!w.length||w.some(x=>x[0]===pan[4]))return '';return `Please double-check: in a person's PAN the 5th letter (${pan[4]}) is the first letter of the surname, and it doesn't match "${name}". Save again if it's right.`}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 /* changes to synced lists are saved to the signed-in account */
@@ -1518,12 +1521,12 @@ async function allotCheck(i,all){if(!i)return;const PA=store.get('mvp.pans',[]),
  <div id="alRes">${P.map((p,k)=>`<div class="alr"><div class="av">${esc(String(p.name||'?').slice(0,2).toUpperCase())}</div><div class="alw"><div class="nm">${esc(p.name)}</div><div class="pm" data-pan="${esc(p.pan)}">${esc(mask(p.pan))}</div></div><b class="als al-wait">Checking…</b><button type="button" class="ib" data-rc="${k}" aria-label="Check ${esc(p.name)} again">${sv('re')}</button></div>`).join('')}</div>
  <p class="note" id="alNote">Asking ${esc(regName(i.reg))}. PANs go straight to the registrar and are not stored.</p>
  <div class="albar"><button type="button" class="btn pri alall" id="alAll">${sv('re')} Refresh all</button></div>`,1);
- const row=k=>$('#alRes')?.children[k],setRow=(k,cls,txt)=>{const r=row(k);if(r){const b=r.querySelector('.als');b.className='als '+cls;b.textContent=txt}};
+ const row=k=>$('#alRes')?.children[k],setRow=(k,cls,txt)=>{const r=row(k);if(r){const b=r.querySelector('.als');b.className='als '+cls;b.textContent=txt;r.querySelector('[data-rc]')?.classList.toggle('busy',cls==='al-wait')}};
  $('#alEye').onclick=()=>{showPan=!showPan;document.querySelectorAll('#alRes .pm').forEach(e=>e.textContent=showPan?e.dataset.pan:mask(e.dataset.pan));$('#alEye').classList.toggle('on',showPan)};
  $('#alShare').onclick=async()=>{const t=`${nm2} IPO allotment\n`+P.map((p,k)=>`${p.name}: ${!R[k]?'not checked':R[k].error?'could not check':!R[k].found?'not applied':R[k].allotted>0?`allotted ${fN(R[k].allotted)} shares`:'not allotted'}`).join('\n')+'\n\nChecked on MarketVedaPro · marketvedapro.com';
   try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);inApp({t:'Copied results',b:'Paste them anywhere',k:'ipo'},2000)}}catch(e){}};
  let co=null;
- const run=async ks=>{ks.forEach(k=>setRow(k,'al-wait','Checking…'));$('#alAll').disabled=true;
+ const run=async ks=>{ks.forEach(k=>setRow(k,'al-wait','Checking…'));$('#alAll').disabled=true;if(ks.length>1)$('#alAll').classList.add('busy');
   try{if(!co){const c=await dsGet(`/companies?reg=${rk}`);co=(c&&c.companies?pickCo(c.companies,i.n):null)||(i.rid&&i.rid[0]===rk?{id:i.rid[1]}:null)}
    if(!co){const gone=i.st==='listed';ks.forEach(k=>setRow(k,'al-n',gone?'Check closed':'Not out yet'));$('#alNote').innerHTML=(gone?`${esc(regName(i.reg))} took this IPO off its allotment page after it listed${i.list?' on '+esc(i.list):''}, so it can't be checked any more. Your demat account (or broker app) shows whether shares were credited.`:`${esc(regName(i.reg))} hasn't put this IPO up yet. Try again in a few hours.`)+(gone?'':ext);return}
    const ask=pk=>fetch(DS+'/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reg:rk,cid:co.id,pans:pk.map(k=>P[k].pan)})}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -1536,7 +1539,7 @@ async function allotCheck(i,all){if(!i)return;const PA=store.get('mvp.pans',[]),
    $('#alNote').textContent=won?`${won} of ${ap} applications got shares. Shares reach the demat account before listing${i.list?' ('+i.list+')':''}.`:`Checked with ${regName(i.reg)} just now${ap?`: ${ap} applied, none allotted. Blocked money is released within a day or two.`:'.'}`;
    if(won&&ks.length>1)inApp({t:`${won} allotted in ${nm2}`,b:'Congratulations!',k:'allot'},4000)}
   catch(e){ks.forEach(k=>setRow(k,'al-e','Try again'));$('#alNote').innerHTML=`The registrar didn't answer. Try again in a minute, or check on its site.`+ext}
-  finally{const b=$('#alAll');if(b)b.disabled=false}};
+  finally{const b=$('#alAll');if(b){b.disabled=false;b.classList.remove('busy')}document.querySelectorAll('#alRes [data-rc].busy').forEach(x=>x.classList.remove('busy'))}};
  document.querySelectorAll('#alRes [data-rc]').forEach(b=>b.onclick=()=>run([+b.dataset.rc]));
  $('#alAll').onclick=()=>run(P.map((_,k)=>k));
  if(sub){const b=document.createElement('button');b.type='button';b.className='btn';b.style.cssText='display:block;width:100%;margin:10px 0 0';b.textContent=`Check the other ${PA.length-P.length} PAN${PA.length-P.length>1?'s':''} too`;b.onclick=()=>allotCheck(i,1);$('#alNote').after(b)}
