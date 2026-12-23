@@ -94,7 +94,13 @@ async function yPrev(sym, m, UA0) {
     const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=10d&interval=1d`, { headers: { "User-Agent": UA0 } })).json();
     const r = j.chart.result[0], off = r.meta.gmtoffset ?? 19800, ts = r.timestamp, cs = r.indicators.quote[0].close;
     const day = t => new Date((t + off) * 1000).toISOString().slice(0, 10), last = day(m.regularMarketTime || ts[ts.length - 1]);
-    let pv = null; ts.forEach((t, i) => { if (cs[i] != null && day(t) < last) pv = cs[i]; });
+    // the newest daily bar before today; Yahoo sometimes leaves its close empty, and skipping it would compare with
+    // the session before (a 2-day change). Then use the 1-day chart's previous close, which is that session's close.
+    let pv = null, pvDay = null, lastBar = null; ts.forEach((t, i) => { const d = day(t); if (d < last) { lastBar = d; if (cs[i] != null) { pv = cs[i]; pvDay = d; } } });
+    const prevWk = (() => { const d = new Date(last + "T00:00:00Z"); do d.setUTCDate(d.getUTCDate() - 1); while (d.getUTCDay() === 0 || d.getUTCDay() === 6); return d.toISOString().slice(0, 10); })();
+    if (pv && pvDay === lastBar && lastBar >= prevWk) return pv;  // a gap (missing bar or a holiday) -> ask the 1-day chart
+    if (m.chartPreviousClose && m.dataGranularity !== "1d") return m.chartPreviousClose;
+    try { const k = (await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=5m`, { headers: { "User-Agent": UA0 } })).json()).chart.result[0].meta; if (k.chartPreviousClose) return k.chartPreviousClose; } catch {}
     if (pv) return pv;
   } catch {}
   return m.chartPreviousClose ?? m.previousClose;

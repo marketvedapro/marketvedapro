@@ -79,10 +79,22 @@ def prev_close(sym, m):
         off = (r['meta'].get('gmtoffset') or 19800)
         day = lambda t: dt.datetime.utcfromtimestamp(t + off).date()
         last = day(m.get('regularMarketTime') or ts[-1])
-        bars = [(day(t), c) for t, c in zip(ts, cs) if c is not None]
-        before = [c for d, c in bars if d < last]
-        if before:
-            return before[-1]
+        prior = [(day(t), c) for t, c in zip(ts, cs) if day(t) < last]
+        # Yahoo sometimes leaves the newest daily close empty; skipping it would compare with the session before
+        pw = last - dt.timedelta(days=1)
+        while pw.weekday() >= 5:
+            pw -= dt.timedelta(days=1)
+        if prior and prior[-1][1] is not None and prior[-1][0] >= pw:  # a gap (missing bar or a holiday) -> ask the 1-day chart
+            return prior[-1][1]
+        try:  # the 1-day chart's previous close is the last session's close
+            k = getj(f'https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?range=1d&interval=5m')['chart']['result'][0]['meta']
+            if k.get('chartPreviousClose'):
+                return k['chartPreviousClose']
+        except Exception:
+            pass
+        filled = [c for d, c in prior if c is not None]
+        if filled:
+            return filled[-1]
     except Exception:
         pass
     return m.get('chartPreviousClose') or m.get('previousClose')
