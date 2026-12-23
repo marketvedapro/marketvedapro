@@ -7,7 +7,7 @@ const MODELS = ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mistra
 const PROMPT = "This image is an Indian PAN card or a screenshot listing several people with their PAN numbers. " +
   "Find EVERY PAN number (exactly 5 capital letters, 4 digits, 1 capital letter, like ABCDE1234F) and the name of the person it belongs to. " +
   "On a PAN card the holder's name is under the label 'Name' (not the father's name). Copy letters and digits exactly; do not guess or invent. " +
-  "Reply with one line per PAN in the form: NAME | PAN. Reply with nothing else. If there is no PAN, reply NONE.";
+  "Reply with one line per PAN in the form: NAME | PAN. Reply with nothing else. If the image is not a PAN card or a list of PANs, or no PAN can be read clearly, reply only NONE.";
 export async function ocrApi(req, env, url) {
   if (req.method !== "POST") return [{ error: "POST only" }, 405];
   if (!env.AI) return [{ error: "Photo reading is not available right now. Please type the PAN." }, 503];
@@ -33,5 +33,5 @@ export async function ocrApi(req, env, url) {
   // keep only lines that hold a PAN, so nothing else from the photo (father's name, date of birth) goes back
   const lines = text.split(/\r?\n/).map(x => x.replace(/[*`#>]/g, "").trim()).filter(x => /\b[A-Z]{5}[0-9]{4}[A-Z]\b/i.test(x)).slice(0, 40);
   if (!lines.length && lastErr && !text) return [{ error: "Couldn't read the photo just now. Try again, or paste the text." }, 502];
-  return [{ lines }, 200];
+  return [{ lines, none: !lines.length }, 200];
 }
