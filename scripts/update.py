@@ -587,7 +587,8 @@ def fno_list(res, stocks):
         if not s:
             continue  # indices (NIFTY, BANKNIFTY...) and symbols not traded today
         it = {'s': sym, 'n': s['n'], 'c': s['c'], 'p': s['p'], 'lot': lot, 'fp': s['c'],
-              'oi': oi.get(sym), 'res': short(res.get(sym))}
+              'oi': oi.get(sym) if oi.get(sym) is None or abs(oi.get(sym)) <= 300 else None,  # a split or bonus multiplies OI: not a real change
+              'res': short(res.get(sym))}
         tags = []
         if it['oi'] is not None and abs(it['oi']) >= 5:
             tags.append(f"OI {'+' if it['oi'] >= 0 else '−'}{abs(it['oi']):.1f}%")
