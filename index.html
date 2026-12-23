@@ -1178,15 +1178,15 @@ function mktNote(){const n=istNow(),m=n.getHours()*60+n.getMinutes(),td=tradeDay
  else if(m<555){t='Market not open yet';ic='⏰'}
  else{t='Market closed for today';ic='🌙'}
  return `<div class="mkn${cl}" role="status"><span class="mki">${ic}</span><div><b>${t}</b><small>Opens ${m<555&&td?'':'again '}${when}${sk.length?' · '+sk.map(x=>x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' is a holiday'+((D&&D.holn||{})[ymdL(x)]?' ('+esc(D.holn[ymdL(x)])+')':'')).join(', '):''}</small></div></div>`}
+function briefLis(){const ix=k=>D.idx?.[k]?.p;return `<li>Sensex <b class="${cls(ix('SENSEX'))}">${pc(ix('SENSEX'))}</b>, Bank Nifty <b class="${cls(ix('BANKNIFTY'))}">${pc(ix('BANKNIFTY'))}</b>.</li>
+  <li>Midcaps <b class="${cls(ix('MIDCAP'))}">${pc(ix('MIDCAP'))}</b>, smallcaps <b class="${cls(ix('SMALLCAP'))}">${pc(ix('SMALLCAP'))}</b>. India VIX at <b>${f2(D.idx?.VIX?.c)}</b>.</li>
+  ${D.gold?`<li>Gold 24K <b>${inr(Math.round(gst(D.gold.g24)))}</b> per 10 g, silver <b>${inr(Math.round(gst(D.gold.s)))}</b> per kg (${GGST?'incl.':'before'} 3% GST).</li>`:''}`}
 function renderToday(){const el=$('#p-today');
  if(!D){el.innerHTML='<div class="card"><p class="mut">Loading live prices…</p></div>';return}
  const n=D.idx?.NIFTY||{},open=marketOpen()&&fresh(),w=D.tw||{up:[],dn:[]},ix=k=>D.idx?.[k]?.p;
  const fno=D.fno||[],fu=fno.filter(x=>x.p>=0).sort((a,b)=>b.p-a.p),fd=fno.filter(x=>x.p<0).sort((a,b)=>a.p-b.p);
  el.innerHTML=mktNote()+band({lbl:lv(),title:`Nifty ${n.p>=0?(open?'is up':'gained'):(open?'is down':'slipped')} ${open?'right now':(sessToday()?'today':'last session')}`,big:`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${(()=>{const d=n.c-n.c/(1+(n.p||0)/100);return (d>=0?'+':'−')+Math.abs(d).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})})()} (${pc(n.p)})</span>`,h:n.h,hp:n.p,seed:1})+homeTiles()+todayMovers()+`
- <div class="card"><h2>Today's brief</h2><ul class="brief">
-  <li>Sensex <b class="${cls(ix('SENSEX'))}">${pc(ix('SENSEX'))}</b>, Bank Nifty <b class="${cls(ix('BANKNIFTY'))}">${pc(ix('BANKNIFTY'))}</b>.</li>
-  <li>Midcaps <b class="${cls(ix('MIDCAP'))}">${pc(ix('MIDCAP'))}</b>, smallcaps <b class="${cls(ix('SMALLCAP'))}">${pc(ix('SMALLCAP'))}</b>. India VIX at <b>${f2(D.idx?.VIX?.c)}</b>.</li>
-  ${D.gold?`<li>Gold 24K <b>${inr(Math.round(gst(D.gold.g24)))}</b> per 10 g, silver <b>${inr(Math.round(gst(D.gold.s)))}</b> per kg (${GGST?'incl.':'before'} 3% GST).</li>`:''}</ul>
+ <div class="card"><h2>Today's brief</h2><ul class="brief">${briefLis()}</ul>
   ${gauge(Math.max(-100,Math.min(100,(n.p||0)*60)))}<p class="note" style="text-align:center;margin-top:2px">Market mood from Nifty's move ${dayW()}</p></div>
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2>Today's outlook</h2><button class="btn" id="shr" style="margin:0">Share</button></div>
   <p class="mut" style="font-size:14px">Signals from the last session's closing moves and upcoming results dates, with global cues. Updated ${when(w.t||D.t)}.</p>
@@ -1267,9 +1267,9 @@ function renderFno(){const f=D?.fno;if(!f)return;
 /* ---------- Markets ---------- */
 function renderMarkets(){if(!D)return;const N={NIFTY:'Nifty 50',SENSEX:'Sensex',BANKNIFTY:'Bank Nifty',MIDCAP:'Midcap 100',SMALLCAP:'Smallcap 100',VIX:'India VIX'};
  const sec=[...(D.sectors||[])].sort((a,b)=>b[1]-a[1]),mx=Math.max(...sec.map(s=>Math.abs(s[1])),1),s=D.idx.SENSEX||{};
- $('#p-markets').innerHTML=band({lbl:lv(),title:'Sensex',big:`${f2(s.c)} <span style="font-size:.5em" class="${cls(s.p)}">${pc(s.p)}</span>`,h:s.h,hp:s.p,seed:4})+`
+ const H=band({lbl:lv(),title:'Sensex',big:`${f2(s.c)} <span style="font-size:.5em" class="${cls(s.p)}">${pc(s.p)}</span>`,h:s.h,hp:s.p,seed:4})+`
  <div class="grid2">${Object.entries(N).filter(([k])=>k!=='SENSEX'&&D.idx?.[k]).map(([k,v])=>`<div class="tile"><div class="sub">${v}</div><b>${f2(D.idx[k].c)}</b><div class="bdg ${cls(D.idx[k].p)}">${pc(D.idx[k].p)}</div></div>`).join('')}</div>
- <div class="card"><h2>Sectors ${dayW()}</h2>${sec.map(([n,p])=>`<div class="hb"><span>${esc(n)}</span><div><i class="${cls(p)}" style="width:${Math.abs(p)/mx*100}%"></i></div><b class="${cls(p)}">${pc(p)}</b></div>`).join('')}</div>`+worldCard()}
+ <div class="card"><h2>Sectors ${dayW()}</h2>${sec.map(([n,p])=>`<div class="hb"><span>${esc(n)}</span><div><i class="${cls(p)}" style="width:${Math.abs(p)/mx*100}%"></i></div><b class="${cls(p)}">${pc(p)}</b></div>`).join('')}</div>`+worldCard();if(renderMarkets.part)return H;$('#p-markets').innerHTML=H}
 
 /* ---------- Stocks ---------- */
 let stZ='A',prB='pen',prS='lh';
@@ -2248,7 +2248,8 @@ async function stockTick(){const h=location.hash;if(!h.startsWith('#stock-')||do
    if(ADV.sym===sym)advTick(q)}else LT.fail++}catch(e){LT.fail++}LT.busy=0}
 async function idxTick(){if(document.hidden||!marketOpen()||LT.ib||!D)return;LT.ib=1;
  try{const r=await fetch(DS+'/tick?s=INDICES',{cache:'no-store'});const j=r.ok?await r.json():null;
-  if(j&&j.idx){for(const[k,v]of Object.entries(j.idx))if(v&&v.c!=null)D.idx[k]={...(D.idx[k]||{}),c:v.c,p:v.p,ch:v.ch};renderTicker();heroTick()}}catch(e){}LT.ib=0}
+  if(j&&j.idx){for(const[k,v]of Object.entries(j.idx))if(v&&v.c!=null)D.idx[k]={...(D.idx[k]||{}),c:v.c,p:v.p,ch:v.ch!=null?v.ch:+(v.c-v.c/(1+v.p/100)).toFixed(2)};
+   if(j.sec&&Object.keys(j.sec).length>4&&D.sectors)D.sectors=D.sectors.map(([n,p])=>[n,j.sec[n]!=null?j.sec[n]:p]);renderTicker();heroTick();liveRefresh()}}catch(e){}LT.ib=0}
 /* stock page: NSE's top 5 bids and offers, and total pending buy vs sell quantity */
 function drawDepth(d){const C=$('#spDepC'),B=$('#spDep');if(!C||!B||!d||(!d.b.length&&!d.s.length))return;C.hidden=false;
  const tot=(d.tb||0)+(d.ts||0),bp=tot?Math.round(d.tb/tot*100):50,mx=Math.max(1,...d.b.map(x=>x[1]),...d.s.map(x=>x[1])),n=v=>v==null?'–':Number(v).toLocaleString('en-IN');
@@ -2263,7 +2264,7 @@ async function loadActive(force){if(!force&&MT&&Date.now()-MT.at<(marketOpen()?3
 function drawActive(){for(const [pg,after] of [['today','#tmC'],['stocks','#prC']]){const sec=document.getElementById('p-'+pg);if(!sec)continue;let box=sec.querySelector('.mtC');
   if(!box){const ref=sec.querySelector(after);if(!ref)continue;box=document.createElement('div');box.className='card mtC';pg==='stocks'?ref.before(box):ref.after(box)}
   if(!MT){box.innerHTML='<h2>Most traded</h2><div class="empty">'+(loadActive.err?'NSE\'s most-traded list didn\'t load. Trying again in a minute.':'Loading…')+'</div>';continue}
-  const L=(MT[mtK]||[]).slice(0,10).map(r=>{const s=findStock(r.s)||{s:r.s,n:r.s};const o={...s,c:r.c??s.c,p:r.p??s.p};delete o.ch;
+  const L=(MT[mtK]||[]).slice(0,10).map(r=>{const s=findStock(r.s)||{s:r.s,n:r.s};const lv=LT.at&&LT.at[r.s]&&Date.now()-LT.at[r.s]<15e3,o={...s,c:lv?s.c:(r.c??s.c),p:lv?s.p:(r.p??s.p)};delete o.ch;
    const tag=(mtK==='buyers'||mtK==='sellers')&&r.b!=null?`${mtK==='buyers'?r.b:100-r.b}% of pending orders are ${mtK==='buyers'?'buy':'sell'}`:mtK==='value'&&r.val?`₹${(r.val/1e7).toLocaleString('en-IN',{maximumFractionDigits:0})} Cr traded`:mtK==='volume'&&r.v?`${big(r.v)} shares`:r.x?`${r.x}× usual volume`:'';
    return `<div class="row" data-sym="${esc(r.s)}">${logo(o)}<div><div class="nm">${esc(o.n||r.s)}</div><div class="sub">${esc(r.s)}${tag?' · '+tag:''}</div></div><div class="rt"><div class="px">₹${f2(o.c)}</div>${badge(o)}</div></div>`}).join('');
   box.innerHTML=`<h2>Most traded ${MT.open?'today':'· last session'}</h2>${segs('mt'+pg,[['value','Value'],['volume','Volume'],['buyers','Buyers'],['sellers','Sellers'],['spurts','Spurts']],mtK)}<div class="list">${L||'<div class="empty">No data right now.</div>'}</div><p class="note">From NSE. ${mtK==='spurts'?'Stocks trading far more shares than their usual 1-week average.':mtK==='buyers'?'Among the most traded stocks: where pending buy orders in NSE\'s order book are more than sell orders right now.':mtK==='sellers'?'Among the most traded stocks: where pending sell orders are more than buy orders right now.':'The stocks with the most money or shares changing hands.'}</p>`;
@@ -2291,7 +2292,7 @@ async function listTick(){if(document.hidden||!D||!marketOpen()||document.queryS
  const syms=[...new Set(els.map(e=>e.dataset.sym))].slice(0,60);if(!syms.length||LT.lb)return;LT.lb=1;
  try{const j=await (await fetch(DS+'/ticks?s='+encodeURIComponent(syms.join(',')),{cache:'no-store'})).json();if(!j||!j.q)return;
   for(const [sym,[c,p]] of Object.entries(j.q)){
-   for(const o of [...(D.stocks||[]),...(D.fno||[]),...(D.tw?.up||[]),...(D.tw?.dn||[])])if(o.s===sym){o.c=c;o.p=p;delete o.ch}
+   for(const o of [...(D.stocks||[]),...(D.fno||[]),...(D.tw?.up||[]),...(D.tw?.dn||[])])if(o.s===sym){o.c=c;o.p=p;delete o.ch};(LT.at||(LT.at={}))[sym]=Date.now()
    const s=findStock(sym)||{s:sym,c,p};
    for(const e of els.filter(e=>e.dataset.sym===sym)){const was=e.dataset.lc!=null?+e.dataset.lc:null;if(was===c)continue;e.dataset.lc=c;
     const px=e.querySelector('.px');if(px)px.textContent='₹'+f2(c);
@@ -2302,6 +2303,12 @@ async function listTick(){if(document.hidden||!D||!marketOpen()||document.queryS
 setInterval(()=>{if(Date.now()-LT.act<18e4)listTick()},2000);
 
 /* Today page: Nifty headline number moves live without redrawing the page */
+/* every number that repeats an index (home tiles, brief, Markets page) is redrawn from the same live values each second, so no two places disagree */
+function liveRefresh(){const h=location.hash||'#today';
+ if(h==='#today'){const hm=document.querySelector('#p-today .home');if(hm){const t=document.createElement('div');t.innerHTML=homeTiles();const n=t.querySelector('.home');if(n&&n.innerHTML!==hm.innerHTML)hm.innerHTML=n.innerHTML}
+  const br=document.querySelector('#p-today ul.brief');if(br){const t=document.createElement('div');t.innerHTML=briefLis();if(t.innerHTML!==br.innerHTML)br.innerHTML=t.innerHTML}}
+ if(h==='#markets'){const sec=$('#p-markets');if(!sec||!sec.firstElementChild)return;renderMarkets.part=1;let H;try{H=renderMarkets()}finally{renderMarkets.part=0}const t=document.createElement('div');t.innerHTML=H;
+  for(const q of ['.band .big','.grid2','.hb']){const a=[...sec.querySelectorAll(q)],b=[...t.querySelectorAll(q)];if(a.length!==b.length)continue;a.forEach((e,i)=>{if(e.innerHTML!==b[i].innerHTML)e.innerHTML=b[i].innerHTML})}}}
 function heroTick(){if(location.hash&&location.hash!=='#today')return;const b=document.querySelector('#p-today .band .big'),t=document.querySelector('#p-today .band h1'),n=D.idx&&D.idx.NIFTY;if(!b||!n||n.c==null)return;
  const d=n.ch!=null?n.ch:n.c-n.c/(1+(n.p||0)/100),h=`${f2(n.c)} <span style="font-size:.5em" class="${cls(n.p)}">${(d>=0?'+':'−')+Math.abs(d).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})} (${pc(n.p)})</span>`;
  if(b.dataset.h===h)return;const up=b.dataset.c!=null&&n.c>+b.dataset.c,dn=b.dataset.c!=null&&n.c<+b.dataset.c;b.dataset.h=h;b.dataset.c=n.c;b.innerHTML=h;

@@ -6,6 +6,7 @@
 
 const NSE = "https://www.nseindia.com";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+const SECN = { "NIFTY IT": "IT", "NIFTY BANK": "Bank", "NIFTY PHARMA": "Pharma", "NIFTY FMCG": "FMCG", "NIFTY AUTO": "Auto", "NIFTY METAL": "Metal", "NIFTY ENERGY": "Energy", "NIFTY REALTY": "Realty" };
 const IDXN = { "NIFTY 50": "NIFTY", "NIFTY BANK": "BANKNIFTY", "NIFTY MIDCAP 100": "MIDCAP", "NIFTY SMALLCAP 100": "SMALLCAP", "INDIA VIX": "VIX", "NIFTY IT": "NIFTYIT" };
 const YIDX = { NIFTY: "^NSEI", SENSEX: "^BSESN", BANKNIFTY: "^NSEBANK", MIDCAP: "NIFTY_MIDCAP_100.NS", SMALLCAP: "^CNXSC", VIX: "^INDIAVIX", NIFTYIT: "^CNXIT" };
 const SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST"]);
@@ -111,7 +112,7 @@ async function yahooIdx(keys) {
     try {
       const j = await (await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(YIDX[k])}?range=1d&interval=5m`, { headers: { "User-Agent": UA } })).json();
       const m = j.chart.result[0].meta, c = m.regularMarketPrice, pv = await yPrev(YIDX[k], m, UA);
-      if (c && pv) out[k] = { c: +c.toFixed(2), p: +((c / pv - 1) * 100).toFixed(2) };
+      if (c && pv) out[k] = { c: +c.toFixed(2), p: +((c / pv - 1) * 100).toFixed(2), ch: +(c - pv).toFixed(2) };
     } catch {}
   }));
   return out;
@@ -189,14 +190,15 @@ export async function tickApi(ctx, s) {
       const ai = await nseJson("/api/allIndices", "/market-data/live-market-indices", cookie);
       const idx = {};
       const prev = {};
-      for (const r of ai?.data || []) { const k = IDXN[r.index]; if (k) { idx[k] = { c: num(r.last), p: +num(r.percentChange).toFixed(2), ch: num(r.variation) }; prev[k] = num(r.previousClose); } }
+      const sec = {};
+      for (const r of ai?.data || []) { const sk = SECN[r.index]; if (sk && num(r.percentChange) != null) sec[sk] = +num(r.percentChange).toFixed(2); const k = IDXN[r.index]; if (k) { idx[k] = { c: num(r.last), p: +num(r.percentChange).toFixed(2), ch: num(r.variation) }; prev[k] = num(r.previousClose); } }
       Object.assign(idx, await yahooIdx(["SENSEX"]));
       // NSE's newer index feed moves every few seconds (the old list once a minute)
       try {
         const gi = await nseJson("/api/NextApi/apiClient?functionName=getIndexData&&type=All", "/market-data/live-market-indices", cookie);
-        for (const r of gi?.data || []) { const k = IDXN[r.indexName]; const c = num(r.last), pv = num(r.previousClose); if (k && c && pv) idx[k] = { c, p: +((c / pv - 1) * 100).toFixed(2), ch: +(c - pv).toFixed(2) }; }
+        for (const r of gi?.data || []) { const k = IDXN[r.indexName]; const c = num(r.last), pv = num(r.previousClose); const sk = SECN[r.indexName]; if (sk && c && pv) sec[sk] = +((c / pv - 1) * 100).toFixed(2); if (k && c && pv) idx[k] = { c, p: +((c / pv - 1) * 100).toFixed(2), ch: +(c - pv).toFixed(2) }; }
       } catch {}
-      return { t: new Date().toISOString(), open: marketOpen(), idx };
+      return { t: new Date().toISOString(), open: marketOpen(), idx, sec };
     }
     // NSE's own quote service: price, day range and the buy/sell order book (fresh each second)
     const nq = await nseQuote(sym, cookie).catch(() => null);
