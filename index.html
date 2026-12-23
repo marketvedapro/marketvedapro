@@ -429,7 +429,12 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .pmb{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}.pmb .btn{margin:0}
 .pmh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:14px 2px 8px;font-size:12.5px;color:var(--mut)}.pmh b{font-size:15px;color:var(--ink)}.pmh .pmhint{margin-left:auto}
 .pmsm{height:64px;min-height:64px;font-size:12.5px!important;color:var(--mut)}.pmsm:focus{height:140px;color:var(--ink)}
-#sheet{overflow-x:hidden;touch-action:pan-y;overscroll-behavior-x:none}#sheet .in,#sheet textarea{max-width:100%;box-sizing:border-box}
+#sheet{overflow-x:hidden}#sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+#sheet.pmhas .pmintro,#sheet.pmhas .pmhow,#sheet.pmhas #pmPh,#sheet.pmhas .pmor,#sheet.pmhas #pmT{display:none!important}
+.pmmore{display:flex;justify-content:space-between;gap:10px;margin:4px 0 2px}
+.pmlk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--c);font:600 13.5px Hind,sans-serif;padding:6px 2px;cursor:pointer}.pmlk svg{width:16px;height:16px}
+.pmh .pmlk{padding:0;font-size:12.5px}
+#sheet .in,#sheet textarea{max-width:100%;box-sizing:border-box}
 .pmdup{margin-top:10px}.pmdup summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 2px;list-style:none}.pmdup summary::before{content:"▸ ";}.pmdup[open] summary::before{content:"▾ "}
 .pmdup .pmlist{margin-top:6px}
 #pmS{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));box-shadow:0 -10px 18px var(--sf)}
@@ -439,9 +444,10 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .pmw{min-width:0;overflow:hidden}.pmn{width:100%;max-width:100%;box-sizing:border-box;min-width:0;border:0;border-bottom:1px dashed transparent;background:none;color:var(--ink);font:600 16px Hind,sans-serif;padding:2px 0;outline:none}
 .pmn:hover{border-bottom-color:var(--ln)}.pmn:focus{border-bottom:1px solid var(--c)}.pmn::placeholder{color:#e0a24a;font-weight:500}
 .pmp{display:block;font-size:12px;color:var(--mut);letter-spacing:.09em;margin-top:2px;font-variant-numeric:tabular-nums}
-.pmck{position:relative;width:26px;height:26px;cursor:pointer;flex:none}.pmck input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.pmck i{display:block;width:26px;height:26px;border-radius:50%;border:2px solid var(--ln);transition:.15s}
-.pmck input:checked+i{background:var(--c);border-color:var(--c)}.pmck input:checked+i::after{content:"";display:block;width:7px;height:12px;margin:4px 0 0 8px;border:solid #14110a;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.pmck{position:relative;width:44px;height:44px;margin:-10px -10px -10px 0;display:grid;place-items:center;cursor:pointer;flex:none}.pmck input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pmck i{display:block;width:22px;height:22px;border-radius:50%;border:1.6px solid color-mix(in srgb,var(--mut) 55%,transparent);transition:background .15s,border-color .15s}
+.pmck input:checked+i{background:var(--up);border-color:var(--up)}.pmck input:checked+i::after{content:"";display:block;width:5px;height:10px;margin:3px 0 0 7.5px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pmr.off .pmw,.pmr.off .av{opacity:.45}
 .pmck input:focus-visible+i{outline:2px solid var(--c);outline-offset:2px}
 .pmr.dup{opacity:.6}.pmtag{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--sf2);color:var(--mut)}
 .pmr .in{margin:0;padding:8px 10px}.pmr span{font-size:12.5px;color:var(--mut);letter-spacing:.06em}.pmr.dup{opacity:.55}
@@ -1537,7 +1543,7 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
    P.push({name:nm,pan});store.set('mvp.pans',P);closeSheet();renderAllot()}};
  $('#addMany').onclick=()=>{const ios=/iP(hone|ad|od)/.test(navigator.userAgent);
   openSheet(`<h2 style="font-size:20px;margin:0 0 6px">Upload or paste PANs</h2>
-  <p class="mut" style="font-size:13.5px;margin:0 0 10px">Pick a PAN card photo or a screenshot of your PAN list. We fill in every name and PAN.</p>
+  <p class="mut pmintro" style="font-size:13.5px;margin:0 0 10px">Pick a PAN card photo or a screenshot of your PAN list. We fill in every name and PAN.</p>
   <details class="pmhow"><summary>Or copy the text yourself</summary><ol class="steps2"><li>Open the photo or screenshot with your PANs (PAN cards, a list, another app's screen).</li><li>${ios?'Press and hold on the text, tap <b>Select All</b>, then <b>Copy</b> (iPhone Live Text).':'Open it in <b>Google Lens</b> → <b>Text</b> → <b>Select all</b> → <b>Copy</b>.'}</li><li>Paste below. We pick out every PAN and the name next to it.</li></ol></details>
   <button type="button" class="btn pri" id="pmPh" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Upload a photo</button>
   <input type="file" id="pmF" accept="image/*" multiple hidden>
@@ -1556,15 +1562,18 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
     if(!nm&&!/[A-Z]{5}[0-9]{4}[A-Z]/i.test(ln.slice(m.index+10)))nm=okName(ln.slice(m.index+10));
     nm=nm||'';if(nm===nm.toUpperCase())nm=nm.toLowerCase();out.push({pan,name:nm.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,30),dup:seen.has(pan)})}});return out};
   let R=[];const draw=()=>{const nw=R.filter(r=>!r.dup),ini=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase()};
-   const row=(r,k)=>`<div class="pmr${r.dup?' dup':''}"><span class="av">${esc(ini(r.name))}</span><div class="pmw"><input class="pmn" data-n="${k}" value="${esc(r.name)}" placeholder="Add a name" maxlength="30" autocomplete="off" ${r.dup?'disabled':''}><span class="pmp">${esc(r.pan)}</span></div>${r.dup?'<span class="pmtag">Saved</span>':`<label class="pmck" aria-label="Add ${esc(r.name||r.pan)}"><input type="checkbox" data-k="${k}" checked><i></i></label>`}</div>`;
+   const row=(r,k)=>`<div class="pmr${r.dup?' dup':''}"><span class="av">${esc(ini(r.name))}</span><div class="pmw"><input class="pmn" data-n="${k}" value="${esc(r.name)}" placeholder="Add a name" maxlength="30" autocomplete="off" ${r.dup?'disabled':''}><span class="pmp">${esc(r.pan)}</span></div>${r.dup?'<span class="pmtag">Saved</span>':`<label class="pmck" aria-label="Add ${esc(r.name||r.pan)}"><input type="checkbox" data-k="${k}" ${r.off?'':'checked'}><i></i></label>`}</div>`;
    const nwk=R.map((r,k)=>[r,k]).filter(([r])=>!r.dup),dpk=R.map((r,k)=>[r,k]).filter(([r])=>r.dup);
-   $('#pmL').innerHTML=R.length?`<div class="pmh"><b>${nwk.length?`${nwk.length} new PAN${nwk.length>1?'s':''}`:'No new PANs'}</b>${nwk.length?'<span class="pmhint">Tap a name to fix it</span>':''}</div>`
+   $('#sheet').classList.toggle('pmhas',R.length>0&&!draw.txt);$('#pmL').innerHTML=R.length?`<div class="pmmore"><button type="button" class="pmlk" id="pmMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Add another photo</button><button type="button" class="pmlk" id="pmTxt">${draw.txt?'Hide text':'Edit text'}</button></div><div class="pmh"><b>${nwk.length?`${nwk.length} new PAN${nwk.length>1?'s':''}`:'No new PANs'}</b>${nwk.length>1?'<button type="button" class="pmlk" id="pmAll">Select none</button>':''}<span class="pmhint">Tap a name to change it</span></div>`
     +(nwk.length?`<div class="pmlist">${nwk.map(([r,k])=>row(r,k)).join('')}</div>`:'')
     +(dpk.length?`<details class="pmdup"><summary>${dpk.length} already saved</summary><div class="pmlist">${dpk.map(([r,k])=>row(r,k)).join('')}</div></details>`:''):'';
    $('#pmT').classList.toggle('pmsm',R.length>0);const c=R.filter((r,k)=>!r.dup&&document.querySelector(`#pmL [data-k="${k}"]`)?.checked).length;$('#pmS').disabled=!c;$('#pmS').textContent=c?`Save ${c} PAN${c>1?'s':''}`:'Save';
-   document.querySelectorAll('#pmL .pmn').forEach(x=>x.oninput=()=>{const av=x.closest('.pmr').querySelector('.av');av.textContent=ini(x.value);R[+x.dataset.n].name=x.value})};
+   document.querySelectorAll('#pmL .pmn').forEach(x=>x.oninput=()=>{const av=x.closest('.pmr').querySelector('.av');av.textContent=ini(x.value);R[+x.dataset.n].name=x.value});
+   const ma=$('#pmMore');if(ma)ma.onclick=()=>$('#pmF').click();const tx=$('#pmTxt');if(tx)tx.onclick=()=>{draw.txt=!draw.txt;draw()};
+   const al=$('#pmAll');if(al){const bx=[...document.querySelectorAll('#pmL [data-k]')];al.textContent=bx.every(b=>b.checked)?'Select none':'Select all';al.onclick=()=>{const on=!bx.every(b=>b.checked);bx.forEach(b=>{b.checked=on;R[+b.dataset.k].off=!on});draw()}}
+   document.querySelectorAll('#pmL [data-k]').forEach(b=>b.closest('.pmr').classList.toggle('off',!b.checked))};
   $('#pmT').oninput=()=>{R=parse($('#pmT').value);draw();$('#pmE').textContent=$('#pmT').value.trim()&&!R.length?'No PAN found in this text. A PAN looks like ABCDE1234F.':'Read on this phone only. Nothing you paste is sent anywhere.'};
-  $('#pmL').onchange=draw;
+  $('#pmL').onchange=e=>{const b=e.target.closest('[data-k]');if(b)R[+b.dataset.k].off=!b.checked;if(e.target.closest('[data-k]'))draw()};
   /* photo: ask once, then read it on our server (never stored) */
   const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/jpeg',.88)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u});
   const readPhotos=async files=>{const T=$('#pmT'),E=$('#pmE'),B=$('#pmPh'),F=[...files].slice(0,6),B0=B.innerHTML;let got=[],bad=0;
@@ -1758,7 +1767,7 @@ function openFo(sym){const fo=(D?.fno||[]).find(x=>x.s===sym);if(!fo)return;cons
   <p class="note">Margins are approximate; NSE sets them daily. 9 out of 10 individual F&amp;O traders lose money (SEBI study).</p>`);
  $('#foStk').onclick=()=>{closeSheet();spTab='ov';openStock(s)}}
 document.addEventListener('click',e=>{const r=e.target.closest('[data-fo]');if(r){e.stopPropagation();openFo(r.dataset.fo)}},true);
-function openSheet(h,full){$('#sheetW').classList.toggle('full',!!full);$('#sheet').innerHTML='<div class="shx"><span class="shg"></span><button type="button" class="shc" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+h;$('#sheet').scrollTop=0;$('#sheetW').classList.add('on')}
+function openSheet(h,full){$('#sheetW').classList.toggle('full',!!full);$('#sheet').classList.remove('pmhas');$('#sheet').innerHTML='<div class="shx"><span class="shg"></span><button type="button" class="shc" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+h;$('#sheet').scrollTop=0;$('#sheetW').classList.add('on')}
 /* ---------- Account: sign in, sync, admin (Supabase Auth; the same login as the owner's other Pro Apps) ----------
    Synced: watchlist, IPO applications list, recent searches, city, GST choice, theme.
    Never synced: PANs (they stay on this phone only). */
