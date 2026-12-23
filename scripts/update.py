@@ -343,7 +343,7 @@ def official_close(stocks):
             pc = x['c'] / (1 + x['p'] / 100)
         x['c'] = c
         if pc:
-            x['p'] = ca_adj(x['s'], round((c - pc) / pc * 100, 2), CA)
+            x['p'] = ca_adj(x['s'], round((c - pc) / pc * 100, 2), CA, c, pc)
         n += 1
     print('official close applied to', n, 'stocks')
     return ist.isoformat()
