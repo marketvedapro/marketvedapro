@@ -435,6 +435,7 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .pmlk{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--c);font:600 13.5px Hind,sans-serif;padding:6px 2px;cursor:pointer}.pmlk svg{width:16px;height:16px}
 .pmh .pmlk{padding:0;font-size:12.5px}
 #sheet .in,#sheet textarea{max-width:100%;box-sizing:border-box}
+.note.warn{color:#d58a2a}.note.up{color:var(--up)}.pmp em.w{color:#d58a2a}
 .pmn i{font-style:normal;color:#d58a2a;font-weight:500}.pmp em{font-style:normal;color:#e08a24;font-weight:600;letter-spacing:0}.pmr.bad .av{color:#e08a24}
 .pmed{width:34px;height:34px;border-radius:10px}.pmr .pmn{font-size:15.5px!important;font-weight:600!important;color:var(--ink)}.pmr.dup{grid-template-columns:36px minmax(0,1fr) auto}
 .pmpop{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s}
@@ -1471,6 +1472,15 @@ const REG=[[/kfin|karvy/i,'KFin Technologies','https://ipostatus.kfintech.com/']
 const regOf=r=>REG.find(x=>x[0].test(r||''));
 const regUrl=r=>(regOf(r)||[])[2]||'https://www.bseindia.com/investors/appli_check.aspx';
 const regName=r=>r?((regOf(r)||[])[1]||String(r).replace(/\s+(Private|Pvt\.?)\s+(Limited|Ltd\.?)$/i,'').replace(/\s+(Limited|Ltd\.?)$/i,'')):'';
+/* PAN rules from the Income Tax Department: AAAAA9999A; 4th letter = holder type; 5th letter = first letter of the surname (people) or of the name (others) */
+const PANT={P:'a person',C:'a company',H:'a HUF',F:'a firm',A:'an AOP',T:'a trust',B:'a BOI',L:'a local authority',J:'an artificial person',G:'the government'};
+function panErr(pan){pan=String(pan||'').toUpperCase().replace(/\s/g,'');
+ if(!pan)return 'Enter the PAN.';if(pan.length!==10)return `A PAN has 10 characters; this has ${pan.length}.`;
+ if(!/^[A-Z]{5}/.test(pan))return 'The first 5 characters of a PAN are letters.';if(!/^[A-Z]{5}[0-9]{4}/.test(pan))return 'Characters 6 to 9 of a PAN are numbers.';
+ if(!/[A-Z]$/.test(pan))return 'The last character of a PAN is a letter.';if(!PANT[pan[3]])return `This is not a valid PAN: the 4th letter can't be "${pan[3]}". It must be P for a person (or C, H, F, A, T, B, L, J, G).`;
+ if(pan.slice(5,9)==='0000')return 'This is not a valid PAN: the numbers can\'t be 0000.';return ''}
+function panWarn(pan,name){pan=String(pan||'').toUpperCase();const w=String(name||'').toUpperCase().replace(/[^A-Z ]/g,' ').split(/\s+/).filter(x=>x.length>1);
+ if(pan[3]!=='P'||!w.length||w.some(x=>x[0]===pan[4]))return '';return `Please double-check: in a person's PAN the 5th letter (${pan[4]}) is the first letter of the surname, and it doesn't match "${name}". Save again if it's right.`}
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 /* changes to synced lists are saved to the signed-in account */
 {const _set=store.set.bind(store);store.set=(k,v)=>{const r=_set(k,v);try{if(SYNC_KEYS.includes(k))SB.queue()}catch(e){}return r}}
@@ -1541,6 +1551,7 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
  ${(()=>{const rows=Object.entries(AP).filter(([,a])=>a.pans.length).sort((a,b)=>(b[1].allot||'').localeCompare(a[1].allot||''));if(!rows.length)return '';
   return `<div class="card"><h2>My applied IPOs<small>${rows.length}</small></h2>${rows.map(([k,a])=>`<div style="padding:10px 0;border-bottom:1px solid var(--ln)"><div class="nm" style="font-weight:600">${esc(a.n||k)}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${a.pans.map(pan=>{const p=P.find(x=>x.pan===pan),r=a.res[pan],nm=esc(p?p.name:mask(pan));return `<span class="al-chip ${!r?'al-n':r.a>0?'al-y':r.a<0?'al-e':'al-no'}">${nm}: ${!r?'waiting':r.a>0?fN(r.a)+' shares':r.a<0?'no application found':'not allotted'}</span>`}).join('')}</div></div>`).join('')}<button type="button" class="btn" id="apClr" style="margin-top:10px">Clear finished ones</button></div>`})()}`;
  $('#addPan').onclick=()=>{openSheet(`<form id="panF"><h2 style="font-size:20px">Add a PAN</h2><input class="in" id="pnN" placeholder="Name, e.g. Amma" required maxlength="30" autocomplete="off"><input class="in" id="pnP" placeholder="PAN, e.g. ABCDE1234F" maxlength="10" required autocomplete="off" style="text-transform:uppercase"><p class="note" id="pnE">Stored only on this phone. Sent only to the IPO registrar when you check, never stored.</p><button class="btn pri">Save</button><button type="button" class="btn" id="pnPh" style="margin-top:8px;width:100%">📷 Upload PAN card photo instead</button></form>`);
+  $('#pnP').addEventListener('input',()=>{const v=$('#pnP').value.toUpperCase().trim(),E=$('#pnE');if(v.length<10){E.className='note';E.textContent='Stored only on this phone. Sent only to the IPO registrar when you check, never stored.';return}const er=panErr(v);E.className=er?'note dn':'note up';E.textContent=er||`✓ Looks like a valid PAN of ${PANT[v[3]]}.`});
   $('#pnPh').onclick=()=>{$('#addMany').click();setTimeout(()=>$('#pmPh')?.click(),80)};
   /* pasting a name and PAN together (or many) splits them automatically */
   const onPaste=e=>{const t=(e.clipboardData||window.clipboardData)?.getData('text')||'',pans=t.toUpperCase().match(/(?<![A-Z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Z0-9])/g)||[];if(!pans.length||t.trim().length<=10&&e.target.id==='pnP')return;
@@ -1548,9 +1559,10 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
    const nm=t.replace(/(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])/,' ').replace(/\b(non[- ]?allotted|not allotted|not applied|allotted|name|pan)\b/gi,' ').replace(/[^A-Za-z .'-]/g,' ').replace(/\s+/g,' ').trim().slice(0,30);
    $('#pnP').value=pans[0];if(nm)$('#pnN').value=nm;$('#pnE').className='note';$('#pnE').textContent='Name and PAN split for you. Check them, then save.'};
   $('#pnN').addEventListener('paste',onPaste);$('#pnP').addEventListener('paste',onPaste);
-  $('#panF').onsubmit=e=>{e.preventDefault();const pan=$('#pnP').value.toUpperCase().trim();if(!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){$('#pnE').textContent='That PAN doesn\'t look right. It should be 5 letters, 4 numbers, then 1 letter.';$('#pnE').className='note dn';return}
+  $('#panF').onsubmit=e=>{e.preventDefault();const pan=$('#pnP').value.toUpperCase().trim();{const er=panErr(pan);if(er){$('#pnE').textContent=er;$('#pnE').className='note dn';return}}
    const P=store.get('mvp.pans',[]);const nm=$('#pnN').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,30);if(!nm){$('#pnE').textContent='Add a name for this PAN.';$('#pnE').className='note dn';return}
    {const d=P.find(x=>x.pan===pan);if(d){$('#pnE').textContent='This PAN is already saved as '+d.name+'.';$('#pnE').className='note dn';return}}
+   {const wn=panWarn(pan,nm),F=$('#panF');if(wn&&F.dataset.ok!==pan+'|'+nm){F.dataset.ok=pan+'|'+nm;$('#pnE').textContent=wn;$('#pnE').className='note warn';return}}
    P.push({name:nm,pan});store.set('mvp.pans',P);closeSheet();renderAllot()}};
  $('#addMany').onclick=()=>{const ios=/iP(hone|ad|od)/.test(navigator.userAgent);
   openSheet(`<h2 style="font-size:20px;margin:0 0 6px">Upload or paste PANs</h2>
@@ -1571,9 +1583,9 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
     for(let k=n-1;!nm&&k>=Math.max(0,n-3);k--){if(/[A-Z]{5}[0-9]{4}[A-Z]/i.test(L[k]))break;nm=okName(L[k])}
     if(!nm){const j=L.findIndex((x,k)=>k>n&&/^(?:\S+\s*\/\s*)?name$/i.test(x));if(j>0)nm=okName(L[j+1])}
     if(!nm&&!/[A-Z]{5}[0-9]{4}[A-Z]/i.test(ln.slice(m.index+10)))nm=okName(ln.slice(m.index+10));
-    nm=nm||'';if(nm===nm.toUpperCase())nm=nm.toLowerCase();const bad=!/^[A-Z]{3}[PCHFATBLJG][A-Z][0-9]{4}[A-Z]$/.test(pan);out.push({pan,name:nm.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,30),dup:seen.has(pan),bad,off:bad})}});return out};
+    nm=nm||'';if(nm===nm.toUpperCase())nm=nm.toLowerCase();const bad=!!panErr(pan),N=nm.replace(/\b\w/g,c=>c.toUpperCase()).slice(0,30);out.push({pan,name:N,dup:seen.has(pan),bad,warn:bad?'':panWarn(pan,N),off:bad})}});return out};
   let R=[];const draw=()=>{const nw=R.filter(r=>!r.dup),ini=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,2)).toUpperCase()};
-   const row=(r,k)=>`<div class="pmr${r.dup?' dup':''}${r.bad?' bad':''}"><span class="av">${esc(ini(r.name))}</span><div class="pmw"><span class="pmn">${r.name?esc(r.name):'<i>Add a name</i>'}</span><span class="pmp">${esc(r.pan)}${r.bad?' · <em>check this PAN</em>':''}</span></div>${r.dup?'<span class="pmtag">Saved</span>':`<button type="button" class="pib pmed" data-e="${k}" aria-label="Edit ${esc(r.name||r.pan)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><label class="pmck" aria-label="Add ${esc(r.name||r.pan)}"><input type="checkbox" data-k="${k}" ${r.off?'':'checked'}><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg></i></label>`}</div>`;
+   const row=(r,k)=>`<div class="pmr${r.dup?' dup':''}${r.bad?' bad':''}"><span class="av">${esc(ini(r.name))}</span><div class="pmw"><span class="pmn">${r.name?esc(r.name):'<i>Add a name</i>'}</span><span class="pmp">${esc(r.pan)}${r.bad?' · <em>not a valid PAN</em>':r.warn?' · <em class="w">check the 5th letter</em>':''}</span></div>${r.dup?'<span class="pmtag">Saved</span>':`<button type="button" class="pib pmed" data-e="${k}" aria-label="Edit ${esc(r.name||r.pan)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><label class="pmck" aria-label="Add ${esc(r.name||r.pan)}"><input type="checkbox" data-k="${k}" ${r.off||r.bad?'':'checked'} ${r.bad?'disabled':''}><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg></i></label>`}</div>`;
    const nwk=R.map((r,k)=>[r,k]).filter(([r])=>!r.dup),dpk=R.map((r,k)=>[r,k]).filter(([r])=>r.dup);
    $('#sheet').classList.toggle('pmhas',R.length>0&&!draw.txt);$('#pmL').innerHTML=R.length?`<div class="pmmore"><button type="button" class="pmlk" id="pmMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Add another photo</button><button type="button" class="pmlk" id="pmTxt">${draw.txt?'Hide text':'Edit text'}</button></div><div class="pmh"><b>${nwk.length?`${nwk.length} new PAN${nwk.length>1?'s':''}`:'No new PANs'}</b>${nwk.length>1?'<button type="button" class="pmlk" id="pmAll">Select none</button>':''}</div><div class="pmsc">`
     +(nwk.length?`<div class="pmlist">${nwk.map(([r,k])=>row(r,k)).join('')}</div>`:'')
@@ -1584,9 +1596,9 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
     document.body.appendChild(W);requestAnimationFrame(()=>W.classList.add('on'));const close=()=>{W.classList.remove('on');setTimeout(()=>W.remove(),200)};
     W.onclick=e=>{if(e.target===W||e.target.closest('[data-x]'))close()};
     W.querySelector('form').onsubmit=e=>{e.preventDefault();const nm=W.querySelector('#ppN').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,30),pan=W.querySelector('#ppP').value.toUpperCase().trim(),E=W.querySelector('#ppE');
-     if(!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){E.textContent='A PAN is 5 letters, 4 numbers, then 1 letter.';E.className='note dn';return}
+     {const er=panErr(pan);if(er){E.textContent=er;E.className='note dn';return}}
      if(R.some((x,j)=>j!==k&&x.pan===pan)||store.get('mvp.pans',[]).some(x=>x.pan===pan)){E.textContent='This PAN is already in the list.';E.className='note dn';return}
-     r.name=nm;r.pan=pan;r.bad=!/^[A-Z]{3}[PCHFATBLJG][A-Z][0-9]{4}[A-Z]$/.test(pan);if(!r.bad)r.off=false;close();draw()}});
+     r.name=nm;r.pan=pan;r.bad=!!panErr(pan);r.warn=panWarn(pan,nm);if(!r.bad)r.off=false;close();draw()}});
    const ma=$('#pmMore');if(ma)ma.onclick=()=>$('#pmF').click();const tx=$('#pmTxt');if(tx)tx.onclick=()=>{draw.txt=!draw.txt;draw()};
    const al=$('#pmAll');if(al){const bx=[...document.querySelectorAll('#pmL [data-k]')];al.textContent=bx.every(b=>b.checked)?'Select none':'Select all';al.onclick=()=>{const on=!bx.every(b=>b.checked);bx.forEach(b=>{b.checked=on;R[+b.dataset.k].off=!on});draw()}}
    document.querySelectorAll('#pmL [data-k]').forEach(b=>b.closest('.pmr').classList.toggle('off',!b.checked))};
@@ -1610,7 +1622,7 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
    const box=document.createElement('div');box.className='pmok';box.innerHTML=`<b>Before you upload</b><ul><li>Your photo is sent securely to MarketVedaPro's server only to read the <b>names and PAN numbers</b> on it.</li><li>It is read by an AI right away and <b>thrown away</b>. We never store or log the photo or what's in it.</li><li>Only the names and PANs come back, and they are saved <b>only on this phone</b>.</li><li>You can check and fix every name and PAN before saving.</li></ul><div class="pmb"><button type="button" class="btn" data-no>Not now</button><button type="button" class="btn pri" data-ok>I agree, choose photo</button></div>`;
    $('#pmPh').after(box);$('#pmPh').style.display='none';box.querySelector('[data-no]').onclick=()=>{box.remove();$('#pmPh').style.display='flex'};
    box.querySelector('[data-ok]').onclick=()=>{store.set('mvp.ocrOk',1);box.remove();$('#pmPh').style.display='flex';$('#pmF').click()}};
-  $('#pmS').onclick=()=>{const P=store.get('mvp.pans',[]);let n=0;R.forEach((r,k)=>{if(r.dup||!document.querySelector(`#pmL [data-k="${k}"]`)?.checked)return;const nm=String(r.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,30)||('PAN '+r.pan.slice(-5,-1));if(P.some(x=>x.pan===r.pan))return;P.push({name:nm,pan:r.pan});n++});
+  $('#pmS').onclick=()=>{const P=store.get('mvp.pans',[]);let n=0;R.forEach((r,k)=>{if(r.dup||r.bad||panErr(r.pan)||!document.querySelector(`#pmL [data-k="${k}"]`)?.checked)return;const nm=String(r.name||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,30)||('PAN '+r.pan.slice(-5,-1));if(P.some(x=>x.pan===r.pan))return;P.push({name:nm,pan:r.pan});n++});
    store.set('mvp.pans',P);closeSheet();renderAllot();inApp({t:`${n} PAN${n>1?'s':''} saved`,b:'Stored only on this phone',k:'allot'},2200)}};
  document.querySelectorAll('#p-allot [data-del]').forEach(b=>b.onclick=()=>{const P=store.get('mvp.pans',[]),k=+b.dataset.del,p=P[k];if(!p)return;
   openSheet(`<div class="pcf"><div class="pcfi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></div><h2>Delete ${esc(p.name)}?</h2><p class="mut">${esc(mask(p.pan))} will be removed from this phone. You can add it again anytime.</p><div class="pmb"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn dang" id="pcOk">Delete</button></div></div>`);
@@ -1618,8 +1630,9 @@ function renderAllot(){const sel=store.get('mvp.allotSel',''),RK={allot:0,closed
  document.querySelectorAll('#p-allot [data-ed]').forEach(b=>b.onclick=()=>{const P=store.get('mvp.pans',[]),k=+b.dataset.ed,p=P[k];if(!p)return;
   openSheet(`<form id="peF"><h2 style="font-size:20px">Edit PAN</h2><label class="flb">Name</label><input class="in" id="peN" value="${esc(p.name)}" maxlength="30" required autocomplete="off"><label class="flb">PAN</label><input class="in" id="peP" value="${esc(p.pan)}" maxlength="10" required autocomplete="off" style="text-transform:uppercase;letter-spacing:.08em"><p class="note" id="peE">Stored only on this phone.</p><div class="pmb"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save changes</button></div></form>`);
   $('#peF').onsubmit=e=>{e.preventDefault();const pan=$('#peP').value.toUpperCase().trim(),nm=$('#peN').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,30),E=$('#peE');
-   if(!nm){E.textContent='Add a name.';E.className='note dn';return}if(!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan)){E.textContent='That PAN doesn\'t look right. It should be 5 letters, 4 numbers, then 1 letter.';E.className='note dn';return}
+   if(!nm){E.textContent='Add a name.';E.className='note dn';return}{const er=panErr(pan);if(er){E.textContent=er;E.className='note dn';return}}
    const Q=store.get('mvp.pans',[]),j=Q.findIndex(x=>x.pan===p.pan),d=Q.find((x,n)=>x.pan===pan&&n!==j);if(d){E.textContent='This PAN is already saved as '+d.name+'.';E.className='note dn';return}
+   {const wn=panWarn(pan,nm),F=$('#peF');if(wn&&F.dataset.ok!==pan+'|'+nm){F.dataset.ok=pan+'|'+nm;E.textContent=wn;E.className='note warn';return}}
    if(j>=0)Q[j]={...Q[j],name:nm,pan};store.set('mvp.pans',Q);closeSheet();renderAllot()}});
  document.querySelectorAll('[data-chk]').forEach(b=>b.onclick=()=>allotCheck((D?.ipos||[]).find(x=>x.id===b.dataset.chk)));
  document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=()=>markApplied((D?.ipos||[]).find(x=>x.id===b.dataset.ap)));
