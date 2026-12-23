@@ -4,7 +4,8 @@ permissions: {}
 jobs:
   status:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 4
     steps:
       - run: |
-          curl -s -m 30 -X POST "https://in.mpms.mufg.com/Initial_Offer/IPO.aspx/GetDetails" -H "Content-Type: application/json; charset=utf-8" -H "Referer: https://in.mpms.mufg.com/Initial_Offer/public-issues.html" -H "User-Agent: Mozilla/5.0" -d "{}" | head -c 3000
+          W=https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev
+          for c in 11985 11986 11989 11990; do echo "cid $c"; curl -s -m 40 -X POST "$W/check" -H "Origin: https://marketvedapro.com" -H "Content-Type: application/json" -d "{\"reg\":\"mufg\",\"cid\":\"$c\",\"pans\":[\"AAAPZ0000Z\"]}"; echo; sleep 3; done
