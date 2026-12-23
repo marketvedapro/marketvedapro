@@ -23,20 +23,24 @@ async function fetchCity(env, city) {
 export async function shopRateCron(env) {
   if (!env.SHOPRATE_KEY || !env.PUSH) return;
   const t = ist(), m = t.getUTCHours() * 60 + t.getUTCMinutes(), wd = t.getUTCDay();
-  if (wd === 0) return; // shops publish Mon-Sat
-  const slot = m >= 600 && m < 615 ? "am" : m >= 900 && m < 915 ? "pm" : null;
+  let slot = m >= 600 && m < 615 ? "am" : m >= 900 && m < 915 ? "pm" : null;
+  // first run after the key is added: fetch once straight away, whatever the time
+  if (!slot && !(await env.PUSH.get("shop:hyderabad")) && !(await env.PUSH.get("shop:firsttry"))) { slot = "first"; await env.PUSH.put("shop:firsttry", "1", { expirationTtl: 3600 }); }
   if (!slot) return;
   const day = t.toISOString().slice(0, 10), flag = `shop:ran:${day}:${slot}`;
   if (await env.PUSH.get(flag)) return;
   await env.PUSH.put(flag, "1", { expirationTtl: 86400 * 2 });
+  if (slot !== "first" && wd === 0) return; // shops publish Mon-Sat
+  const log = [];
   for (const c of SHOP_CITIES) {
-    try { const v = await fetchCity(env, c); v.slot = slot; await env.PUSH.put("shop:" + c.toLowerCase(), JSON.stringify(v)); } catch (e) {}
+    try { const v = await fetchCity(env, c); v.slot = slot; await env.PUSH.put("shop:" + c.toLowerCase(), JSON.stringify(v)); log.push(c + " ok"); } catch (e) { log.push(c + " " + e.message); }
   }
+  await env.PUSH.put("shop:log", JSON.stringify({ at: new Date().toISOString(), slot, log }), { expirationTtl: 86400 * 7 });
 }
 
 export async function shopRateApi(env, city) {
   const c = SHOP_CITIES.find(x => x.toLowerCase() === String(city || "").toLowerCase());
-  if (!c) return [{ none: true, cities: SHOP_CITIES }];
+  if (!c) return [{ none: true, cities: SHOP_CITIES, key: !!env.SHOPRATE_KEY, log: env.PUSH ? JSON.parse(await env.PUSH.get("shop:log") || "null") : null }];
   const v = env.PUSH && await env.PUSH.get("shop:" + c.toLowerCase());
   return [v ? JSON.parse(v) : { none: true, city: c }];
 }

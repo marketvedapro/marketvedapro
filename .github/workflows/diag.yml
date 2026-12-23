@@ -8,4 +8,5 @@ jobs:
     steps:
       - run: |
           W=https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev
-          for c in 11985 11986 11989 11990; do echo "cid $c"; curl -s -m 40 -X POST "$W/check" -H "Origin: https://marketvedapro.com" -H "Content-Type: application/json" -d "{\"reg\":\"mufg\",\"cid\":\"$c\",\"pans\":[\"AAAPZ0000Z\"]}"; echo; sleep 3; done
+          echo "status"; curl -s -m 20 "$W/shoprate" -H "Origin: https://marketvedapro.com"; echo
+          echo "hyderabad"; curl -s -m 20 "$W/shoprate?city=Hyderabad" -H "Origin: https://marketvedapro.com"; echo
