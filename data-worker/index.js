@@ -11,6 +11,7 @@ import { adminApi } from "./admin.js";
 import { aiApi } from "./ai.js";
 import { newsApi } from "./news.js";
 import { sttApi } from "./stt.js";
+import { ocrApi } from "./ocr.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -32,7 +33,7 @@ const out = (req, body, status = 200, maxAge = 0) => new Response(JSON.stringify
 const BAD_UA = /sqlmap|nikto|nmap|masscan|zgrab|nuclei|acunetix|wpscan|dirbuster|gobuster|ffuf|feroxbuster|havij|netsparker|jaeles|httpx|whatweb|python-requests\/2\.[0-9]+$|libwww-perl|go-http-client\/1\.1$|scrapy|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider/i;
 const OPEN_PATHS = new Set(["/", "/companies"]);
 const LIMITS = { strict: [20, 60], ai: [12, 60], auth: [20, 60], normal: [240, 60] }; // [requests, seconds] per address
-const TIER = p => p === "/check" || p === "/fb" || p === "/v" || p.startsWith("/push/") ? "strict" : p === "/ai" || p === "/stt" ? "ai" : p.startsWith("/admin/") ? "auth" : "normal";
+const TIER = p => p === "/check" || p === "/fb" || p === "/v" || p.startsWith("/push/") ? "strict" : p === "/ai" || p === "/stt" || p === "/ocr" ? "ai" : p.startsWith("/admin/") ? "auth" : "normal";
 const HITS = new Map();
 function localLimit(key, [n, sec]) {
   const now = Date.now(), w = HITS.get(key);
@@ -45,7 +46,7 @@ async function shield(req, env, url) {
   if (!ua || BAD_UA.test(ua)) return deny(req, 403, "blocked");
   if (url.search.length > 600 || /(\.\.|%2e%2e|<script|union\s+select|\/etc\/passwd|\bwp-(admin|login)|\.php\b|\.env\b|\.git\/)/i.test(decodeURIComponent(p + url.search).slice(0, 800))) return deny(req, 400, "bad request");
   if (req.method !== "GET" && req.method !== "POST") return deny(req, 405, "method not allowed");
-  if (req.method === "POST" && +(req.headers.get("Content-Length") || 0) > 64 * 1024 && p !== "/stt") return deny(req, 413, "too large");
+  if (req.method === "POST" && +(req.headers.get("Content-Length") || 0) > 64 * 1024 && p !== "/stt" && p !== "/ocr") return deny(req, 413, "too large");
   if (!OPEN_PATHS.has(p) && !ALLOWED.includes(o)) return deny(req, 403, "use marketvedapro.com");
   const ip = req.headers.get("CF-Connecting-IP") || "0", tier = TIER(p), key = tier + "|" + ip;
   if (!localLimit(key, LIMITS[tier])) return deny(req, 429, "too many requests, slow down");
@@ -120,6 +121,7 @@ export default {
       if (url.pathname === "/tick") { const [b, st] = await tickApi(ctx, s); return out(req, b, st || 200); }
       if (url.pathname === "/v" || url.pathname === "/fb" || url.pathname.startsWith("/admin/")) { const [b, st] = await adminApi(req, env, url.pathname); return out(req, b, st || 200); }
       if (url.pathname === "/news") { const [b, st] = await newsApi(ctx); return out(req, b, st || 200, 120); }
+      if (url.pathname === "/ocr") { const [b, st] = await ocrApi(req, env, url); return out(req, b, st || 200); }
       if (url.pathname === "/stt") { const [b, st] = await sttApi(req, env, url); return out(req, b, st || 200); }
       if (url.pathname === "/ai") { const [b, st] = await aiApi(req, env, info); if (b instanceof Response) { const h = new Headers(b.headers); Object.entries(cors(req)).forEach(([k, v]) => h.set(k, v)); h.set("Access-Control-Expose-Headers", "X-Left"); return new Response(b.body, { status: 200, headers: h }); } return out(req, b, st || 200); }
       if (url.pathname.startsWith("/push/")) { const [b, st] = await pushApi(req, env, url.pathname); return out(req, b, st || 200); }
