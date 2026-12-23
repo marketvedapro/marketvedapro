@@ -1,5 +1,5 @@
 /* MarketVedaPro: network first (never the browser's HTTP cache), so a new version always shows; the last copy opens when offline. */
-const V = 'marketvedapro-r139';
+const V = 'marketvedapro-r140';
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(['./','index.html','manifest.webmanifest','pwa.js','icons/icon-192.png','fonts/Martel-ExtraBold.woff','fonts/Hind-Regular.woff','fonts/Hind-SemiBold.woff'].map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
@@ -35,7 +35,8 @@ self.addEventListener('notificationclick', e => {
   const d = e.notification.data || {}, u = (e.action && d.a && d.a[e.action]) || d.u || './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
     const w = ws.find(c => new URL(c.url).origin === location.origin);
-    if (w) { return w.focus().then(c => (c || w).navigate ? (c || w).navigate(u).catch(() => {}) : null); }
+    // tell the open app where to go (works on iPhone too, where navigate() is missing), and navigate as a backup
+    if (w) { w.postMessage({ mvpGo: u }); return w.focus().then(c => { const x = c || w; return x.navigate && new URL(x.url).hash !== new URL(u, location.href).hash ? x.navigate(u).catch(() => {}) : null; }).catch(() => {}); }
     return self.clients.openWindow(u);
   }));
 });

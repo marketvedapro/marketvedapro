@@ -253,27 +253,27 @@ function ipoEvents(L, now, pub = {}) {
   const td = dmy(now), out = [];
   for (const i of L.ipos || []) {
     const sub = i.sub != null ? ` · ${(+i.sub).toFixed(2)}x subscribed` : "", pr = i.pr || "";
-    if (day && i.open === td && i.st === "open") out.push({ id: `op-${ik(i)}-${td}`, old: `op-${i.id}-${td}`, type: "ipo", t: `🚀 ${short(i.n)} IPO opens today`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? (i.seg || "SME") : "Mainboard"} · ${pr}${i.gmp != null && i.gmp > 0 ? ` · Buzz +₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
-    if (day && i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${ik(i)}-${td}`, old: `cl-${i.id}-${td}`, type: "ipo", t: `⏰ Last day: ${short(i.n)} IPO closes today`, k: "urgent", sticky: 1, a: [{ a: "ipo", t: "Apply details", u: SITE + "#ipos" }], b: `Last day to bid. Approve the UPI mandate in your bank app before 5 PM.${sub}`, u: SITE + "#ipos" });
+    if (day && i.open === td && i.st === "open") out.push({ id: `op-${ik(i)}-${td}`, old: `op-${i.id}-${td}`, type: "ipo", t: `🚀 ${short(i.n)} IPO opens today`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipo=" + encodeURIComponent(i.id) }], b: `${i.t === "SME" ? (i.seg || "SME") : "Mainboard"} · ${pr}${i.gmp != null && i.gmp > 0 ? ` · Buzz +₹${i.gmp}` : ""} · closes ${i.close}`, u: SITE + "#ipo=" + encodeURIComponent(i.id) });
+    if (day && i.close === td && i.st === "open" && m < 17 * 60) out.push({ id: `cl-${ik(i)}-${td}`, old: `cl-${i.id}-${td}`, type: "ipo", t: `⏰ Last day: ${short(i.n)} IPO closes today`, k: "urgent", sticky: 1, a: [{ a: "ipo", t: "Apply details", u: SITE + "#ipo=" + encodeURIComponent(i.id) }], b: `Last day to bid. Approve the UPI mandate in your bank app before 5 PM.${sub}`, u: SITE + "#ipo=" + encodeURIComponent(i.id) });
     // IPO closed: the final subscription, once, from the evening it closes (NSE posts the last figures by about 5:10 PM);
     // if that evening was missed, the next morning until noon
     const cdays = daysSince(i.close, now), fin = /\b(1[7-9]|2\d):\d\d/.test(i.catT || "") && String(i.catT).includes(String(i.close).split(" ")[0]);
     if (i.sub != null && ((cdays === 0 && (m >= 19 * 60 || (fin && m >= 17 * 60 + 15)) && day) || (cdays === 1 && m < 12 * 60))) {
       const c = i.cat || {}, x = v => v != null ? (+v).toFixed(2) + "x" : null;
       const parts = [["QIB", c.q], ["NII", c.n], ["Retail", c.r]].filter(([, v]) => v != null).map(([k, v]) => `${k} ${x(v)}`);
-      out.push({ id: `sc-${ik(i)}`, old: `sc-${i.id}`, type: "ipo", t: `📊 ${short(i.n)} IPO closed · ${x(i.sub)} subscribed`, k: "ipo", a: [{ a: "ipo", t: "See subscription", u: SITE + "#subs" }],
-        b: `${parts.length ? parts.join(" · ") + ". " : ""}${i.allot ? `Allotment ${i.allot}` : ""}${i.list ? `, listing ${i.list}` : ""}.`.replace(/^\./, "").trim(), u: SITE + "#subs" });
+      out.push({ id: `sc-${ik(i)}`, old: `sc-${i.id}`, type: "ipo", t: `📊 ${short(i.n)} IPO closed · ${x(i.sub)} subscribed`, k: "ipo", a: [{ a: "ipo", t: "See subscription", u: SITE + "#ipo=" + encodeURIComponent(i.id) }],
+        b: `${parts.length ? parts.join(" · ") + ". " : ""}${i.allot ? `Allotment ${i.allot}` : ""}${i.list ? `, listing ${i.list}` : ""}.`.replace(/^\./, "").trim(), u: SITE + "#ipo=" + encodeURIComponent(i.id) });
     }
     const tmr = dmy(new Date(now.getTime() + 864e5));
-    if (day && i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${ik(i)}-${td}`, old: `up-${i.id}-${td}`, type: "ipo", t: `🗓️ ${short(i.n)} IPO opens tomorrow`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }], b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipos" });
+    if (day && i.open === tmr && i.st === "upcoming" && m >= 18 * 60) out.push({ id: `up-${ik(i)}-${td}`, old: `up-${i.id}-${td}`, type: "ipo", t: `🗓️ ${short(i.n)} IPO opens tomorrow`, k: "ipo", a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipo=" + encodeURIComponent(i.id) }], b: `${i.t === "SME" ? "SME" : "Mainboard"} · ${pr}${i.lot ? ` · lot ${i.lot} shares` : ""} · closes ${i.close}`, u: SITE + "#ipo=" + encodeURIComponent(i.id) });
     const ad = daysSince(i.allot, now);
     // "allotment is out": ONLY when the registrar's own site lists the IPO (checked every 2 minutes).
     // No date-based guesses at all: if the registrar can't be read or doesn't list it, no alert.
     const p = pub[ik(i)];
     if (p === true && ad != null && ad >= 0) // never before the allotment date (registrars list some IPOs early)
-      out.push({ id: `al-${ik(i)}`, old: `al-${i.id}`, type: "ipo", t: `🎯 ${short(i.n)} allotment is out`, k: "allot", sticky: 1, a: [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }],
-        b: p === true ? `Results are out now on ${regShort(i.reg)}. Tap to check if you got shares${i.list ? ` · lists ${i.list}` : ""}.` : `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot" });
-    if (day && i.list === td && m < 11 * 60) out.push({ id: `ls-${ik(i)}-${td}`, old: `ls-${i.id}-${td}`, type: "ipo", t: `🔔 ${short(i.n)} lists today at 10 AM`, k: "ipo", a: [{ a: "ipo", t: "Listing price", u: SITE + "#ipos" }], b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipos" });
+      out.push({ id: `al-${ik(i)}`, old: `al-${i.id}`, type: "ipo", t: `🎯 ${short(i.n)} allotment is out`, k: "allot", sticky: 1, a: [{ a: "allot", t: "Check allotment", u: SITE + "#allot=" + encodeURIComponent(i.id) }],
+        b: p === true ? `Results are out now on ${regShort(i.reg)}. Tap to check if you got shares${i.list ? ` · lists ${i.list}` : ""}.` : `Lists ${i.list}. Tap to check allotment for everyone in your family.`, u: SITE + "#allot=" + encodeURIComponent(i.id) });
+    if (day && i.list === td && m < 11 * 60) out.push({ id: `ls-${ik(i)}-${td}`, old: `ls-${i.id}-${td}`, type: "ipo", t: `🔔 ${short(i.n)} lists today at 10 AM`, k: "ipo", a: [{ a: "ipo", t: "Listing price", u: SITE + "#ipo=" + encodeURIComponent(i.id) }], b: `Price band ${pr}. Listing at 10 AM.`, u: SITE + "#ipo=" + encodeURIComponent(i.id) });
   }
   return out;
 }
@@ -352,7 +352,7 @@ export async function pushCron(env) {
     const id = "ipo-" + ymd(now) + "-" + await sha(fresh.map(e => e.id).sort().join("|"));
     const hot = fresh.some(e => e.k === "urgent" || e.k === "allot");
     const ev = { id, type: "ipo", k: hot ? (fresh.find(e => e.k === "urgent") ? "urgent" : "allot") : "ipo", sticky: hot ? 1 : 0,
-      ...digestText(fresh), u: SITE + "#ipos",
+      ...digestText(fresh), u: SITE + (fresh.every(e => e.k === "allot") ? "#allot" : "#ipos"),
       a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }].concat(fresh.some(e => e.k === "allot") ? [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }] : []),
       after: () => Promise.all(fresh.map(e => env.PUSH.put("ev:" + e.id, JSON.stringify({ done: true, via: id, at: Date.now() }), { expirationTtl: 20 * 86400 }))) };
     if (budget > 0) await broadcast(env, ev, budget);
