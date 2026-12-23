@@ -8,5 +8,5 @@ jobs:
     steps:
       - run: |
           W=https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev
-          echo "status"; curl -s -m 20 "$W/shoprate" -H "Origin: https://marketvedapro.com"; echo
-          echo "hyderabad"; curl -s -m 20 "$W/shoprate?city=Hyderabad" -H "Origin: https://marketvedapro.com"; echo
+          echo "allotout"; curl -s -m 20 "$W/allotout" -H "Origin: https://marketvedapro.com"; echo
+          for r in mufg bigshare kfin skyline; do echo "companies $r"; curl -s -m 40 "$W/companies?reg=$r" -H "Origin: https://marketvedapro.com" | head -c 1500; echo; done

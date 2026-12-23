@@ -77,6 +77,7 @@ export async function send(env, sub, msg) {
 const okSub = s => s && typeof s.endpoint === "string" && /^https:\/\//.test(s.endpoint) && s.endpoint.length < 1000 && s.keys && typeof s.keys.p256dh === "string" && typeof s.keys.auth === "string";
 export async function pushApi(req, env, path) {
   if (!env.PUSH) return [{ error: "push storage not set up" }, 503];
+  if (path === "/push/allotout") return [JSON.parse(await env.PUSH.get("allotout") || '{"ids":[]}')];
   if (path === "/push/key") return [{ key: (await vapid(env)).pub }];
   if (path === "/push/status") { // delivery counts for today (no personal data)
     const qd = new URL(req.url).searchParams.get("day"), day = /^\d{4}-\d\d-\d\d$/.test(qd || "") ? qd : ymd(IST()), o = {};
@@ -240,14 +241,17 @@ async function marketEvents(env, L, now, force) {
 const regShort = r => String(r || "the registrar").replace(/\s*(private|pvt\.?|limited|ltd\.?|india|services|technologies|financial|corporate)\b\.?/gi, "").replace(/\s+/g, " ").trim() || "the registrar";
 // IPOs whose allotment is due (closed, allotment date today or up to 2 days back, no alert yet): is it on the registrar yet?
 async function allotOnRegistrar(env, L, now) {
-  const pub = {}, lists = {};
+  const pub = {}, lists = {}, out = {};
   for (const i of L.ipos || []) {
     if (!i.reg || !i.allot || !(i.st === "closed" || i.st === "allot")) continue;
     const ad = daysSince(i.allot, now), cd = daysSince(i.close, now);
     if (ad == null || ad < -1 || ad > 2 || (cd != null && cd < 1)) continue; // from the day after closing, until 2 days after the allotment date
-    if ((await env.PUSH.get("ev:al-" + ik(i), "json"))?.done) continue;
+    if ((await env.PUSH.get("ev:al-" + ik(i), "json"))?.done) { if (ad >= 0) out[i.id] = 1; continue; }
     pub[ik(i)] = await onRegistrar(i.reg, i.n, lists);
+    if (pub[ik(i)] === true && ad >= 0) out[i.id] = 1;
   }
+  // the app reads this list to show the IPO under "Allotted" as soon as the registrar has the results
+  await env.PUSH.put("allotout", JSON.stringify({ at: new Date().toISOString(), ids: Object.keys(out) }), { expirationTtl: 3 * 86400 }).catch(() => 0);
   return pub;
 }
 // one key per company, whichever source named the issue (ids differ between data sources)

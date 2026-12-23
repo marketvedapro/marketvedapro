@@ -2444,10 +2444,16 @@ function ipoStFix(j){const M={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Se
  const dt=s=>{const m=/^(\d{1,2}) ([A-Z][a-z]{2})/.exec(s||'');if(!m)return null;let t=Date.UTC(Y,M[m[2]],+m[1]);if(t-T>200*864e5)t=Date.UTC(Y-1,M[m[2]],+m[1]);if(T-t>200*864e5)t=Date.UTC(Y+1,M[m[2]],+m[1]);return t};
  for(const i of j.ipos||[]){const o=dt(i.open),c=dt(i.close),a=dt(i.allot),l=dt(i.list);if(o==null||c==null)continue;
   const st=T<o?'upcoming':T<=c?'open':a==null||T<=a?'closed':l==null||T<l||(T===l&&H<10)?'allot':'listed';
-  const R={upcoming:0,open:1,closed:2,allot:3,listed:4};if(R[st]>(R[i.st]??-1))i.st=st}}
+  const R={upcoming:0,open:1,closed:2,allot:3,listed:4};if(R[st]>(R[i.st]??-1))i.st=st;
+  if(i.st==='closed'&&ALO.has(i.id))i.st='allot'}}
+/* registrar has published the results (our server checks every 2 minutes): show the IPO under Allotted right away */
+let ALO=new Set();async function allotOut(){try{const r=await fetch(DS+'/allotout',{cache:'no-store'});const j=r.ok?await r.json():null;if(!j||!Array.isArray(j.ids))return;
+ const n=new Set(j.ids);if([...n].every(x=>ALO.has(x))&&n.size===ALO.size)return;ALO=n;if(!D?.ipos)return;let ch=0;for(const i of D.ipos)if(i.st==='closed'&&ALO.has(i.id)){i.st='allot';ch=1}
+ if(ch){try{renderAll()}catch(e){}}}catch(e){}}
+setInterval(()=>{if(!document.hidden){allotOut();ipoLive()}},120000);
 let LSC=0;addEventListener('scroll',()=>{LSC=Date.now()},{passive:true});addEventListener('touchmove',()=>{LSC=Date.now()},{passive:true});
 const scrollIdle=()=>new Promise(r=>{const c=()=>Date.now()-LSC>350||!D?r():setTimeout(c,200);c()});
-async function load(){await loadX();if(!load.dm){load.dm=1;loadDom();fetch('data/ipo_info.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j){IPI=j;if(D)renderIpos()}}).catch(()=>{})}try{const r=await fetch('data/live.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j!=='object'||!j.idx||!j.idx.NIFTY||j.sample)throw 0;if(Array.isArray(j.stocks)){j.stocks=j.stocks.filter(x=>!isRE(x.s));for(const x of j.stocks)if(/DVR$/.test(x.s)&&x.n&&!/DVR/.test(x.n))x.n+=' (DVR shares)'}ipoStFix(j);D=j}catch(e){if(!D){$('#p-today').innerHTML='<div class="err">Couldn\'t load live prices. Check your connection; we\'ll try again in a minute.</div>';return}}
+async function load(){await loadX();if(!load.dm){load.dm=1;loadDom();fetch('data/ipo_info.json?'+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j){IPI=j;if(D)renderIpos()}}).catch(()=>{})}try{const r=await fetch('data/live.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!j||typeof j!=='object'||!j.idx||!j.idx.NIFTY||j.sample)throw 0;if(Array.isArray(j.stocks)){j.stocks=j.stocks.filter(x=>!isRE(x.s));for(const x of j.stocks)if(/DVR$/.test(x.s)&&x.n&&!/DVR/.test(x.n))x.n+=' (DVR shares)'}ipoStFix(j);D=j;if(!load.ao){load.ao=1;allotOut();ipoLive()}}catch(e){if(!D){$('#p-today').innerHTML='<div class="err">Couldn\'t load live prices. Check your connection; we\'ll try again in a minute.</div>';return}}
  if(D)mergeLive(await loadLive());
  await scrollIdle();renderAll();bootDone();if(show.pend){renderStockPage(show.pend);show.pend=null}deepRun();if(!F)loadFund().then(()=>{if(F)renderAll()})}
 if(store.get('mvp.theme','dark')==='light')document.documentElement.classList.add('light');
