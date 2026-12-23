@@ -810,6 +810,16 @@ def watch_merge(out, prev):
     for x in g:
         byk.setdefault(x['key'], x)
     used, fetched = set(), 0
+    try:
+        g2 = IX.gmp_list2(get)
+    except Exception as e:
+        g2 = {}
+    print(f'::notice::IPO GMP page 2: {len(g2)} issues')
+    for it in out:
+        if it.get('st') in ('open', 'upcoming', 'closed', 'allot') and it.get('gmp') is None:
+            v = IX.find2(g2, it['n'])
+            if v is not None:
+                it['gmp'], it['gmpU'] = v, 'live'
     for it in out:
         x = byk.get(IX.key(it['n']))
         if not x:  # same first word, same opening day

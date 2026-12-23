@@ -212,3 +212,52 @@ def nse_extra(j):
             if m:
                 out['rmax'] = int(num(m.group(1)))
     return out
+
+
+IZ = 'https://www.ipowiz.in'
+
+
+def squash(name):
+    """'Eco Fuel Systems (India) Limited' and 'Ecofuel Systems SME' -> 'ecofuelsystems'."""
+    n = re.sub(r'\(.*?\)', ' ', str(name or '').lower())
+    n = re.sub(r'\b(limited|ltd|private|pvt|the|india|ipo|sme|invit|trust|co|corp|corporation|company|inc)\b\.?', ' ', n)
+    return re.sub(r'[^a-z0-9]', '', n)
+
+
+def gmp_list2(get):
+    """Second public GMP page, for issues the first one leaves out (e.g. issues open right now).
+    Returns {squashed name: gmp}. Reads the table whose header row has an 'IPO' and a 'GMP' column."""
+    page = get(IZ + '/ipo-grey-market-premium-live-ipo-gmp', IZ + '/')
+    out = {}
+    if not page:
+        return out
+    for tb in re.finditer(r'(?is)<table\b.*?</table>', page):
+        t = tb.group(0)
+        hdr = [text(h).lower() for h in re.findall(r'(?is)<th\b[^>]*>(.*?)</th>', t)]
+        if 'gmp' not in hdr:
+            continue
+        gi = hdr.index('gmp')
+        for row in re.finditer(r'(?is)<tr\b[^>]*>(.*?)</tr>', t):
+            cells = [text(c) for c in re.findall(r'(?is)<td\b[^>]*>(.*?)</td>', row.group(1))]
+            if len(cells) <= gi:
+                continue
+            m = re.search(r'(-?)\s*₹\s*(-?)\s*([\d,]+(?:\.\d+)?)', cells[gi])
+            if not m:
+                continue
+            g = num(m.group(3))
+            if m.group(1) or m.group(2):
+                g = -g
+            name = re.sub(r'\b(Ongoing|Upcoming|Closed|Allotted|Listed|Mainboard|NSE SME|BSE SME|SME)\b', ' ', cells[0])
+            k = squash(name)
+            if len(k) >= 3 and k not in out:
+                out[k] = g
+    return out
+
+
+def find2(g2, name):
+    """Match an NSE name to the second page's names (one may have extra words such as 'India' or 'Engineering')."""
+    k = squash(name)
+    if k in g2:
+        return g2[k]
+    hit = [v for kk, v in g2.items() if len(kk) >= 6 and len(k) >= 6 and (k.startswith(kk) or kk.startswith(k))]
+    return hit[0] if len(hit) == 1 else None
