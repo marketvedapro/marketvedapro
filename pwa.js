@@ -26,9 +26,9 @@
 .pwa-cl{flex:none;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.6;font-size:20px;line-height:1;cursor:pointer}
 .pwa-scrim{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.55);opacity:0;transition:opacity .3s}
 .pwa-scrim.on{opacity:1}
-.pwa-sheet{position:fixed;left:0;right:0;bottom:0;z-index:2147483002;max-width:520px;margin:0 auto;max-height:90vh;overflow:auto;padding:12px 18px calc(18px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#17181c;border:1px solid rgba(255,255,255,.08);transform:translateY(100%);transition:transform .4s cubic-bezier(.2,.8,.2,1)}
-.pwa-sheet.on{transform:none}
-.pwa-grab{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);margin:0 auto 12px}
+.pwa-sheet{position:fixed;left:14px;right:14px;top:50%;z-index:2147483002;max-width:460px;margin:0 auto;max-height:calc(100% - 28px);box-sizing:border-box;overflow:auto;padding:18px;border-radius:22px;background:#17181c;border:1px solid rgba(255,255,255,.08);opacity:0;pointer-events:none;transform:translateY(-49%) scale(.97);transition:transform .22s ease-out,opacity .2s}
+.pwa-sheet.on{transform:translateY(-50%);opacity:1;pointer-events:auto}
+.pwa-grab{display:none}
 .pwa-sheet h2{margin:0 0 6px;font-size:21px}.pwa-sheet p{margin:0 0 14px;font-size:14px;opacity:.75;line-height:1.5}
 .pwa-steps{margin:0;padding:0;list-style:none;counter-reset:s}
 .pwa-steps li{counter-increment:s;position:relative;padding:12px 12px 12px 48px;margin:0 0 8px;border-radius:14px;background:rgba(255,255,255,.06);line-height:1.5;font-size:15px}

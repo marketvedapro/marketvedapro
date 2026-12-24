@@ -136,15 +136,16 @@ for i in ipos:
 # ---------- gold ----------
 g = D.get('gold') or {}
 if g.get('g24'):
-    # dP Gold quotes include 3% GST; this page shows rates before GST, like the app's default
-    g24, g22, sv = g['g24'] / 10 / 1.03, (g.get('g22') or g['g24'] * 916 / 999) / 10 / 1.03, (g.get('s') or 0) / 1.03
+    # same approximate shop rate as the app (shopEst in index.html): bullion before GST + usual shop margin
+    g24, sv = g['g24'] / 10 / 1.03 * 1.015, (g.get('s') or 0) / 1.03 * 1.08
+    g22 = g24 * 916 / 999
     tb = ''.join(f'<tr><td>{k}</td><td class="r">{inr(v)}</td><td class="r">{inr(v * 8)}</td><td class="r">{inr(v * 10)}</td></tr>' for k, v in (('24K (999)', g24), ('22K (916)', g22)))
     page('gold-rate-today/', f'Gold rate today in India: 24K and 22K per gram, silver per kg ({TODAY}) | MarketVedaPro',
-         f'Gold rate today {TODAY}: 24K {inr(g24)} per gram, 22K {inr(g22)} per gram, 10 g 24K {inr(g24 * 10)}. Silver {inr(sv)} per kg. Live rates in the MarketVedaPro app.',
-         f'<h1>Gold rate today in India</h1><p class="mut">{TODAY} · before GST and making charges</p>'
+         f'Gold rate today {TODAY}: 24K about {inr(g24)} per gram, 22K about {inr(g22)} per gram, 10 g 24K about {inr(g24 * 10)}. Silver about {inr(sv)} per kg. Live rates in the MarketVedaPro app.',
+         f'<h1>Gold rate today in India</h1><p class="mut">{TODAY} · approximate shop rate, before GST and making charges</p>'
          f'<table><tr><th>Gold</th><th class="r">1 g</th><th class="r">8 g</th><th class="r">10 g</th></tr>{tb}</table>'
          + (f'<h2>Silver rate today</h2><table><tr><td>Silver (999)</td><td class="r">{inr(sv / 1000, 2)} / g</td><td class="r">{inr(sv)} / kg</td></tr></table>' if sv else '') +
-         '<p>24K (999) is pure gold, used for coins and bars. 22K (916) is jewellery gold. Jewellers add 3% GST and their own making charges on top of these rates.</p>'
+         '<p>24K (999) is pure gold, used for coins and bars. 22K (916) is jewellery gold. Jewellers add 3% GST and their own making charges on top. These rates are approximate, worked out from the live bullion rate plus the usual shop margin; your jeweller\'s rate can be a little different.</p>'
          '<a class="cta" href="/#gold">See live gold and silver rates</a>', [crumbs(('Home', ''), ('Gold rate today', 'gold-rate-today/'))], '0.9')
 
 # ---------- market today ----------

@@ -966,12 +966,13 @@ def closed_session():
     GitHub can start a scheduled run hours late (even after midnight), so the check is not
     "is it after 3:30 PM today" but "which session's closing prices does NSE show right now"."""
     d, hm = NOW.date(), (NOW.hour, NOW.minute)
-    if NOW.weekday() < 5 and (9, 15) <= hm < (15, 30):
+    shut = lambda x: x.weekday() >= 5 or x in HOLIDAYS
+    if not shut(d) and (9, 15) <= hm < (15, 30):
         return None                      # session running
-    if NOW.weekday() < 5 and hm >= (15, 30):
+    if not shut(d) and hm >= (15, 30):
         return d                         # today's session has closed
-    d -= dt.timedelta(days=1)            # before the open, or a weekend: the previous weekday
-    while d.weekday() >= 5:
+    d -= dt.timedelta(days=1)            # before the open, a weekend or a holiday: the previous trading day
+    while shut(d):
         d -= dt.timedelta(days=1)
     return d
 
@@ -999,7 +1000,7 @@ def tomorrow_watch(stocks, res, old_tw):
     if not sess or len(stocks) < 200:
         return old_tw
     nxt = sess + dt.timedelta(days=1)
-    while nxt.weekday() >= 5:
+    while nxt.weekday() >= 5 or nxt in HOLIDAYS:
         nxt += dt.timedelta(days=1)
     try:
         exd = ex_tomorrow(nxt)
@@ -1130,7 +1131,7 @@ def main():
         data['ixlot'] = old.get('ixlot', {})
     data['ipos'] = ipos(old.get('ipos')) or old.get('ipos', [])
     # NSE trading holidays ahead, so the app and the alert worker know the market stays shut on them
-    hol = sorted(d.isoformat() for d in HOLIDAYS if 0 <= (d - NOW.date()).days <= 400)
+    hol = sorted(d.isoformat() for d in HOLIDAYS if -10 <= (d - NOW.date()).days <= 400)
     data['hol'] = hol if HOLIDAYS else old.get('hol', [])
     data['holn'] = {k: HOLNAME[k] for k in hol if k in HOLNAME} if HOLIDAYS else old.get('holn', {})
     try:

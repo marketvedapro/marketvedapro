@@ -6,13 +6,13 @@
 // A subscription holds no personal data: just the browser's push address and which alert types are on.
 
 import { liveSnapshot } from "./live.js";
+import { HOLIDAYS } from "./holidays.js";
 import { onRegistrar } from "./allot.js";
 
 const LIVE = "https://marketvedapro.com/data/live.json";
 const SITE = "https://marketvedapro.com/";
 const PER_RUN = 40; // stays under the free plan's subrequest limit; the rest go out on the next run
 const TYPES = ["mkt", "metal", "ipo"];
-const HOLIDAYS = ["2026-12-25"]; // NSE weekday trading holidays still ahead (add next year's list)
 
 const te = new TextEncoder();
 const b64u = buf => { let s = ""; new Uint8Array(buf).forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };

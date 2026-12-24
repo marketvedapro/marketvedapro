@@ -9,12 +9,13 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const SECN = { "NIFTY IT": "IT", "NIFTY BANK": "Bank", "NIFTY PHARMA": "Pharma", "NIFTY FMCG": "FMCG", "NIFTY AUTO": "Auto", "NIFTY METAL": "Metal", "NIFTY ENERGY": "Energy", "NIFTY REALTY": "Realty" };
 const IDXN = { "NIFTY 50": "NIFTY", "NIFTY BANK": "BANKNIFTY", "NIFTY MIDCAP 100": "MIDCAP", "NIFTY SMALLCAP 100": "SMALLCAP", "INDIA VIX": "VIX", "NIFTY IT": "NIFTYIT" };
 const YIDX = { NIFTY: "^NSEI", SENSEX: "^BSESN", BANKNIFTY: "^NSEBANK", MIDCAP: "NIFTY_MIDCAP_100.NS", SMALLCAP: "^CNXSC", VIX: "^INDIAVIX", NIFTYIT: "^CNXIT" };
+import { shutDay } from "./holidays.js";
 const SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST"]);
 
 const IST = () => new Date(Date.now() + 330 * 60000);
 function marketOpen() {
-  const n = IST(), d = n.getUTCDay(), m = n.getUTCHours() * 60 + n.getUTCMinutes();
-  return d > 0 && d < 6 && m >= 9 * 60 && m <= 15 * 60 + 40;
+  const n = IST(), m = n.getUTCHours() * 60 + n.getUTCMinutes();
+  return !shutDay(n) && m >= 9 * 60 && m <= 15 * 60 + 40;
 }
 const num = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
 
@@ -52,7 +53,7 @@ async function caFactors() {
     const j = await (await fetch("https://marketvedapro.com/data/events.json", { cf: { cacheTtl: 1800 } })).json();
     // weekend/holiday: prices are still the last session's, so ex-dates from that session on still apply
     const days = new Set([day]); const d = new Date(Date.parse(day + "T00:00:00Z"));
-    for (let i = 0; i < 4 && (d.getUTCDay() === 0 || d.getUTCDay() === 6); i++) { d.setUTCDate(d.getUTCDate() - 1); days.add(d.toISOString().slice(0, 10)); }
+    for (let i = 0; i < 6 && shutDay(d); i++) { d.setUTCDate(d.getUTCDate() - 1); days.add(d.toISOString().slice(0, 10)); }
     for (const e of j.e || []) if (e[0] === "a" && days.has(e[1])) { const r = caRatio(e[3]); if (r !== 1) f[e[2]] = (f[e[2]] || 1) * r; }
   } catch { return {}; }
   CAF = { day, f }; return f;
