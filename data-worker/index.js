@@ -85,7 +85,16 @@ async function chart(s, r, ohlc) {
 }
 
 const raw = v => (v && typeof v === "object" && "raw" in v) ? v.raw : (typeof v === "number" ? v : null);
-async function info(s) {
+// Company details: the app's own daily files first (history job), Yahoo only for shares without one
+async function info(sym) {
+  const base = String(sym || "").replace(/\.(NS|BO)$/, "");
+  if (/^[A-Z0-9&\-]{1,20}$/.test(base)) {
+    const f = await fetch("https://raw.githubusercontent.com/marketvedapro/marketvedapro/hist/f/" + encodeURIComponent(base) + ".json", { cf: { cacheTtl: 3600 } }).then(r => r.ok ? r.json() : null).catch(() => null);
+    if (f && (f.sector || f.pe != null || f.hi52 != null)) return { s: base, ...f };
+  }
+  return yahooInfo(/[.^]/.test(sym) ? sym : base + ".NS");
+}
+async function yahooInfo(s) {
   const y = await crumb();
   const mods = "price,summaryDetail,defaultKeyStatistics,financialData,assetProfile";
   const j = await (await fetch(`https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(s)}?modules=${mods}&crumb=${encodeURIComponent(y.c)}`, { headers: { "User-Agent": UA, Cookie: y.ck } })).json();
