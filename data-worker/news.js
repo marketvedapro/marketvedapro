@@ -26,7 +26,6 @@ export async function newsApi(ctx) {
 }
 
 // Recent headlines about one company (for Arth's "why is X falling/rising" answers). Cached 10 minutes per company.
-export async function gnewsRaw(q) { const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q, hl: "en-IN", gl: "IN", ceid: "IN:en" }); const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" } }); const t = await r.text(); return { st: r.status, n: (t.match(/<item>/g) || []).length, head: t.slice(0, 300) }; }
 async function gnews(q) {
   const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q, hl: "en-IN", gl: "IN", ceid: "IN:en" });
   const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 300 } });
@@ -47,8 +46,14 @@ export async function stockNews(name, sym) {
   const res = await Promise.all(qs.map(q => gnews(q).catch(() => [])));
   let out = [];
   for (const r of res) for (const n of r) if ((!n.ts || n.ts >= cut) && !out.some(o => o.t === n.t)) out.push(n);
+  // Google News sometimes answers a Cloudflare address with an empty feed: try Bing News then
+  if (!out.length) try {
+    const t = await (await fetch("https://www.bing.com/news/search?" + new URLSearchParams({ q: `${short} share`, format: "rss", mkt: "en-IN" }), { headers: { "User-Agent": "Mozilla/5.0" } })).text();
+    for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 8)) { const title = tag(it, "title"), ts = Date.parse(tag(it, "pubDate")) || 0, src = tag(it, "News:Source") || tag(it, "source");
+      if (title && (!ts || ts >= cut) && title.toLowerCase().includes(short.toLowerCase().split(" ")[0]) && !out.some(o => o.t === title)) out.push({ t: title, s: src, ts }); }
+  } catch (e) { /* none */ }
   out.sort((a, b) => b.ts - a.ts);
   const body = out.slice(0, 6);
-  if (body.length) await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })).catch(() => 0);
+  if (body.length) await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" } })).catch(() => 0);
   return body;
 }
