@@ -155,7 +155,9 @@ lose = sorted(st_all, key=lambda s: s['p'])[:20]
 
 
 def srow(s):
-    return f'<tr><td><a href="/stock/{E(s["s"])}/">{E(s["n"])}</a></td><td class="r">{inr(s["c"], 2)}</td><td class="r {"up" if s["p"] >= 0 else "dn"}">{s["p"]:+.2f}%</td></tr>'
+    # smaller shares have no page of their own: open them in the app instead of linking to a missing page
+    href = f'/stock/{E(s["s"])}/' if os.path.isfile(f'stock/{s["s"]}/index.html') else f'/#stock-{E(s["s"])}'
+    return f'<tr><td><a href="{href}">{E(s["n"])}</a></td><td class="r">{inr(s["c"], 2)}</td><td class="r {"up" if s["p"] >= 0 else "dn"}">{s["p"]:+.2f}%</td></tr>'
 
 
 itb = ''.join(f'<tr><td>{k}</td><td class="r">{ind(v["c"], 2)}</td><td class="r {"up" if v["p"] >= 0 else "dn"}">{v["p"]:+.2f}%</td></tr>'
