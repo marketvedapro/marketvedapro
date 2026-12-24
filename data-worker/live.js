@@ -385,7 +385,7 @@ const QEP = "/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolData&marke
 function seriesOf(sym) { const r = TR && TR.m.get(sym); return r && r.series ? [r.series] : ["EQ", "BE", "SM", "ST", "BZ"]; }
 // a company's own NSE filings of the last two weeks (results, orders, board meetings, pledges...): the first place a move is explained
 export async function nseFilings(sym) {
-  const cookie = await nseSession();
+  const cookie = await nseCookie();
   const j = await nseJson("/api/corporate-announcements?index=equities&symbol=" + encodeURIComponent(sym), "/companies-listing/corporate-filings-announcements", cookie);
   const rows = Array.isArray(j) ? j : (j && j.data) || [], cut = Date.now() - 14 * 864e5;
   return rows.map(r => ({ what: String(r.desc || "").slice(0, 120), detail: String(r.attchmntText || "").replace(/\s+/g, " ").slice(0, 280), ts: Date.parse(String(r.an_dt || r.sort_date || "").replace(/-/g, " ")) || 0 }))
