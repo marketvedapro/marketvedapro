@@ -72,13 +72,13 @@ async function fromNse() {
     nseJson("/api/allIndices", "/market-data/live-market-indices", cookie).catch(() => null),
   ]);
   const rows = st?.total?.data || [];
-  const q = {}, CA = await caFactors();
+  const q = {}, CA = await caFactors(), div = mcDiv(rows);
   for (const r of rows) {
     if (!SERIES.has(r.series) || /-RE\d*$/.test(r.symbol)) continue; // rights entitlements are not shares
     const c = num(r.lastPrice), p = caAdj(r.symbol, num(r.pchange), CA, c, num(r.previousClose));
     if (c == null || p == null) continue;
-    const mc = num(r.totalMarketCap);
-    q[r.symbol] = mc ? [c, +p.toFixed(2), Math.round(mc / 100)] : [c, +p.toFixed(2)];
+    const mc = mcCr(r.totalMarketCap, div);
+    q[r.symbol] = mc ? [c, +p.toFixed(2), Math.round(mc)] : [c, +p.toFixed(2)];
   }
   const idx = {};
   for (const r of ai?.data || []) {
@@ -140,6 +140,17 @@ async function gold() {  // same source and rules as the GitHub job: 24K per 10 
   return g.g24 ? { ...g, src: "dP Gold" } : null;
 }
 
+// NSE has sent market cap in ₹ lakh and in ₹ crore on different days: tell which from the biggest company
+// (India's largest is worth a few lakh crore up to some tens of lakh crore) and return what to divide by to get ₹ crore.
+export function mcDiv(rows) {
+  let m = 0; for (const r of rows || []) { const v = num(r.totalMarketCap); if (v > m) m = v; }
+  return m > 1e12 ? 1e7 : m > 2e7 ? 100 : 1;
+}
+// ₹ crore, from "29,215.34 Cr", "85.2 Lakh" or a plain number in the unit found by mcDiv
+export function mcCr(v, div) {
+  const n = num(v), u = String(v ?? "").toLowerCase(); if (!n) return null;
+  return /cr/.test(u) ? (/lakh|lac|\bl\b/.test(u) ? n * 1e5 : n) : /lakh|lac/.test(u) ? n / 100 : n / div;
+}
 async function build() {
   let q = null, idx = {}, src = [];
   try { ({ q, idx } = await fromNse()); src.push("NSE"); } catch (e) { src.push("NSE failed: " + String(e.message || e).slice(0, 60)); }

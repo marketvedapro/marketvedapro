@@ -272,6 +272,9 @@ def nse_stocks():
     names = equity_names()
     print('equity names:', len(names))
     out, CA = {}, ca_factors()
+    # NSE has sent market cap in ₹ lakh and in ₹ crore on different days: tell which from the biggest company
+    top = max([fnum(r.get('totalMarketCap')) or 0 for r in rows] or [0])
+    div = 1e7 if top > 1e12 else 100 if top > 2e7 else 1
     for r in rows:
         try:
             DAY.setdefault(r['symbol'], {}).update({'v': fnum(r.get('totalTradedVolume')), 'val': fnum(r.get('totalTradedValue'))})
@@ -281,9 +284,9 @@ def nse_stocks():
             continue  # rights entitlements (-RE) are not shares
         try:
             c = float(r['lastPrice'])
-            mc = fnum(r.get('totalMarketCap'))  # NSE gives this in ₹ lakh
+            mc = fnum(r.get('totalMarketCap'))
             if mc:
-                mc = round(mc / 100, 0)
+                mc = round(mc / div, 0)  # ₹ crore
             else:
                 sh = fnum(r.get('issuedCap'))  # shares issued
                 mc = round(sh * c / 1e7, 0) if sh else None  # ₹ crore
