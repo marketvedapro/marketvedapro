@@ -6,21 +6,26 @@ export async function newsApi(ctx) {
   const cache = caches.default, key = new Request("https://marketvedapro-data.cache/news-v2");
   const hit = await cache.match(key);
   if (hit) return [await hit.json()];
-  const seen = new Set(), out = [];
-  for (const [g, q] of Q) {
+  // all feeds at once, 7 seconds at most: one slow feed must not hold back the page
+  const old = new Request("https://marketvedapro-data.cache/news-last"), seen = new Set(), out = [];
+  const feeds = await Promise.all(Q.map(async ([g, q]) => {
     try {
       const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q: q + " when:1d", hl: "en-IN", gl: "IN", ceid: "IN:en" });
-      const t = await (await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 120 } })).text();
+      return [g, await (await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 120 }, signal: AbortSignal.timeout(7000) })).text()];
+    } catch { return [g, ""]; }
+  }));
+  for (const [g, t] of feeds) {
       for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 8)) {
         let title = tag(it, "title"); const src = tag(it, "source"), link = tag(it, "link"), ts = Date.parse(tag(it, "pubDate")) || 0;
         if (src && title.endsWith(" - " + src)) title = title.slice(0, -(src.length + 3));
         if (!title || seen.has(title)) continue; seen.add(title);
         out.push({ tag: g, t: title, s: src, u: link, ts });
       }
-    } catch (e) { /* one feed failing is fine */ }
   }
   out.sort((a, b) => b.ts - a.ts);
   const body = { t: new Date().toISOString(), news: out.slice(0, 30) };
+  if (body.news.length <= 3) { const o = await cache.match(old); if (o) return [await o.json()]; }  // feeds down: the last good list
+  else ctx.waitUntil(cache.put(old, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=21600" } })));
   if (body.news.length > 3) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=180" } })));
   return [body];
 }
@@ -28,7 +33,7 @@ export async function newsApi(ctx) {
 // Recent headlines about one company (for Arth's "why is X falling/rising" answers). Cached 10 minutes per company.
 async function gnews(q) {
   const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q, hl: "en-IN", gl: "IN", ceid: "IN:en" });
-  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 300 } });
+  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 300 }, signal: AbortSignal.timeout(7000) });
   const t = await r.text(), out = [];
   for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 10)) {
     let title = tag(it, "title"); const src = tag(it, "source"), ts = Date.parse(tag(it, "pubDate")) || 0;
