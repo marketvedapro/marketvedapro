@@ -1,0 +1,13 @@
+name = "marketvedapro-alpha"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[assets]
+directory = "../alpha-out"
+binding = "ASSETS"
+run_worker_first = true
+
+[[services]]
+binding = "SVC"
+service = "marketvedapro-data"

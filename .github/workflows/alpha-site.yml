@@ -1,0 +1,30 @@
+# Puts the "alpha" branch on its own separate address (Cloudflare Worker "marketvedapro-alpha").
+# Lives only on the alpha branch. It never touches the main app or the live data service.
+name: Publish Alpha
+on:
+  push:
+    branches: [alpha]
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/alpha'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 alpha-site/build.py
+      - name: Cloudflare account
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          [ -n "$CF_ACCT" ] || CF_ACCT=$(curl -s -H "Authorization: Bearer $CF_TOKEN" "https://api.cloudflare.com/client/v4/accounts" | jq -r '.result[0].id // empty')
+          [ -n "$CF_ACCT" ] || { echo "::error::Could not find the Cloudflare account"; exit 1; }
+          echo "CF_ACCT_ID=$CF_ACCT" >> "$GITHUB_ENV"
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ env.CF_ACCT_ID }}
+          workingDirectory: alpha-site
+          wranglerVersion: "4.54.0"
