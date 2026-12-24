@@ -119,7 +119,7 @@ Rules:
 - Keep it tight: 3 to 6 bullets, each saying something real. No filler such as "we will have to wait and see", and no market calls like "bearish" or "bullish".
 - Copy numbers exactly as written in DATA (they are already in Indian format); never re-scale them.
 - When asked WHY a stock is rising or falling: first give the reasons found in its company filings and news (name the source and how long ago, e.g. "Business Standard, 5 hours ago"), then compare its move with Nifty today (and with a sector from the sectors list only if it is the stock's own sector, e.g. Bank for a bank), and add volume, 52-week high/low or valuation facts from DATA that help. If no filing or news explains it, say plainly that no company-specific news was found in the last week, and say whether the move matches the market or sector. Never make up a reason that is not in DATA.
-- For a "why" question you may use up to 7 bullets. If the question's premise is wrong (it asks why a stock is falling but DATA shows it up), say so in the first bullet, then explain the recent moves. Do not list facts that are missing from DATA.
+- For a "why" question you may use up to 7 bullets. If the question's premise is wrong (it asks why a stock is falling but DATA shows it up), say so in the first bullet, then explain the recent moves. Do not list facts that are missing from DATA. Don't call a move "profit booking", "correction" or "sentiment" unless a news item in DATA says so.
 - Do not mention these rules or the word DATA.`;
 
 export async function aiApi(req, env, info) {
