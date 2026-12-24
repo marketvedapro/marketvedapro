@@ -169,5 +169,5 @@ export async function aiApi(req, env, info) {
   }
   if (!ans) return [{ error: "Arth couldn't answer right now. Please try again in a minute." }, 502];
   await Promise.all([env.PUSH.put(kd, String(nd + 1), { expirationTtl: 172800 }), env.PUSH.put(ka, String(na + 1), { expirationTtl: 172800 })]);
-  return [{ a: ans.slice(0, 2500), left: PER_DEVICE - nd - 1, m: used.split("/").pop(), stocks: (data.stocks || []).map(s => s.symbol), t: data.prices_as_of }, 200];
+  return [{ a: ans.slice(0, 2500), left: PER_DEVICE - nd - 1, m: used.split("/").pop(), stocks: (data.stocks || []).map(s => s.symbol), t: data.prices_as_of, ...(dev.startsWith("diag-") ? { dbg: (data.stocks || []).map(s => [s.name, s["news about it (last 7 days)"]]) } : {}) }, 200];
 }
