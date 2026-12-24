@@ -8,4 +8,4 @@ jobs:
     steps:
       - run: |
           W=https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev
-          curl -s -m 60 "$W/why?s=CUPID&n=Cupid%20Limited" -H "Origin: https://marketvedapro.com" | head -c 3000; echo
+          curl -s -m 60 -X POST "$W/ai" -H "Origin: https://marketvedapro.com" -H "Content-Type: application/json" -d '{"q":"Why cupid stock is falling?","d":"diag-check2"}'; echo

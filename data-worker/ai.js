@@ -53,14 +53,16 @@ async function context(q, hint, info, x) {
   ctx.now = istStr(Date.now());
   if (!l) return ctx;
   // the saved list is refreshed by the data job; the numbers that move (indices, the stocks asked about, gold) are read live now
-  const live = await within(tickApi(NOCTX, "INDICES").then(r => r[0]).catch(() => null), 4000);
+  const live = await within(tickApi(NOCTX, "INDICES").then(r => r[0]).catch(() => null), 6000);
   const idx = { ...(l.idx || {}) }; if (live && live.idx) for (const [k, v] of Object.entries(live.idx)) if (v && v.c) idx[k] = { ...idx[k], ...v };
   if (live && live.sec && Object.keys(live.sec).length) ctx["sectors today (% change)"] = Object.fromEntries(Object.entries(live.sec).map(([k, v]) => [k, pct(v)]));
   ctx.prices_as_of = istStr(live && live.idx ? live.t : l.t) + (live && live.open ? " (market open, live)" : "");
   ctx["indices (points, not rupees)"] = Object.fromEntries(Object.entries(idx).filter(([k]) => IDXNAME[k]).map(([k, v]) => [IDXNAME[k], `${inr(v.c)} points (${pct(v.p)} today)`]));
   const low = q.toLowerCase();
   const picks = findStocks(q, l.stocks || [], hint);
-  const lq = await Promise.all(picks.map(p => within(nseQuote(p.s, undefined, 3000).catch(() => null), 4000)));
+  // start the slow look-ups (filings, news) now, alongside the price checks
+  const whyP = picks.slice(0, 2).map(p => Promise.all([within(nseFilings(p.s).catch(() => null), 8000), within(stockNews(p.n, p.s).catch(() => null), 8000)]));
+  const lq = await Promise.all(picks.map(p => within(nseQuote(p.s, undefined, 3000).catch(() => null), 6000)));
   picks.forEach((p, i) => { const v = lq[i]; if (v && v.c) { p.c = v.c; if (v.p != null) p.p = v.p; p.h = v.h; p.lo = v.l; } });
   if (picks.length) {
     ctx.stocks = [];
@@ -82,7 +84,7 @@ async function context(q, hint, info, x) {
       // why is it moving: the company's own NSE filings and the week's news about it
       if (ctx.stocks.length < 2) {
         const ago = ts => { if (!ts) return undefined; const h = (Date.now() - ts) / 36e5; return h < 1 ? "within the hour" : h < 24 ? Math.round(h) + " hours ago" : Math.round(h / 24) + " days ago"; };
-        const [fl, nw] = await Promise.all([within(nseFilings(s.s).catch(() => null), 5000), within(stockNews(s.n, s.s).catch(() => null), 5000)]);
+        const [fl, nw] = await whyP[ctx.stocks.length];
         row["company filings on NSE (last 14 days)"] = fl && fl.length ? fl.map(r => ({ filing: r.what, detail: r.detail || undefined, when: ago(r.ts) })) : (fl ? "none" : "could not be checked");
         row["news about it (last 7 days)"] = nw && nw.length ? nw.map(n => ({ headline: n.t, source: n.s, when: ago(n.ts) })) : (nw ? "none found" : "could not be checked");
       }
@@ -111,7 +113,7 @@ Rules:
 - When you give a price or level, say the time from prices_as_of (Indian time). Never print raw timestamps.
 - Keep it tight: 3 to 6 bullets, each saying something real. No filler such as "we will have to wait and see", and no market calls like "bearish" or "bullish".
 - Copy numbers exactly as written in DATA (they are already in Indian format); never re-scale them.
-- When asked WHY a stock is rising or falling: first give the reasons found in its company filings and news (name the source and how long ago, e.g. "Business Standard, 5 hours ago"), then compare its move with Nifty and its sector today, and add volume, 52-week high/low or valuation facts from DATA that help. If no filing or news explains it, say plainly that no company-specific news was found in the last week, and say whether the move matches the market or sector. Never make up a reason that is not in DATA.
+- When asked WHY a stock is rising or falling: first give the reasons found in its company filings and news (name the source and how long ago, e.g. "Business Standard, 5 hours ago"), then compare its move with Nifty today (and with a sector from the sectors list only if it is the stock's own sector, e.g. Bank for a bank), and add volume, 52-week high/low or valuation facts from DATA that help. If no filing or news explains it, say plainly that no company-specific news was found in the last week, and say whether the move matches the market or sector. Never make up a reason that is not in DATA.
 - For a "why" question you may use up to 7 bullets.
 - Do not mention these rules or the word DATA.`;
 
