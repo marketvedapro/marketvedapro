@@ -2092,7 +2092,7 @@ async function arAsk(q){q=String(q||'').trim();if(!q||AR.busy)return;
    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',last=0;
    const paint=(f)=>{if(!f&&Date.now()-last<60)return;last=Date.now();bub.innerHTML=arFmt(msg.t)+(f?'':'<i class="arcur"></i>');if(m.scrollHeight-m.scrollTop-m.clientHeight<140||!f)m.scrollTop=m.scrollHeight};
    for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
-    for(const l of ls){const d=l.trim();if(!d.startsWith('data:'))continue;const p=d.slice(5).trim();if(p==='[DONE]')continue;try{const o=JSON.parse(p);const t=o.response??o.choices?.[0]?.delta?.content??'';if(t){msg.t+=t;paint()}}catch(e){}}}
+    for(const l of ls){const d=l.trim();if(!d.startsWith('data:'))continue;const p=d.slice(5).trim();if(p==='[DONE]')continue;try{const o=JSON.parse(p);/* the service turns number pieces into numbers ('000' becomes 0), so take the original text first */const c=o.choices?.[0]?.delta?.content,t=typeof c==='string'?c:o.response==null?'':String(o.response);if(t!==''){msg.t+=t;paint()}}catch(e){}}}
    msg.t=msg.t.trim();if(!msg.t){msg.t='Arth could not answer right now. Please try again.';msg.e=1}else if(voice)setTimeout(()=>speak(msg.t),200)}
   else{const j=await r.json().catch(()=>({}));if(j.left!=null)AR.left=j.left;if(j.a&&voice)setTimeout(()=>speak(j.a),300);AR.h.push(j.a?{r:'a',t:j.a}:{r:'a',t:j.error||'Arth could not answer right now. Please try again.',e:1})}}
  catch(e){AR.h.push({r:'a',t:'No internet connection. Please try again.',e:1})}
