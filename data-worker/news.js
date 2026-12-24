@@ -22,10 +22,19 @@ export async function newsApi(ctx) {
         out.push({ tag: g, t: title, s: src, u: link, ts });
       }
   }
+  // a feed that failed or was slow keeps its own last headlines (up to a day old): first ours, else the hourly data file's
+  const miss = Q.map(q => q[0]).filter(g => !out.some(o => o.tag === g));
+  if (miss.length) {
+    const put = L => { for (const n of L || []) if (miss.includes(n.tag) && n.ts > Date.now() - 864e5 && !seen.has(n.t)) { seen.add(n.t); out.push(n); } };
+    try { const o = await cache.match(old); if (o) put((await o.json()).news); } catch {}
+    if (miss.some(g => !out.some(o => o.tag === g))) try {
+      const L = (await (await fetch("https://marketvedapro.com/data/legacy.json", { cf: { cacheTtl: 600 }, signal: AbortSignal.timeout(4000) })).json()).news || [];
+      put(L.map(n => ({ tag: n.tag, t: n.t, s: n.s, u: n.u, ts: n.ts || Date.parse(String(n.d || "").replace(/^(\d+ \w+), /, "$1 " + new Date(Date.now() + 198e5).getUTCFullYear() + " ") + " GMT+0530") || 0 })));
+    } catch {}
+  }
   out.sort((a, b) => b.ts - a.ts);
-  const body = { t: new Date().toISOString(), news: out.slice(0, 30) };
-  if (body.news.length <= 3) { const o = await cache.match(old); if (o) return [await o.json()]; }  // feeds down: the last good list
-  else ctx.waitUntil(cache.put(old, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=21600" } })));
+  const body = { t: new Date().toISOString(), news: out.slice(0, 36) };
+  if (body.news.length > 3) ctx.waitUntil(cache.put(old, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } })));
   if (body.news.length > 3) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=180" } })));
   return [body];
 }
