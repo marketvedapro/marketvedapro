@@ -26,6 +26,7 @@ export async function newsApi(ctx) {
 }
 
 // Recent headlines about one company (for Arth's "why is X falling/rising" answers). Cached 10 minutes per company.
+export async function gnewsRaw(q) { const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q, hl: "en-IN", gl: "IN", ceid: "IN:en" }); const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" } }); const t = await r.text(); return { st: r.status, n: (t.match(/<item>/g) || []).length, head: t.slice(0, 300) }; }
 async function gnews(q) {
   const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q, hl: "en-IN", gl: "IN", ceid: "IN:en" });
   const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 300 } });
