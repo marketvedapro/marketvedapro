@@ -711,7 +711,7 @@ html.ads-on .adf{max-width:728px;min-height:100px}
  #arFw{right:364px;bottom:96px}
 }
 #boot{position:fixed;inset:0;z-index:300;display:grid;place-items:center;background:var(--bg,#0b0c10);animation:btIn .2s .25s both;transition:opacity .35s ease,visibility .35s}
-@media (display-mode:standalone){#boot{background:#0a1424;animation:none}#boot .bt{gap:0}#boot .bl{width:112px;height:112px;animation:none}#boot .bl img{width:112px;height:112px;border-radius:26px;box-shadow:none}#boot .bl::after{display:none}#boot b,#boot small{display:none}#boot i{position:absolute;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));margin-left:-60px;width:120px;background:rgba(255,255,255,.14)}}
+@media (display-mode:standalone){#boot{animation:none}}
 #boot.done{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes btIn{from{opacity:0}to{opacity:1}}
 #boot .bt{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
