@@ -13,6 +13,8 @@ import { newsApi } from "./news.js";
 import { sttApi } from "./stt.js";
 import { ocrApi } from "./ocr.js";
 import { shopRateApi, shopRateCron } from "./shoprate.js";
+import { nseFilings } from "./live.js";
+import { stockNews } from "./news.js";
 
 const ALLOWED = ["https://marketvedapro.com", "https://www.marketvedapro.com", "https://vanapalliveerasankar427.github.io"];
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
@@ -116,6 +118,10 @@ export default {
       if (url.pathname === "/check" && req.method === "POST") { const [b, st] = await checkApi(req); return out(req, b, st || 200); }
       if (url.pathname === "/ipolive") { const [b, st] = await ipoLiveApi(ctx); return out(req, b, st || 200); }
       if (url.pathname === "/oc") { const [b, st] = await ocApi(ctx, s, url.searchParams.get("e"), +url.searchParams.get("n") || 0); return out(req, b, st || 200, b.open ? 20 : 300); }
+      if (url.pathname === "/why") { const sy = (url.searchParams.get("s") || "").toUpperCase().slice(0, 20), nm = (url.searchParams.get("n") || sy).slice(0, 60); const r = {};
+        try { r.filings = await nseFilings(sy); } catch (e) { r.filingsErr = String(e.message || e); }
+        try { r.news = await stockNews(nm, sy); } catch (e) { r.newsErr = String(e.message || e); }
+        return out(req, r, 200, 300); }
       if (url.pathname === "/allotout") return out(req, JSON.parse((env.PUSH && await env.PUSH.get("allotout")) || '{"ids":[]}'), 200, 60);
       if (url.pathname === "/shoprate") { const [b, st] = await shopRateApi(env, url.searchParams.get("city")); return out(req, b, st || 200, 600); }
       if (url.pathname === "/goldsrc") { const [b, st] = await goldSrcApi(); return out(req, b, st || 200); }
