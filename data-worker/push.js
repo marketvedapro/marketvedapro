@@ -109,8 +109,52 @@ export async function pushApi(req, env, path) {
     const code = await send(env, rec.sub, { t: "Test alert from MarketVedaPro ✅", b: n && s ? `Notifications work. Nifty ${fx0(n.c)} (${pc(n.p)}) · Sensex ${fx0(s.c)} (${pc(s.p)})` : "Notifications work on this phone.", u: SITE, tag: "test" }).catch(() => 0);
     return [{ ok: code >= 200 && code < 300, code }];
   }
-  if (path === "/push/unsubscribe") { await env.PUSH.delete(id); return [{ ok: true }]; }
+  if (path === "/push/alerts") return alertsApi(env, id, body);
+  if (path === "/push/unsubscribe") { await env.PUSH.delete(id); await env.PUSH.delete("al:" + id.slice(2)); return [{ ok: true }]; }
   return [{ error: "not found" }, 404];
+}
+
+// ---------- price alerts ----------
+// One small record per phone ("al:<phone>"): its waiting alerts and those already sent. The waiting ones are also kept in
+// the record's metadata, so one list call reads everybody's alerts. [k, v, up]: k = NSE symbol or g24 / g22 / sv.
+const GOLDK = { g24: ["Gold 24K (1 g)"], g22: ["Gold 22K (1 g)"], sv: ["Silver (1 kg)"] };
+const okAlert = a => Array.isArray(a) && (GOLDK[a[0]] || /^[A-Z0-9&_-]{1,20}$/.test(a[0])) && +a[1] > 0 && +a[1] < 1e8;
+const putAl = (env, id, a, h) => a.length || h.length ? env.PUSH.put("al:" + id, JSON.stringify({ a, h }), { metadata: { a }, expirationTtl: 180 * 86400 }) : env.PUSH.delete("al:" + id);
+async function alertsApi(env, sid, body) {
+  if (!(await env.PUSH.get(sid))) return [{ error: "not subscribed" }, 404];
+  const id = sid.slice(2), old = await env.PUSH.get("al:" + id, "json") || { a: [], h: [] };
+  const sent = (a, h) => h[0] === a[0] && h[1] === a[1];
+  const a = (Array.isArray(body.alerts) ? body.alerts : []).filter(okAlert).slice(0, 10).map(x => [x[0], +(+x[1]).toFixed(2), x[2] ? 1 : 0]).filter(x => !old.h.some(h => sent(x, h)));
+  if (JSON.stringify(a) !== JSON.stringify(old.a) || old.h.length) await putAl(env, id, a, []);
+  return [{ ok: true, n: a.length, hit: old.h }]; // the app marks these as reached
+}
+export function alertPrices(v) { // the same approximate shop rate the app shows (shopEst in index.html)
+  const o = {}, g = v.gold; for (const [s, r] of Object.entries(v.q || {})) o[s] = r[0];
+  if (g && g.g24) { o.g24 = g.g24 / 10 / 1.03 * 1.015; o.g22 = o.g24 * 916 / 999; if (g.s) o.sv = g.s / 1.03 * 1.08; }
+  return o;
+}
+export async function alertCron(env, snap = liveSnapshot, now = IST()) {
+  const m = now.getUTCHours() * 60 + now.getUTCMinutes(), dow = now.getUTCDay();
+  if (dow === 0 || dow === 6 || HOLIDAYS.includes(ymd(now)) || m < 9 * 60 + 16 || m > 15 * 60 + 34) return 0;
+  const L = []; let cursor;
+  do { const p = await env.PUSH.list({ prefix: "al:", cursor, limit: 1000 }); for (const k of p.keys) if (k.metadata && k.metadata.a && k.metadata.a.length) L.push([k.name.slice(3), k.metadata.a]); cursor = p.list_complete ? null : p.cursor; } while (cursor);
+  if (!L.length) return 0;
+  const P = alertPrices(await snap()), hit = ([k, v, up]) => P[k] != null && (up ? P[k] >= v : P[k] <= v), f = (k, v) => GOLDK[k] ? inr(v) : "₹" + (+v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let sent = 0;
+  for (const [id, a] of L) {
+    const H = a.filter(hit); if (!H.length) continue;
+    if (sent >= 15) break; // the rest go out on the next run, two minutes later
+    const rec = await env.PUSH.get("s:" + id, "json"); if (!rec) { await env.PUSH.delete("al:" + id); continue; }
+    const one = x => `${GOLDK[x[0]] ? GOLDK[x[0]][0] : x[0]} ${x[2] ? "rose" : "fell"} to ${f(x[0], P[x[0]])}`, x = H[0], g = GOLDK[x[0]];
+    const code = await send(env, rec.sub, { t: H.length > 1 ? `${H.length} price alerts reached` : one(x), b: H.length > 1 ? H.map(one).join("\n") : `Your alert: ${f(x[0], x[1])}`,
+      u: SITE + (H.length > 1 ? "#alerts" : g ? "#gold" : "#stock-" + encodeURIComponent(x[0])), tag: "al-" + x[0], k: g ? "gold" : x[2] ? "up" : "down" }).catch(() => 0);
+    sent++;
+    if (goneCode(code)) { await env.PUSH.delete("al:" + id); continue; }
+    if (!okCode(code)) continue; // try again on the next run
+    const old = await env.PUSH.get("al:" + id, "json") || { h: [] };
+    await putAl(env, id, a.filter(y => !H.includes(y)), [...old.h, ...H.map(y => [y[0], y[1], +P[y[0]].toFixed(2), Date.now()])].slice(-20));
+  }
+  return sent;
 }
 
 // ---------- what to send ----------
