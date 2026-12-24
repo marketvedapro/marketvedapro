@@ -24,3 +24,22 @@ export async function newsApi(ctx) {
   if (body.news.length > 3) ctx.waitUntil(cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=180" } })));
   return [body];
 }
+
+// Recent headlines about one company (for Arth's "why is X falling/rising" answers). Cached 10 minutes per company.
+export async function stockNews(name, sym) {
+  const short = String(name || sym).replace(/\b(limited|ltd\.?|india|industries)\b/gi, "").replace(/\s+/g, " ").trim() || sym;
+  const key = new Request("https://marketvedapro-data.cache/snews?q=" + encodeURIComponent(short)), cache = caches.default;
+  const hit = await cache.match(key); if (hit) return hit.json();
+  const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q: `"${short}" (share OR stock OR shares) when:7d`, hl: "en-IN", gl: "IN", ceid: "IN:en" });
+  const t = await (await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 300 } })).text();
+  const out = [];
+  for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 8)) {
+    let title = tag(it, "title"); const src = tag(it, "source"), ts = Date.parse(tag(it, "pubDate")) || 0;
+    if (src && title.endsWith(" - " + src)) title = title.slice(0, -(src.length + 3));
+    if (title && !out.some(o => o.t === title)) out.push({ t: title, s: src, ts });
+  }
+  out.sort((a, b) => b.ts - a.ts);
+  const body = out.slice(0, 6);
+  await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })).catch(() => 0);
+  return body;
+}

@@ -8,5 +8,4 @@ jobs:
     steps:
       - run: |
           W=https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev
-          echo "allotout"; curl -s -m 20 "$W/allotout" -H "Origin: https://marketvedapro.com"; echo
-          for r in mufg bigshare kfin skyline; do echo "companies $r"; curl -s -m 40 "$W/companies?reg=$r" -H "Origin: https://marketvedapro.com" | head -c 1500; echo; done
+          curl -s -m 60 -X POST "$W/ai" -H "Origin: https://marketvedapro.com" -H "Content-Type: application/json" -d '{"q":"Why cupid stock is falling?","d":"diag-check"}'; echo
