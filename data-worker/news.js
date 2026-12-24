@@ -42,11 +42,10 @@ export async function stockNews(name, sym) {
   const key = new Request("https://marketvedapro-data.cache/snews2?q=" + encodeURIComponent(short)), cache = caches.default;
   const hit = await cache.match(key); if (hit) return hit.json();
   const cut = Date.now() - 7 * 864e5;
+  const qs = [`"${short}" share when:7d`, `${short} stock when:7d`];
+  const res = await Promise.all(qs.map(q => gnews(q).catch(() => [])));
   let out = [];
-  for (const q of [`"${short}" share when:7d`, `${short} stock when:7d`, `${sym} NSE when:7d`]) {
-    try { out = (await gnews(q)).filter(n => !n.ts || n.ts >= cut); } catch (e) { out = []; }
-    if (out.length) break;
-  }
+  for (const r of res) for (const n of r) if ((!n.ts || n.ts >= cut) && !out.some(o => o.t === n.t)) out.push(n);
   out.sort((a, b) => b.ts - a.ts);
   const body = out.slice(0, 6);
   if (body.length) await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })).catch(() => 0);

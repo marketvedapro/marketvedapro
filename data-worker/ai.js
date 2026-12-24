@@ -55,7 +55,7 @@ async function context(q, hint, info, x) {
   // the saved list is refreshed by the data job; the numbers that move (indices, the stocks asked about, gold) are read live now
   // news and filings are the slowest look-ups: start them before anything else
   const picks0 = findStocks(q, l.stocks || [], hint);
-  const whyP = picks0.slice(0, 2).map(p => Promise.all([within(nseFilings(p.s).catch(() => null), 9000), within(stockNews(p.n, p.s).catch(() => null), 9000)]));
+  const whyP = picks0.slice(0, 2).map(p => Promise.all([within(nseFilings(p.s).catch(() => null), 12000), within(stockNews(p.n, p.s).catch(e => ({ err: String(e && e.message || e) })), 12000)]));
   const live = await within(tickApi(NOCTX, "INDICES").then(r => r[0]).catch(() => null), 6000);
   const idx = { ...(l.idx || {}) }; if (live && live.idx) for (const [k, v] of Object.entries(live.idx)) if (v && v.c) idx[k] = { ...idx[k], ...v };
   if (live && live.sec && Object.keys(live.sec).length) ctx["sectors today (% change)"] = Object.fromEntries(Object.entries(live.sec).map(([k, v]) => [k, pct(v)]));
@@ -87,7 +87,7 @@ async function context(q, hint, info, x) {
         const ago = ts => { if (!ts) return undefined; const h = (Date.now() - ts) / 36e5; return h < 1 ? "within the hour" : h < 24 ? Math.round(h) + " hours ago" : Math.round(h / 24) + " days ago"; };
         const [fl, nw] = await whyP[ctx.stocks.length];
         row["company filings on NSE (last 14 days)"] = fl && fl.length ? fl.map(r => ({ filing: r.what, detail: r.detail || undefined, when: ago(r.ts) })) : (fl ? "none" : "could not be checked");
-        row["news about it (last 7 days)"] = nw && nw.length ? nw.map(n => ({ headline: n.t, source: n.s, when: ago(n.ts) })) : (nw ? "none found" : "could not be checked");
+        row["news about it (last 7 days)"] = nw && nw.err ? "could not be checked" : nw && nw.length ? nw.map(n => ({ headline: n.t, source: n.s, when: ago(n.ts) })) : (nw ? "none found" : "could not be checked");
       }
       ctx.stocks.push(row);
     }
@@ -119,6 +119,7 @@ Rules:
 - Do not mention these rules or the word DATA.`;
 
 export async function aiApi(req, env, info) {
+  const T0 = Date.now();
   if (req.method !== "POST") return [{ error: "POST only" }, 405];
   if (!env.AI) return [{ error: "Arth is being set up. Please try later." }, 503];
   let b; try { b = await req.json(); } catch (e) { return [{ error: "bad request" }, 400]; }
@@ -169,5 +170,5 @@ export async function aiApi(req, env, info) {
   }
   if (!ans) return [{ error: "Arth couldn't answer right now. Please try again in a minute." }, 502];
   await Promise.all([env.PUSH.put(kd, String(nd + 1), { expirationTtl: 172800 }), env.PUSH.put(ka, String(na + 1), { expirationTtl: 172800 })]);
-  return [{ a: ans.slice(0, 2500), left: PER_DEVICE - nd - 1, m: used.split("/").pop(), stocks: (data.stocks || []).map(s => s.symbol), t: data.prices_as_of, ...(dev.startsWith("diag-") ? { dbg: (data.stocks || []).map(s => [s.name, s["news about it (last 7 days)"]]) } : {}) }, 200];
+  return [{ a: ans.slice(0, 2500), left: PER_DEVICE - nd - 1, m: used.split("/").pop(), stocks: (data.stocks || []).map(s => s.symbol), t: data.prices_as_of, ...(dev.startsWith("diag-") ? { dbg: (data.stocks || []).map(s => [s.name, s["news about it (last 7 days)"]]), ms: Date.now() - T0 } : {}) }, 200];
 }
