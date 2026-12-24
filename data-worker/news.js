@@ -43,7 +43,7 @@ export async function stockNews(name, sym) {
   const hit = await cache.match(key); if (hit) return hit.json();
   const cut = Date.now() - 7 * 864e5;
   const qs = [`"${short}" (share OR stock OR shares) when:7d`, `${short} share price when:7d`];
-  const res = await Promise.all(qs.map(q => gnews(q).catch(() => [])));
+  const errs = [], res = await Promise.all(qs.map(q => gnews(q).catch(e => { errs.push(String(e && e.message || e).slice(0, 80)); return []; })));
   let out = [];
   for (const r of res) for (const n of r) if ((!n.ts || n.ts >= cut) && !out.some(o => o.t === n.t)) out.push(n);
   // Google News sometimes answers a Cloudflare address with an empty feed: try Bing News then
@@ -51,7 +51,8 @@ export async function stockNews(name, sym) {
     const t = await (await fetch("https://www.bing.com/news/search?" + new URLSearchParams({ q: `${short} share`, format: "rss", mkt: "en-IN" }), { headers: { "User-Agent": "Mozilla/5.0" } })).text();
     for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 8)) { const title = tag(it, "title"), ts = Date.parse(tag(it, "pubDate")) || 0, src = tag(it, "News:Source") || tag(it, "source");
       if (title && (!ts || ts >= cut) && title.toLowerCase().includes(short.toLowerCase().split(" ")[0]) && !out.some(o => o.t === title)) out.push({ t: title, s: src, ts }); }
-  } catch (e) { /* none */ }
+  } catch (e) { errs.push("bing: " + String(e && e.message || e).slice(0, 80)); }
+  if (!out.length && errs.length) throw new Error(errs.join("; "));
   out.sort((a, b) => b.ts - a.ts);
   const body = out.slice(0, 6);
   if (body.length) await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" } })).catch(() => 0);

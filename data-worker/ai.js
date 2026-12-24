@@ -48,6 +48,7 @@ const NOCTX = { waitUntil() {} };
 const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
 const IDXNAME = { NIFTY: "Nifty 50", SENSEX: "Sensex", BANKNIFTY: "Bank Nifty", MIDCAP: "Nifty Midcap 100", SMALLCAP: "Nifty Smallcap 100", VIX: "India VIX", NIFTYIT: "Nifty IT" };
 
+let dbgOn = false;
 async function context(q, hint, info, x) {
   const { l, f } = await marketData(), ctx = {};
   ctx.now = istStr(Date.now());
@@ -87,7 +88,7 @@ async function context(q, hint, info, x) {
         const ago = ts => { if (!ts) return undefined; const h = (Date.now() - ts) / 36e5; return h < 1 ? "within the hour" : h < 24 ? Math.round(h) + " hours ago" : Math.round(h / 24) + " days ago"; };
         const [fl, nw] = await whyP[ctx.stocks.length];
         row["company filings on NSE (last 14 days)"] = fl && fl.length ? fl.map(r => ({ filing: r.what, detail: r.detail || undefined, when: ago(r.ts) })) : (fl ? "none" : "could not be checked");
-        row["news about it (last 7 days)"] = nw && nw.err ? "could not be checked" : nw && nw.length ? nw.map(n => ({ headline: n.t, source: n.s, when: ago(n.ts) })) : (nw ? "none found" : "could not be checked");
+        row["news about it (last 7 days)"] = nw && nw.err ? "could not be checked" + (dbgOn ? " (" + nw.err + ")" : "") : nw && nw.length ? nw.map(n => ({ headline: n.t, source: n.s, when: ago(n.ts) })) : (nw ? "none found" : "could not be checked");
       }
       ctx.stocks.push(row);
     }
@@ -144,6 +145,7 @@ export async function aiApi(req, env, info) {
       qe = String((r && (r.response || r.result?.response)) || "").trim().replace(/^["']|["']$/g, "").slice(0, 300);
     } catch (e) { qe = ""; }
   }
+  dbgOn = dev.startsWith("diag-");
   const data = await context(qe ? qe + " | " + q : q, hint, info, x);
   if (qe) data["question in English"] = qe;
   // only the user's earlier questions go along (for follow-ups like "and its debt?"); earlier answers are not resent, so a mistake can't be repeated
