@@ -556,13 +556,17 @@ def option_chains(fno, opened):
     """Saved copies the app falls back to when NSE refuses the data server."""
     os.makedirs('data/oc', exist_ok=True)
     syms = list(OC_IDX) + [x['s'] for x in sorted(fno or [], key=lambda x: -abs(x.get('p') or 0))[:30]]
-    n = 0
+    n, miss, end = 0, 0, time.time() + 100
     for sym in syms:
+        if time.time() > end or miss >= 4:
+            print('option chains: NSE is slow, stopping early')
+            break
         try:
             oc = option_chain(sym, opened)
         except Exception as e:
             print('oc', sym, e)
             oc = None
+        miss = 0 if oc else miss + 1
         if oc:
             with open('data/oc/%s.json' % re.sub(r'[^A-Z0-9&-]', '', sym), 'w') as f:
                 json.dump(oc, f, separators=(',', ':'))
@@ -1119,11 +1123,6 @@ def main():
     except Exception as e:
         print('market events', e)
     try:
-        ist = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
-        option_chains(data['fno'], ist.weekday() < 5 and (9, 15) <= (ist.hour, ist.minute) <= (15, 30))
-    except Exception as e:
-        print('option chains', e)
-    try:
         L = lot_sizes()
         data['ixlot'] = {k: L[k] for k in ('NIFTY', 'BANKNIFTY', 'FINNIFTY', 'MIDCPNIFTY', 'NIFTYNXT50') if L.get(k)} or old.get('ixlot', {})
     except Exception as e:
@@ -1148,7 +1147,13 @@ def main():
     json.dump(data, open(OUT, 'w'), separators=(',', ':'), ensure_ascii=False)
     print('idx', list(data['idx']), 'cues', len(data['cues']), 'sectors', len(data['sectors']),
           'stocks', len(data['stocks']), 'fno', len(data['fno']), 'ipos', len(data['ipos']),
-          'gold', bool(data['gold']), 'tw', bool(data.get('tw')))
+          'gold', bool(data['gold']), 'tw', bool(data.get('tw')), flush=True)
+    # last, after the main data is saved: NSE's option pages are sometimes very slow and must not hold back the rest
+    try:
+        ist = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=5, minutes=30)
+        option_chains(data['fno'], ist.weekday() < 5 and (9, 15) <= (ist.hour, ist.minute) <= (15, 30))
+    except Exception as e:
+        print('option chains', e)
 
 
 if __name__ == '__main__':
