@@ -12,7 +12,7 @@ import { aiApi } from "./ai.js";
 import { newsApi } from "./news.js";
 import { sttApi } from "./stt.js";
 import { ocrApi } from "./ocr.js";
-import { shopRateApi, shopRateCron } from "./shoprate.js";
+import { shopRateApi } from "./shoprate.js";
 import { nseFilings } from "./live.js";
 import { stockNews } from "./news.js";
 
@@ -169,6 +169,6 @@ export default {
     }
   },
   async scheduled(ev, env, ctx) {
-    ctx.waitUntil(Promise.all([dataKick(env).catch(() => 0), pushCron(env), shopRateCron(env).catch(() => 0)]));
+    ctx.waitUntil(Promise.all([dataKick(env).catch(() => 0), pushCron(env)]));
   },
 };
