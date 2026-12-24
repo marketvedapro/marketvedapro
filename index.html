@@ -1724,7 +1724,14 @@ function renderGold(){const el=$('#p-gold');if(!el)return;const cy=cityGet(),k=(
   +`<a class="btn ggr" href="${grUrl(cy)}" target="_blank" rel="noopener">Check ${esc(nm)} rate on Goodreturns ↗</a>`;
  if(cy)$('#gCity').onclick=cityPick;else{$('#gPick').onclick=cityPick;$('#gLoc').onclick=()=>{$('#gMsg').textContent='Finding your city…';cityLocate((c,err)=>{if(c)renderGold();else $('#gMsg').textContent=err})}}
  el.querySelectorAll('[data-gw]').forEach(b=>b.onclick=()=>{GW=+b.dataset.gw;renderGold()})}
-addEventListener('hashchange',()=>{if(location.hash==='#gold')renderGold()});
+/* City from the phone's location when the Gold page opens, once per visit. A city the person picked by hand is kept. */
+let goldLoc=0;
+function goldAuto(){if(location.hash!=='#gold'||goldLoc)return;const c=cityGet();if(c&&!c.gps)return;goldLoc=1;
+ const go=()=>{const was=c&&c.n;if(!c&&$('#gMsg'))$('#gMsg').textContent='Finding your city…';cityLocate((n,err)=>{const now=cityGet();if(n){if(n.n!==was&&location.hash==='#gold')renderGold()}else if(!now&&$('#gMsg'))$('#gMsg').textContent=err})};
+ if(!c)return go();
+ try{navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')go()}).catch(()=>{})}catch(e){}}
+addEventListener('hashchange',()=>{if(location.hash==='#gold'){renderGold();goldAuto()}});
+addEventListener('load',()=>setTimeout(goldAuto,600));
 
 /* ---------- Watchlist ---------- */
 const getW=()=>store.get('mvp.watch',[]);
