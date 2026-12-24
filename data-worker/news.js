@@ -28,7 +28,7 @@ export async function newsApi(ctx) {
 // Recent headlines about one company (for Arth's "why is X falling/rising" answers). Cached 10 minutes per company.
 async function gnews(q) {
   const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q, hl: "en-IN", gl: "IN", ceid: "IN:en" });
-  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept-Language": "en-IN,en;q=0.9" } });
+  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 300 } });
   const t = await r.text(), out = [];
   for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 10)) {
     let title = tag(it, "title"); const src = tag(it, "source"), ts = Date.parse(tag(it, "pubDate")) || 0;
@@ -39,10 +39,10 @@ async function gnews(q) {
 }
 export async function stockNews(name, sym) {
   const short = String(name || sym).replace(/\b(limited|ltd\.?|india|industries)\b/gi, "").replace(/\s+/g, " ").trim() || sym;
-  const key = new Request("https://marketvedapro-data.cache/snews2?q=" + encodeURIComponent(short)), cache = caches.default;
+  const key = new Request("https://marketvedapro-data.cache/snews3?q=" + encodeURIComponent(short)), cache = caches.default;
   const hit = await cache.match(key); if (hit) return hit.json();
   const cut = Date.now() - 7 * 864e5;
-  const qs = [`"${short}" share when:7d`, `${short} stock when:7d`];
+  const qs = [`"${short}" (share OR stock OR shares) when:7d`, `${short} share price when:7d`];
   const res = await Promise.all(qs.map(q => gnews(q).catch(() => [])));
   let out = [];
   for (const r of res) for (const n of r) if ((!n.ts || n.ts >= cut) && !out.some(o => o.t === n.t)) out.push(n);
