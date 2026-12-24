@@ -26,20 +26,29 @@ export async function newsApi(ctx) {
 }
 
 // Recent headlines about one company (for Arth's "why is X falling/rising" answers). Cached 10 minutes per company.
-export async function stockNews(name, sym) {
-  const short = String(name || sym).replace(/\b(limited|ltd\.?|india|industries)\b/gi, "").replace(/\s+/g, " ").trim() || sym;
-  const key = new Request("https://marketvedapro-data.cache/snews?q=" + encodeURIComponent(short)), cache = caches.default;
-  const hit = await cache.match(key); if (hit) return hit.json();
-  const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q: `"${short}" (share OR stock OR shares) when:7d`, hl: "en-IN", gl: "IN", ceid: "IN:en" });
-  const t = await (await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 300 } })).text();
-  const out = [];
-  for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 8)) {
+async function gnews(q) {
+  const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q, hl: "en-IN", gl: "IN", ceid: "IN:en" });
+  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept-Language": "en-IN,en;q=0.9" } });
+  const t = await r.text(), out = [];
+  for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 10)) {
     let title = tag(it, "title"); const src = tag(it, "source"), ts = Date.parse(tag(it, "pubDate")) || 0;
     if (src && title.endsWith(" - " + src)) title = title.slice(0, -(src.length + 3));
     if (title && !out.some(o => o.t === title)) out.push({ t: title, s: src, ts });
   }
+  return out;
+}
+export async function stockNews(name, sym) {
+  const short = String(name || sym).replace(/\b(limited|ltd\.?|india|industries)\b/gi, "").replace(/\s+/g, " ").trim() || sym;
+  const key = new Request("https://marketvedapro-data.cache/snews2?q=" + encodeURIComponent(short)), cache = caches.default;
+  const hit = await cache.match(key); if (hit) return hit.json();
+  const cut = Date.now() - 7 * 864e5;
+  let out = [];
+  for (const q of [`"${short}" share when:7d`, `${short} stock when:7d`, `${sym} NSE when:7d`]) {
+    try { out = (await gnews(q)).filter(n => !n.ts || n.ts >= cut); } catch (e) { out = []; }
+    if (out.length) break;
+  }
   out.sort((a, b) => b.ts - a.ts);
   const body = out.slice(0, 6);
-  await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })).catch(() => 0);
+  if (body.length) await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } })).catch(() => 0);
   return body;
 }
