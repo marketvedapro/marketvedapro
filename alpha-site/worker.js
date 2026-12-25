@@ -22,6 +22,16 @@ async function flows(ctx) {
   const r = Response.json({ t: new Date().toISOString(), fpi, mf }, { headers: { "Cache-Control": `public, max-age=${fpi.length && mf.length ? 10800 : 120}` } });
   ctx.waitUntil(caches.default.put(key, r.clone())); return r;
 }
+// Fund search and NAV history from mfapi.in (AMFI data), kept here for hours so the free service is asked rarely.
+async function funds(q, url, ctx) {
+  const code = /^\/mf\/(\d{1,7})$/.exec(q), term = q === "/mf/search" ? (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 60) : "";
+  if (!code && term.length < 3) return Response.json({ error: "bad request" }, { status: 400 });
+  const path = code ? "/mf/" + code[1] : "/mf/search?q=" + encodeURIComponent(term), key = new Request("https://alpha.cache" + path), hit = await caches.default.match(key); if (hit) return hit;
+  const r = await fetch("https://api.mfapi.in" + path, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20000) }).catch(() => null);
+  if (!r || !r.ok) return Response.json({ error: "source " + (r ? r.status : "timeout") }, { status: 502 });
+  const o = new Response(r.body, { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=14400" } });
+  ctx.waitUntil(caches.default.put(key, o.clone())); return o;
+}
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), p = url.pathname;
@@ -29,6 +39,7 @@ export default {
     if (p.startsWith("/svc/")) {
       const q = p.slice(4);
       if (q === "/flows" && req.method === "GET") return own(req, url) ? mark(await flows(ctx)) : Response.json({ error: "Forbidden" }, { status: 403 });
+      if (q.startsWith("/mf/") && req.method === "GET") return own(req, url) ? mark(await funds(q, url, ctx)) : Response.json({ error: "Forbidden" }, { status: 403 });
       if (!READ.has(q)) return Response.json({ error: "Not in the Alpha version" }, { status: 404 });
       if (!own(req, url)) return Response.json({ error: "Forbidden" }, { status: 403 });
       const h = new Headers(req.headers); h.set("Origin", MAIN); h.delete("Cookie"); h.delete("X-Admin-Key"); h.delete("Authorization"); h.delete("Referer");
