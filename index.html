@@ -743,6 +743,8 @@ button.hrow{cursor:pointer}.hrow>span:nth-of-type(2),.hrow>span:not(.hr):not(.mg
 /*TEC*/
 .lgr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:10px 12px;border-radius:14px;border:1px solid var(--ln);background:var(--sf)}.lgr>span{font-size:14px;font-weight:600}.lgr .seg{margin:0;flex:0 1 210px}.drw .lgr{margin:10px 4px}
 html.te body{line-height:1.6}html.te :is(h1,h2,h3,.band .ttl){line-height:1.45}html.te .dock a{font-size:10px;letter-spacing:-.02em}html.te .iptab button{font-size:11.5px}html.te .btn{white-space:normal;line-height:1.35}html.te .seg button{white-space:normal;line-height:1.3;padding-left:6px;padding-right:6px}html.te .gxt td{font-size:clamp(14px,4.2vw,19px)}
+/* the install banner waits while any popup, search, menu or chat is open */
+html:has(#sheetW.on,#sov.on,.drw.on,.arw.on,.mpw.on,.pnw,.pmpop) .pwa-bar{visibility:hidden;pointer-events:none}
 /*ALPHA-CSS-END*/
 </style>
 </head>
