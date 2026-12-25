@@ -362,7 +362,7 @@ export async function pushCron(env) {
     const id = "ipo-" + ymd(now) + "-" + await sha(fresh.map(e => e.id).sort().join("|"));
     const hot = fresh.some(e => e.k === "urgent" || e.k === "allot");
     const ev = { id, type: "ipo", k: hot ? (fresh.find(e => e.k === "urgent") ? "urgent" : "allot") : "ipo", sticky: hot ? 1 : 0,
-      ...digestText(fresh), u: SITE + (fresh.every(e => e.k === "allot") ? "#allot" : "#ipos"),
+      ...digestText(fresh), u: SITE + (fresh.length === 1 && fresh[0].u ? fresh[0].u.replace(SITE, "") : fresh.every(e => e.k === "allot") ? "#iptab=allot" : "#ipos"),
       a: [{ a: "ipo", t: "IPO details", u: SITE + "#ipos" }].concat(fresh.some(e => e.k === "allot") ? [{ a: "allot", t: "Check allotment", u: SITE + "#allot" }] : []),
       after: () => Promise.all(fresh.map(e => env.PUSH.put("ev:" + e.id, JSON.stringify({ done: true, via: id, at: Date.now() }), { expirationTtl: 20 * 86400 }))) };
     if (budget > 0) await broadcast(env, ev, budget);

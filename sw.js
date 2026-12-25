@@ -1,7 +1,7 @@
 /* MarketVedaPro: network first (never the browser's HTTP cache), so a new version always shows; the last copy opens when offline. */
-const V = 'marketvedapro-r188';
+const V = 'marketvedapro-r189';
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(['./','index.html','manifest.webmanifest','pwa.js','icons/icon-192.png','fonts/Martel-ExtraBold.woff','fonts/Hind-Regular.woff','fonts/Hind-SemiBold.woff'].map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V && x !== 'mvp-go').map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
@@ -33,7 +33,10 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const d = e.notification.data || {}, u = (e.action && d.a && d.a[e.action]) || d.u || './';
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => {
+  // also leave the target where the app looks when it opens or comes back to the front:
+  // iPhone can drop the address of a closed app, or hold back the message to a sleeping one
+  const keep = caches.open('mvp-go').then(c => c.put('/__go', new Response(JSON.stringify({ u, at: Date.now() })))).catch(() => {});
+  e.waitUntil(keep.then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true })).then(ws => {
     const w = ws.find(c => new URL(c.url).origin === location.origin);
     // tell the open app where to go (works on iPhone too, where navigate() is missing), and navigate as a backup
     if (w) { w.postMessage({ mvpGo: u }); return w.focus().then(c => { const x = c || w; return x.navigate && new URL(x.url).hash !== new URL(u, location.href).hash ? x.navigate(u).catch(() => {}) : null; }).catch(() => {}); }
