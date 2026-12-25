@@ -82,6 +82,21 @@ def navrows(txt):
         try: d = dt.datetime.strptime(r.get('date', ''), '%d-%b-%Y').date()
         except ValueError: continue
         if nav > 0: yield p[0], nm, (r.get('plan', '') + ' ' + r.get('option', '')), nav, d, cat
+# AMFI lists some funds under SEBI's older category names and some under the newer ones. Both go into one list here.
+ALIAS = [(r'elss', 'ELSS (tax saving)'), (r'sectoral|thematic', 'Sectoral and thematic'), (r'balanced advantage|dynamic asset', 'Balanced Advantage'), (r'equity savings', 'Equity Savings'), (r'multi asset', 'Multi Asset Allocation'),
+         (r'banking and psu', 'Banking and PSU'), (r'ultra short (duration|term)', 'Ultra Short Term'), (r'^short (duration|term)', 'Short Term'), (r'^medium (duration|term)', 'Medium Term'), (r'^long (duration|term)', 'Long Term'), (r'dynamic (bond|term)', 'Dynamic Term'), (r'float', 'Floating Rate')]
+def catname(c):
+    c = c.replace('\u2019', "'"); g, _, n = c.partition(' - '); n = (n or g).strip(); a = (g + ' ' + n).lower()
+    if re.search(r'fof|fund of funds', a): return 'Other|Fund of funds, ' + ('overseas' if 'overseas' in a else 'India')
+    if 'index fund' in a: return 'Other|Index funds'
+    if 'etf' in a: return 'Other|ETFs'
+    if 'life cycle' in a: return 'Other|Life cycle funds'
+    if 'child' in a: return "Other|Children's funds"
+    if 'retirement' in a: return 'Other|Retirement funds'
+    top = 'Equity' if g.lower().startswith('equity') else 'Hybrid' if g.lower().startswith('hybrid') else 'Debt' if re.match(r'debt|income', g, re.I) else 'Other'
+    for r, t in ALIAS:
+        if re.search(r, n, re.I): return top + '|' + t
+    return top + '|' + re.sub(r'\s+Fund$', '', n)
 def funds():
     txt = get('https://portal.amfiindia.com/spages/NAVAll.txt'); print('  AMFI header:', txt.splitlines()[0][:200])
     today = NOW.date(); F = {}
@@ -90,7 +105,7 @@ def funds():
         if cat and re.search(r'direct', s, re.I) and re.search(r'growth', s, re.I) and not re.search(r'idcw|dividend|bonus|payout|segregated|unclaimed', s, re.I) and (today - d).days <= 10:
             F[c] = {'n': nm, 'nav': nav, 'd': d, 'cat': cat, 'r': {}}
     print('  funds:', len(F), 'categories:', len({f['cat'] for f in F.values()})); assert len(F) > 300
-    asof = max(f['d'] for f in F.values())
+    ds = [f['d'] for f in F.values() if f['d'] <= today]; asof = max(set(ds), key=ds.count)  # liquid funds carry the next holiday's date
     for y in (1, 3, 5):
         try: to = asof.replace(year=asof.year - y)
         except ValueError: to = asof - dt.timedelta(days=365 * y + 1)
@@ -104,9 +119,9 @@ def funds():
             if .02 < g < 60: F[c]['r'][y] = round((g ** (1 / yrs) - 1) * 100, 2)
         print('  history', y, 'y:', len(best), 'funds')
     C = {}
-    for c, f in F.items(): C.setdefault(f['cat'], []).append([int(c), f['n'], f['nav'], f['r'].get(1), f['r'].get(3), f['r'].get(5)])
+    for c, f in F.items(): C.setdefault(catname(f['cat']), []).append([int(c), f['n'], f['nav'], f['r'].get(1), f['r'].get(3), f['r'].get(5)])
     assert sum(1 for f in F.values() if 1 in f['r']) > 200, 'no past NAVs'
-    save('funds', {'t': NOW.isoformat(), 'd': asof.isoformat(), 'c': {k: sorted(v, key=lambda r: r[1]) for k, v in sorted(C.items())}}); return f'{len(F)} funds'
+    save('funds', {'t': NOW.isoformat(), 'd': asof.isoformat(), 'c': {k: sorted(v, key=lambda r: r[1]) for k, v in sorted(C.items(), key=lambda x: (['Equity', 'Hybrid', 'Debt', 'Other'].index(x[0].split('|')[0]), x[0]))}}); print('  categories:', ', '.join(f'{k} {len(v)}' for k, v in C.items())); return f'{len(F)} funds'
 
 ok = 0
 for f in (screener, daily, world, funds):
