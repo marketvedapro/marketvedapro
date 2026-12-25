@@ -8,99 +8,126 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0b0c10">
+<meta name="theme-color" content="#74bdb2">
 <title>Admin · MarketVedaPro</title>
 <link rel="icon" href="../icons/favicon-64.png">
 <style>
-@font-face{font-family:Martel;src:url(../fonts/Martel-ExtraBold.woff) format('woff');font-weight:700 900;font-display:swap}
-@font-face{font-family:Hind;src:url(../fonts/Hind-Regular.woff) format('woff');font-weight:400;font-display:swap}
-@font-face{font-family:Hind;src:url(../fonts/Hind-SemiBold.woff) format('woff');font-weight:600;font-display:swap}
-@font-face{font-family:Hind;src:url(../fonts/Hind-Bold.woff) format('woff');font-weight:700;font-display:swap}
-:root{--bg:#0b0c10;--sf:#14161c;--sf2:#1b1e26;--ln:rgba(255,255,255,.07);--ink:#f2efe6;--mut:#9a9890;--up:#3fd08f;--dn:#ff6f7d;--c:#8b9dff;--g:#e7a53a;color-scheme:dark}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}a.btn{text-decoration:none}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Hind,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-body{padding:max(12px,env(safe-area-inset-top)) 14px calc(40px + env(safe-area-inset-bottom))}
-.w{max-width:820px;margin:0 auto;position:relative}
-.bg{position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(600px 300px at 15% -5%,rgba(139,157,255,.22),transparent),radial-gradient(500px 280px at 95% 10%,rgba(63,208,143,.12),transparent)}
-svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.top{display:flex;align-items:center;gap:10px;margin:4px 0 18px}
-.back{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--sf);border:1px solid var(--ln);color:var(--ink);text-decoration:none}
-.back svg{transform:rotate(180deg)}
-.tt{flex:1;min-width:0}.tt h1{font:800 24px/1.1 Martel,serif;margin:0;letter-spacing:-.2px}.tt small{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.live{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 0 rgba(63,208,143,.6);animation:pu 2s infinite;flex:none}@keyframes pu{70%{box-shadow:0 0 0 7px rgba(63,208,143,0)}}
-.ib{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--sf);border:1px solid var(--ln);color:var(--ink);cursor:pointer}.ib.spin svg{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-.seg{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:4px;margin:0 0 14px}.seg button{position:relative;z-index:1;border:0;background:none;color:var(--mut);font:600 14px Hind;padding:9px;cursor:pointer}.seg button.on{color:var(--ink)}
-.seg .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:10px;background:var(--sf2);box-shadow:0 2px 10px rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.3,.8,.3,1)}
-.sumC{font-size:15.5px;line-height:1.65}.sumC b{color:#fff}.sumC h2{margin:0 0 6px;font-size:17px}.sumC ul{margin:6px 0 0;padding-left:18px}.sumC li{margin:2px 0}
-.ql{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}@media(max-width:520px){.ql{grid-template-columns:1fr}}.ql a{display:block;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:inherit;text-decoration:none;font-weight:600;font-size:14px}.ql a:hover{border-color:#8b9dff}
-.hrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px}.hrow:last-child{border:0}.hdot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px}.hok{background:#3fd08f}.hwarn{background:#e7a53a}.hbad{background:#e85a5a}.hrow small{display:block;color:var(--mut,#9aa);font-size:12.5px}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 14px}@media(max-width:620px){.kpis{grid-template-columns:repeat(2,1fr)}}
-.kpi{position:relative;overflow:hidden;background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:14px}
-.kpi .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;margin-bottom:12px;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent)}
-.kpi b{display:block;font:800 26px/1 Martel,serif;letter-spacing:-.5px}.kpi small{display:block;color:var(--mut);font-size:12.5px;margin-top:6px}
-.kpi .dl{position:absolute;top:14px;right:12px;font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:99px}.dl.up{color:var(--up);background:rgba(63,208,143,.12)}.dl.dn{color:var(--dn);background:rgba(255,111,125,.12)}
-.card{background:var(--sf);border:1px solid var(--ln);border-radius:22px;padding:16px;margin:0 0 14px}
-.ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.ch h2{font:700 16px Hind;margin:0}.ch span{color:var(--mut);font-size:12.5px}
-.chart{position:relative;height:190px}.chart svg{width:100%;height:100%;display:block;overflow:visible}
-.tip{position:absolute;top:0;transform:translateX(-50%);background:#232733;border:1px solid var(--ln);border-radius:10px;padding:5px 9px;font-size:12px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}.tip b{font-size:14px}
-.ax{display:flex;justify-content:space-between;color:var(--mut);font-size:11.5px;margin-top:6px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:620px){.two{grid-template-columns:1fr}.two .card{margin:0}.two{gap:14px;margin-bottom:14px}}
-.donut{display:flex;align-items:center;gap:16px}.donut svg{width:110px;height:110px;flex:none}.lg{flex:1;min-width:0}.lg div{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:14px}.lg i{width:10px;height:10px;border-radius:3px;flex:none}.lg span{margin-left:auto;color:var(--mut);font-size:13px}
-.bars div{margin:0 0 10px}.bars p{display:flex;justify-content:space-between;margin:0 0 5px;font-size:13.5px}.bars p span{color:var(--mut)}.bars em{display:block;height:7px;border-radius:7px;background:var(--sf2);overflow:hidden}.bars em i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,var(--c),#3fd08f)}
-.empty{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--mut);padding:18px 8px;font-size:13.5px}.empty svg{width:34px;height:34px;margin-bottom:8px;opacity:.6}
-.fb{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--ln)}.fb:last-child{border-bottom:0;padding-bottom:2px}
-.av{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;flex:none;font-weight:700;color:#fff;background:linear-gradient(140deg,#5b6cff,#1f9d84)}
-.fbb{flex:1;min-width:0}.fbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.st{color:#f5b942;letter-spacing:1px;font-size:13px}.tm{color:var(--mut);font-size:12px}
-.chip{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--sf2);color:var(--mut)}
-.fbb p{margin:6px 0 8px;white-space:pre-wrap;word-break:break-word;line-height:1.5}
-.acts{display:flex;gap:8px;flex-wrap:wrap}.acts a,.acts button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ln);background:var(--sf2);color:var(--ink);font:600 12.5px Hind;padding:6px 11px;border-radius:10px;text-decoration:none;cursor:pointer}.acts svg{width:14px;height:14px}.acts .del{color:var(--dn)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:13px 18px;font:700 15px Hind;color:#0e0f14;cursor:pointer;background:linear-gradient(135deg,var(--c),#6fd3b0)}.btn.g{background:var(--sf2);color:var(--ink);border:1px solid var(--ln)}
-.row{display:flex;gap:10px;flex-wrap:wrap}
-.msg{font-size:13.5px;margin:10px 0 0;min-height:1px}.msg.ok{color:var(--up)}.msg.bad{color:var(--dn)}
-.gate{position:relative;overflow:hidden;text-align:center;border-radius:28px;padding:34px 22px;margin:20px 0 14px;background:linear-gradient(170deg,rgba(139,157,255,.16),var(--sf) 75%);border:1px solid rgba(139,157,255,.28)}
-.gate .lk{display:grid;place-items:center;width:64px;height:64px;margin:0 auto 14px;border-radius:20px;color:#1a1205;background:linear-gradient(135deg,#ffd27a,#e7a53a);box-shadow:0 14px 36px -12px rgba(231,165,58,.8)}.gate .lk svg{width:28px;height:28px}
-.gate h2{font:800 22px Martel,serif;margin:0 0 6px}.gate p{color:var(--mut);margin:0 auto 18px;max-width:360px}
-input{width:100%;background:var(--sf2);border:1.5px solid transparent;border-radius:14px;color:var(--ink);font:500 16px Hind;padding:13px 14px;margin:0 0 10px;outline:0}input:focus{border-color:var(--c)}
-.sk{border-radius:12px;background:linear-gradient(90deg,var(--sf2),#232733,var(--sf2));background-size:200% 100%;animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}
-.foot{color:var(--mut);font-size:12px;text-align:center;margin:18px 0 0}
-.mpw{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,0);transition:background .2s}.mpw.on{background:rgba(0,0,0,.6)}
-.mpc{width:min(360px,100%);border:1px solid var(--ln);border-radius:22px;padding:22px 20px 16px;text-align:center;transform:scale(.94);opacity:0;transition:.2s;box-shadow:0 20px 50px rgba(0,0,0,.5)}.mpw.on .mpc{transform:none;opacity:1}
-.mpi{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center}.mpc h3{font:800 20px Martel,serif}
+@font-face{font-family:Figtree;src:url(../fonts/Figtree.woff2) format('woff2');font-weight:300 900;font-display:swap}
+:root{--ink:#101828;--mut:#33433f;--ac:#0b7a6c;--ac2:#f2a93b;--ok:#0b6b4f;--warn:#8a4205;--bad:#b42335;--gl:rgba(255,255,255,.68);--ln:rgba(16,40,38,.13);--ed:rgba(255,255,255,.85);--sh:0 8px 24px rgba(16,52,50,.1),inset 0 1px 0 rgba(255,255,255,.9);color-scheme:light}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html{background:#cde9e0}body{margin:0;color:var(--ink);font:400 15px/1.45 Figtree,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font-family:inherit}a.btn{text-decoration:none}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.bg{position:fixed;inset:0;z-index:-1;pointer-events:none}.bg svg{width:100%;height:100%;display:block}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.w{max-width:1440px;min-height:calc(100vh - 56px);margin:28px auto;width:calc(100% - 56px);border-radius:30px;background:rgba(238,248,245,.46);-webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);border:1px solid rgba(255,255,255,.7);box-shadow:0 30px 70px rgba(10,45,43,.3);display:flex;overflow:hidden}
+.side{flex:none;width:226px;padding:22px 14px;display:flex;flex-direction:column;gap:4px;background:rgba(255,255,255,.28);border-right:1px solid rgba(255,255,255,.55)}
+.brand{display:flex;align-items:center;gap:11px;padding:0 10px 18px;font-weight:700;font-size:17px}.brand img{width:32px;height:32px;border-radius:9px;display:block}
+.nv{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 13px;border:0;border-radius:14px;background:none;color:#1f3532;font-size:15px;font-weight:500;text-decoration:none;text-align:left;cursor:pointer;transition:background .15s}
+.nv:hover{background:rgba(255,255,255,.5)}.nv[aria-current]{background:rgba(255,255,255,.9);color:var(--ink);font-weight:600;box-shadow:0 4px 12px rgba(16,52,50,.12)}.nv[aria-current] svg{color:var(--ac)}
+.nv .ct{margin-left:auto;min-width:24px;padding:2px 7px;border-radius:99px;background:var(--ac);color:#fff;font-size:12.5px;font-weight:600;text-align:center}
+.side .back{margin-top:auto}
+.main{flex:1;min-width:0;padding:24px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:0 4px}.tt{flex:1 1 260px;min-width:0}.tt h1{margin:0;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.02em}.tt small{display:block;margin-top:4px;color:#1d2c29;font-size:14.5px;overflow-wrap:anywhere}
+.ib{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--ed);background:var(--gl);color:var(--ink);cursor:pointer}.ib:hover{background:#fff}.ib.spin svg{animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.seg{display:flex;gap:2px;padding:4px;border-radius:99px;background:var(--gl);border:1px solid var(--ed)}.seg button{border:0;background:none;border-radius:99px;min-height:38px;padding:0 16px;font-size:14.5px;font-weight:600;color:var(--mut);cursor:pointer}.seg button.on{background:var(--ac);color:#fff}
+.view{display:flex;flex-direction:column;gap:16px}
+.card,.kpi{background:var(--gl);border:1px solid var(--ed);border-radius:20px;box-shadow:var(--sh);padding:18px 20px;min-width:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kpi span{display:block;color:var(--mut);font-weight:500}.kpi b{display:block;margin:8px 0 6px;font-size:38px;line-height:1.15;font-weight:700;letter-spacing:-.03em}.kpi small{display:block;font-size:14px;color:var(--mut)}.kpi small.ok{color:var(--ok);font-weight:600}.kpi small.wn{color:var(--warn);font-weight:600}
+.r{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px}.r.e{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ch{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:0 0 14px}.ch h2{margin:0;font-size:17px;font-weight:600}.ch span{color:var(--mut);font-size:14px}
+.sumC ul{margin:0;padding:0;list-style:none}.sumC li{padding:10px 0;border-bottom:1px solid var(--ln)}.sumC li:first-child{padding-top:0}.sumC li:last-child{border:0;padding-bottom:0}.sumC b{font-weight:700}
+.chart{position:relative;height:230px;touch-action:pan-y}.chart svg{width:100%;height:100%;display:block;overflow:visible}.chart text{font:13px Figtree,sans-serif;fill:#33433f}
+.tip{position:absolute;top:-4px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:5px 12px;font-size:13px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+.ax{display:flex;justify-content:space-between;color:var(--mut);font-size:13px;margin:8px 0 0 30px}
+.donut{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 22px;padding:14px 0}.donut svg{width:140px;height:140px;flex:none}.lg{flex:1 1 130px;max-width:220px}.lg div{display:flex;align-items:center;gap:9px;padding:5px 0}.lg i{width:11px;height:11px;border-radius:4px;flex:none}.lg span{margin-left:auto;font-weight:600}
+.bars div{margin:0 0 14px}.bars p{display:flex;justify-content:space-between;gap:12px;margin:0 0 6px;overflow-wrap:anywhere}.bars p span{font-weight:600}.bars em{display:block;height:10px;border-radius:99px;background:var(--ln);overflow:hidden}.bars em i{display:block;height:100%;border-radius:99px;background:var(--ac)}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;min-height:150px;padding:18px;color:var(--mut);border:1px dashed rgba(16,40,38,.35);border-radius:14px}.empty svg{width:28px;height:28px}
+.fb{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--ln)}.fb:first-child{padding-top:2px}.fb:last-child{border:0;padding-bottom:2px}
+.av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;flex:none;font-weight:600;color:#fff;background:var(--ac)}
+.fbb{flex:1;min-width:0}.fbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.st{color:var(--warn);letter-spacing:1px}.tm{color:var(--mut);font-size:14px}.chip{font-size:13px;font-weight:500;padding:2px 10px;border-radius:99px;background:rgba(16,40,38,.08)}
+.fbb p{margin:6px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts a,.acts button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:4px 15px;border-radius:99px;border:1px solid var(--ed);background:rgba(255,255,255,.75);color:var(--ink);font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}.acts a:hover,.acts button:hover{background:#fff}.acts svg{width:16px;height:16px}.acts .del{color:var(--bad)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border:0;border-radius:99px;font-size:15px;font-weight:600;color:#fff;background:var(--ac);cursor:pointer}.btn:hover{background:#08645a}.btn.g{background:rgba(255,255,255,.75);color:var(--ink);border:1px solid var(--ed)}.btn.g:hover{background:#fff}.btn:disabled{opacity:.6}
+.row{display:flex;gap:10px;flex-wrap:wrap}.note{margin:0 0 14px;color:var(--mut)}
+.msg{margin:10px 0 0;min-height:1px}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.hrow{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--ln)}.hrow:first-child{padding-top:0}.hrow:last-child{border:0;padding-bottom:0}.hrow>div{flex:1;min-width:0;font-weight:600}.hrow small{display:block;font-size:14px;font-weight:400;color:var(--mut);overflow-wrap:anywhere}.hs{flex:none;font-size:14px;font-weight:600}.hok{color:var(--ok)}.hwarn{color:var(--warn)}.hbad{color:var(--bad)}
+.t{width:100%;border-collapse:collapse}.t th,.t td{text-align:left;padding:12px 8px 12px 0;border-bottom:1px solid var(--ln);font-weight:600}.t td{font-weight:400}.t thead th{font-size:14px;font-weight:500;color:var(--mut);padding-top:0}.t tbody tr:last-child>*{border:0}
+.ql{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ql a{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;padding:8px 16px;border-radius:14px;background:rgba(255,255,255,.6);border:1px solid var(--ed);color:var(--ink);font-weight:600;text-decoration:none}.ql a:hover{background:#fff}.ql svg{width:17px;height:17px;color:var(--ac)}
+.gate{margin:auto;width:min(440px,100%);text-align:center;padding:36px 26px;border-radius:26px;background:rgba(255,255,255,.76);border:1px solid var(--ed);box-shadow:var(--sh)}.gate .lk{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 16px;border-radius:20px;color:#fff;background:var(--ac)}.gate .lk svg{width:28px;height:28px}.gate h2{margin:0 0 6px;font-size:23px;letter-spacing:-.01em}.gate p{margin:0 auto 18px;max-width:340px;color:var(--mut)}.gate p.msg{margin:14px auto 0}.gate p.bad{color:var(--bad)}
+input{width:100%;min-height:48px;margin:0 0 10px;padding:0 16px;border-radius:14px;border:1.5px solid rgba(16,40,38,.4);background:#fff;color:var(--ink);font-size:16px}
+.sk{border-radius:20px;background:rgba(255,255,255,.55);animation:sh 1.2s ease-in-out infinite alternate}@keyframes sh{to{opacity:.5}}
+.foot{margin:0;align-self:flex-start;padding:9px 16px;border-radius:16px;background:var(--gl);color:var(--mut);font-size:14px}
+.w[data-gate] .side .nv:not(.back),.w[data-gate] .seg{display:none}
 /* our own yes/no pop-up, in place of the browser's grey one */
-.mpw{grid-template-columns:100%}.mvc{z-index:120}.mvc .mpc{border-color:var(--ln);background:var(--sf)}.mvc .mpi{color:var(--dn);background:color-mix(in srgb,var(--dn) 14%,transparent);box-shadow:0 0 0 8px color-mix(in srgb,var(--dn) 7%,transparent)}.mvc .mpi svg{width:28px;height:28px}
-.mvc .mpc h3{margin:18px 0 8px;line-height:1.3}.mvc .mpc p{color:var(--mut);font-size:14.5px;line-height:1.55;margin:0}.mvc .mvn{color:var(--dn);font-weight:600;font-size:13.5px;margin-top:10px}
-.mvb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.mvb button{min-height:48px;border-radius:14px;border:1px solid var(--ln);background:var(--sf2);color:var(--ink);font:700 15px Hind,sans-serif;cursor:pointer;padding:10px 12px;transition:transform .15s}.mvb button:active{transform:scale(.98)}.mvb .mvy{background:#c8324a;border-color:#c8324a;color:#fff}.mvb button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){.mvc,.mvc .mpc,.mvb button{transition:none}}
-</style></head><body><div class="bg"></div><div class="w">
-<div class="top"><a class="back" href="../#account" aria-label="Back to app"><svg class="i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
- <div class="tt"><h1>Admin</h1><small id="who"><span class="live"></span>MarketVedaPro</small></div>
- <button class="ib" id="ref" aria-label="Refresh" hidden><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button></div>
+.mpw{position:fixed;inset:0;z-index:120;display:grid;grid-template-columns:100%;place-items:center;padding:20px;background:rgba(9,35,33,0);transition:background .2s}.mpw.on{background:rgba(9,35,33,.5)}
+.mpc{width:min(370px,100%);margin:auto;padding:24px 22px 20px;border-radius:24px;background:#f8fcfb;text-align:center;box-shadow:0 20px 50px rgba(9,35,33,.35);transform:scale(.96);opacity:0;transition:.2s}.mpw.on .mpc{transform:none;opacity:1}
+.mpi{display:grid;place-items:center;width:60px;height:60px;margin:0 auto;border-radius:50%;color:var(--bad);background:#fbe6e8}.mpi svg{width:27px;height:27px}.mpc h3{margin:16px 0 6px;font-size:20px}.mpc p{margin:0;color:var(--mut)}.mvn{font-weight:500}
+.mvb{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.mvb button{min-height:48px;border-radius:99px;border:1px solid var(--ln);background:#fff;color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}.mvb .mvy{background:var(--bad);border-color:var(--bad);color:#fff}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.side{width:200px}.ql{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:960px){.r,.r.e{grid-template-columns:minmax(0,1fr)}}
+/* phone: a bar at the bottom in place of the side menu; no window blur, so scrolling stays smooth */
+@media(max-width:760px){:root{--gl:rgba(255,255,255,.82)}
+.w{display:block;width:auto;margin:0;min-height:100vh;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+.main{padding:max(18px,env(safe-area-inset-top)) 14px calc(112px + env(safe-area-inset-bottom));gap:12px;min-height:100vh}.view{gap:12px}.r{gap:12px}.kpis{gap:12px}
+.side{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;flex-direction:row;gap:2px;padding:6px;border:1px solid var(--ed);border-radius:24px;background:rgba(240,250,247,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 12px 30px rgba(9,35,33,.3)}
+.brand{display:none}.nv{position:relative;flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;min-height:54px;padding:0 2px;border-radius:18px;font-size:12.5px;font-weight:600}.nv .ct{position:absolute;top:3px;left:calc(50% + 6px);margin:0;min-width:18px;padding:0 5px;font-size:11.5px}.side .back{margin:0;text-transform:capitalize}.lg-only{display:none}
+.kpi,.card{padding:15px 16px}.kpi b{font-size:32px;margin:4px 0}.tt h1{font-size:25px}.seg{order:3;width:100%}.seg button{flex:1;min-height:42px}.chart{height:190px}}
+@media(max-width:480px){.ql{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="bg" aria-hidden="true"><svg viewBox="0 0 1440 1060" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb3a8"/><stop offset=".5" stop-color="#cde9e0"/><stop offset=".72" stop-color="#fbe7b8"/></linearGradient></defs><rect width="1440" height="1060" fill="url(#sky)"/><circle cx="1130" cy="520" r="70" fill="#fff3dc"/><path d="M0 640L150 500L260 580L430 390L560 530L700 430L860 590L1010 470L1180 610L1310 500L1440 600V1060H0Z" fill="#93c2b8"/><path d="M0 760L190 640L340 730L520 610L720 750L900 650L1100 760L1270 660L1440 740V1060H0Z" fill="#5c9e95"/><path d="M0 880C200 790 380 850 560 820C780 780 980 880 1160 830C1280 800 1380 810 1440 830V1060H0Z" fill="#2f7470"/><path d="M0 970C260 900 520 960 760 930C1020 900 1240 960 1440 920V1060H0Z" fill="#1e5250"/></svg></div>
+<div class="w" id="win" data-gate>
+<nav class="side" id="nav" aria-label="Admin">
+ <div class="brand"><img src="../icons/favicon-96.png" alt="">MarketVedaPro</div>
+ <button class="nv" type="button" data-v="home" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+ <button class="nv" type="button" data-v="people"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>People</button>
+ <button class="nv" type="button" data-v="feedback"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Feedback<span class="ct" id="fbc" hidden></span></button>
+ <button class="nv" type="button" data-v="status"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Status</button>
+ <a class="nv back" href="../#account"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg><span><span class="lg-only">Back to </span>app</span></a>
+</nav>
+<main class="main">
+<div class="top"><div class="tt"><h1 id="h1">Admin</h1><small id="who">MarketVedaPro</small></div>
+ <div class="seg" id="seg" role="group" aria-label="Period"><button type="button" data-d="7" aria-pressed="false">7 days</button><button type="button" data-d="30" class="on" aria-pressed="true">30 days</button><button type="button" data-d="60" aria-pressed="false">60 days</button></div>
+ <button class="ib" id="ref" type="button" aria-label="Refresh" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button></div>
 
-<div id="sign" class="gate" hidden><div class="lk"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+<div id="sign" class="gate" hidden><div class="lk"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
  <h2>Owner only</h2><p>Sign in to MarketVedaPro with the admin email to open the dashboard.</p>
- <div class="row" style="justify-content:center"><a class="btn" href="../#account">Go to sign in</a><button class="btn g" id="useKey">Use admin key</button></div><p class="msg bad" id="e3"></p></div>
-<div id="lock" class="gate" hidden><div class="lk"><svg class="i" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9.2-9.2M16 7l3 3M14 9l2 2"/></svg></div>
+ <div class="row" style="justify-content:center"><a class="btn" href="../#account">Go to sign in</a><button type="button" class="btn g" id="useKey">Use admin key</button></div><p class="msg bad" id="e3" role="alert"></p></div>
+<div id="lock" class="gate" hidden><div class="lk"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 9.2-9.2M16 7l3 3M14 9l2 2"/></svg></div>
  <h2>Admin key</h2><p>The ADMIN_KEY secret saved in GitHub. It is remembered on this device only.</p>
- <div style="max-width:360px;margin:0 auto"><input id="key" type="password" autocomplete="current-password" placeholder="Admin key"><button class="btn" id="go" style="width:100%">Open dashboard</button></div><p class="msg bad" id="e1"></p></div>
+ <input id="key" type="password" autocomplete="current-password" aria-label="Admin key" placeholder="Admin key"><button type="button" class="btn" id="go" style="width:100%">Open dashboard</button><p class="msg bad" id="e1" role="alert"></p></div>
 
-<div id="load" hidden><div class="sk" style="height:46px;margin-bottom:14px"></div><div class="kpis"><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div><div class="sk" style="height:118px"></div></div><div class="sk" style="height:260px"></div></div>
+<div id="load" class="view" hidden aria-label="Loading"><div class="kpis"><div class="sk" style="height:136px"></div><div class="sk" style="height:136px"></div><div class="sk" style="height:136px"></div><div class="sk" style="height:136px"></div></div><div class="sk" style="height:300px"></div></div>
 
 <div id="app" hidden>
- <div class="seg" id="seg"><span class="ind"></span><button data-d="7">7 days</button><button data-d="30" class="on">30 days</button><button data-d="60">60 days</button></div>
- <div class="card sumC" id="sum"></div>
- <div class="kpis" id="kp"></div>
- <div class="card"><div class="ch"><h2>Visitors per day</h2><span id="avg"></span></div><div class="chart" id="chart"><div class="tip" id="tip"></div></div><div class="ax" id="ax"></div></div>
- <div class="two"><div class="card"><div class="ch"><h2>Devices</h2></div><div id="dev"></div></div><div class="card"><div class="ch"><h2>Came from</h2></div><div id="ref2"></div></div></div>
- <div class="card" id="accC" hidden><div class="ch"><h2>Accounts</h2><span>Logins created on MarketVedaPro</span></div><div class="kpis" id="acK" style="margin:0"></div></div>
- <div class="card"><div class="ch"><h2>Feedback</h2><span id="fbn"></span></div><div id="fbl"></div></div>
- <div class="card"><div class="ch"><h2>Feedback alerts</h2></div><p style="color:var(--mut);margin:0 0 12px;font-size:14px">Get a notification on this phone for every new feedback. Turn on notifications in the app first (bell icon).</p>
-  <div class="row"><button class="btn" id="ph">Alert me on this phone</button><button class="btn g" id="phOff">Stop</button></div><p class="msg" id="e2"></p></div>
- <div class="card"><div class="ch"><h2>Is everything working?</h2><span>checked when this page opens</span></div><div id="hl"></div></div>
- <div class="card"><div class="ch"><h2>Quick links</h2></div><div class="ql">
-  <a href="/" target="_blank">📱 Open the app</a><a href="https://search.google.com/search-console?resource_id=https%3A%2F%2Fmarketvedapro.com%2F" target="_blank" rel="noopener">🔎 Google Search Console</a>
-  <a href="https://supabase.com/dashboard/project/abepvnyunreausmanvum/auth/users" target="_blank" rel="noopener">👤 Accounts (Supabase)</a><a href="https://github.com/marketvedapro/marketvedapro/actions" target="_blank" rel="noopener">⚙️ Data jobs (GitHub)</a>
-  <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">☁️ Data service (Cloudflare)</a><a href="https://console.cloud.google.com/auth/overview?project=marketvedapro" target="_blank" rel="noopener">🔐 Google login settings</a></div></div>
- <p class="foot">Visitors are counted once per device per day. No names or IP addresses are kept.</p>
-</div></div>
+ <section class="view" data-view="home">
+  <div class="kpis" id="kp"></div>
+  <div class="r"><div class="card"><div class="ch"><h2>Visitors per day</h2><span id="avg"></span></div><div class="chart" id="chart"></div><div class="ax" id="ax"></div></div>
+   <div class="card"><div class="ch"><h2>Devices</h2></div><div id="dev"></div></div></div>
+  <div class="r"><div class="card sumC"><div class="ch"><h2>At a glance</h2></div><div id="sum"></div></div>
+   <div class="card"><div class="ch"><h2>Came from</h2></div><div id="ref2"></div></div></div>
+  <p class="foot">Visitors are counted once per device per day. No names or IP addresses are kept.</p>
+ </section>
+ <section class="view" data-view="people" hidden>
+  <div id="accC" class="view" hidden><div class="kpis" id="acK"></div>
+   <div class="card"><div class="ch"><h2>New accounts by day</h2><span>Last 60 days</span></div><div id="acD"></div></div></div>
+  <div class="card" id="accN"><div class="empty">Account numbers show when you sign in with the admin email. The admin key alone can't read them.</div></div>
+ </section>
+ <section class="view" data-view="feedback" hidden>
+  <div class="r"><div class="card"><div class="ch"><h2>Messages</h2><span id="fbn"></span></div><div id="fbl"></div></div>
+   <div class="card" style="align-self:start"><div class="ch"><h2>Alerts on this phone</h2></div><p class="note">Get a notification for every new message. Turn on notifications in the app first (bell icon).</p>
+    <div class="row"><button type="button" class="btn" id="ph">Alert me</button><button type="button" class="btn g" id="phOff">Stop</button></div><p class="msg" id="e2" role="status"></p></div></div>
+ </section>
+ <section class="view" data-view="status" hidden>
+  <div class="r e"><div class="card"><div class="ch"><h2>Is everything working?</h2><span>Checked just now</span></div><div id="hl"><p class="note">Checking…</p></div></div>
+   <div class="card"><div class="ch"><h2>What the app is serving</h2></div><div id="srv"><p class="note">Checking…</p></div></div></div>
+  <div class="card"><div class="ch"><h2>Quick links</h2></div><div class="ql">
+   <a href="/" target="_blank" rel="noopener">Open the app<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a><a href="https://search.google.com/search-console?resource_id=https%3A%2F%2Fmarketvedapro.com%2F" target="_blank" rel="noopener">Google Search Console<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a><a href="https://supabase.com/dashboard/project/abepvnyunreausmanvum/auth/users" target="_blank" rel="noopener">Accounts (Supabase)<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a><a href="https://github.com/marketvedapro/marketvedapro/actions" target="_blank" rel="noopener">Data jobs (GitHub)<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Data service (Cloudflare)<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a><a href="https://console.cloud.google.com/auth/overview?project=marketvedapro" target="_blank" rel="noopener">Google login settings<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a></div></div>
+ </section>
+</div>
+</main></div>
 <script>
 const DS='https://marketvedapro-data.vanapalli-veerasankar-927.workers.dev',$=s=>document.querySelector(s);
 const SB_URL='https://abepvnyunreausmanvum.supabase.co',SB_KEY='sb_publishable_bZ2ym_CembVZ_B2tY7K8ig_jyEqvK9I';
@@ -116,60 +143,69 @@ let days=30,DATA=null;
 async function api(p,body){const t=await tok(),h={'Content-Type':'application/json'};if(t)h.Authorization='Bearer '+t;if(KEY)h['X-Admin-Key']=KEY;
  const r=await fetch(DS+p,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined});
  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
-const show=id=>['sign','lock','load','app'].forEach(k=>$('#'+k).hidden=k!==id);
+const show=id=>{['sign','lock','load','app'].forEach(k=>$('#'+k).hidden=k!==id);$('#win').toggleAttribute('data-gate',id!=='app');if(id!=='app')$('#h1').textContent='Admin'};
+let VIEW='home';const NAMES={home:'MarketVedaPro',people:'People',feedback:'Feedback',status:'Status'};
+function view(v){VIEW=v;document.querySelectorAll('[data-view]').forEach(x=>x.hidden=x.dataset.view!==v);document.querySelectorAll('#nav [data-v]').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('#h1').textContent=NAMES[v];$('#seg').hidden=v!=='home';scrollTo(0,0);if(v==='home'&&DATA)draw();if(v==='status')health()}
+$('#nav').onclick=e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)};
 
 function summary(D,t,y,sum){const acc=window.ACC&&{total:ACC.accounts,new7:ACC.new7},fb=(DATA.feedback||[]).length,newFb=(DATA.feedback||[]).filter(f=>Date.now()-(typeof f.at==="number"?f.at:Date.parse(f.at||0))<864e5).length;
  const trend=y.visitors?(t.visitors>y.visitors?`up from ${y.visitors} yesterday`:t.visitors<y.visitors?`down from ${y.visitors} yesterday`:'same as yesterday'):'';
- $('#sum').innerHTML=`<h2>Today at a glance</h2><b>${t.visitors}</b> ${t.visitors===1?'person has':'people have'} opened MarketVedaPro today${trend?` (${trend})`:''}.<ul>
+ $('#sum').innerHTML=`<ul><li><b>${t.visitors}</b> ${t.visitors===1?'person has':'people have'} opened MarketVedaPro today${trend?` (${trend})`:''}.</li>
   <li>Last ${days} days: <b>${sum('visitors')}</b> visits from <b>${sum('new')}</b> new ${sum('new')===1?'person':'people'}.</li>
   <li><b>${DATA.alertsOn||0}</b> phone${DATA.alertsOn===1?'':'s'} get market and IPO alerts.</li>
   ${acc?`<li><b>${acc.total||0}</b> account${acc.total===1?'':'s'} created${acc.new7?`, ${acc.new7} this week`:''}.</li>`:''}
-  <li>${fb?`<b>${fb}</b> feedback message${fb===1?'':'s'}${newFb?` · <b style="color:#3fd08f">${newFb} new today</b>`:''} (see below).`:'No feedback yet.'}</li></ul>`}
-async function health(){const box=$('#hl');if(!box)return;const row=(ok,t,s)=>`<div class="hrow"><span class="hdot ${ok===1?'hok':ok===0?'hbad':'hwarn'}"></span><div>${t}<small>${s}</small></div></div>`,out=[];
+  <li>${fb?`<b>${fb}</b> feedback message${fb===1?'':'s'}${newFb?` · <b>${newFb} new today</b>`:''}.`:'No feedback yet.'}</li></ul>`}
+function serving(L){const c=k=>Array.isArray(L[k])?n(L[k].length):'–',at=new Date(L.t).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+ $('#srv').innerHTML=`<table class="t"><thead><tr><th scope="col">Section</th><th scope="col">Tracked</th><th scope="col">Refreshed</th></tr></thead><tbody>${[['Stocks','stocks'],['F&amp;O stocks','fno'],['IPOs','ipos']].map(([t,k])=>`<tr><th scope="row">${t}</th><td>${c(k)}</td><td>${at}</td></tr>`).join('')}</tbody></table>`}
+async function health(){const box=$('#hl');if(!box)return;const row=(ok,t,s)=>`<div class="hrow"><div>${t}<small>${esc(s)}</small></div><span class="hs ${ok===1?'hok':ok===0?'hbad':'hwarn'}">${ok===1?'Working':ok===0?'Not working':'Check'}</span></div>`,out=[];
  const ago=ms=>{const m=Math.round(ms/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
- try{const L=await (await fetch('/data/live.json?n='+Date.now())).json(),age=Date.now()-Date.parse(L.t);out.push(row(age<6*36e5?1:age<26*36e5?2:0,'Site data (stocks, IPOs, gold)','Last updated '+ago(age)+(age>6*36e5?' · the hourly GitHub job may be late; live prices still come from the data service':'')))}catch(e){out.push(row(0,'Site data','Could not read data/live.json'))}
+ try{const L=await (await fetch('/data/live.json?n='+Date.now())).json(),age=Date.now()-Date.parse(L.t);serving(L);out.push(row(age<6*36e5?1:age<26*36e5?2:0,'Site data (stocks, IPOs, gold)','Last updated '+ago(age)+(age>6*36e5?' · the hourly GitHub job may be late; live prices still come from the data service':'')))}catch(e){$('#srv').innerHTML='<p class="note">Could not read the site data.</p>';out.push(row(0,'Site data','Could not read data/live.json'))}
  try{const v=await (await fetch(DS+'/tick?s=INDICES')).json(),n=v.idx&&v.idx.NIFTY;out.push(row(n?1:0,'Live prices (data service)',n?`Nifty ${n.c.toLocaleString('en-IN')} · ${v.open?'market open':'market closed'}`:'No answer'))}catch(e){out.push(row(0,'Live prices (data service)','No answer from the data service'))}
  try{const s=await (await fetch(DS+'/push/status')).json(),e=s.lastErr,recent=e&&Date.now()-Date.parse(e.at)<864e5;out.push(row(recent?2:1,'Phone alerts',recent?`Last problem ${ago(Date.now()-Date.parse(e.at))}: ${e.host} said ${e.code}. Old phones are removed by themselves.`:'No delivery problems in the last day'))}catch(e){out.push(row(2,'Phone alerts','Status not available'))}
  box.innerHTML=out.join('')}
-async function load(first){setTimeout(health,0);if(first)show('load');$('#ref').classList.add('spin');
- try{DATA=await api('/admin/stats?days='+days);show('app');setTimeout(health,50);$('#ref').hidden=false;$('#who').innerHTML='<span class="live"></span>'+esc(SESS&&SESS.user&&SESS.user.email||'Admin key')+' · updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});draw();accounts()}
+async function load(first){if(first)show('load');$('#ref').classList.add('spin');
+ try{DATA=await api('/admin/stats?days='+days);const was=$('#app').hidden;show('app');if(was)view(VIEW);else if(VIEW==='status')health();$('#ref').hidden=false;$('#who').innerHTML=esc(SESS&&SESS.user&&SESS.user.email||'Admin key')+', updated '+new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});draw();accounts()}
+ catch(e){if(!first)$('#who').textContent='Could not refresh: '+e.message;throw e}
  finally{$('#ref').classList.remove('spin')}}
 async function accounts(){const t=await tok();if(!t)return;try{const r=await fetch(SB_URL+'/rest/v1/rpc/marketvedapro_account_stats',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'});if(!r.ok)return;const a=await r.json();
- window.ACC=a;try{draw()}catch(e){} $('#accC').hidden=false;$('#acK').innerHTML=kpi(P.usr,a.accounts,'Total accounts','#8b9dff')+kpi(P.sp,a.new7,'New, last 7 days','#3fd08f')+kpi(P.chart,a.active7,'Active, last 7 days','#e7a53a')+kpi(P.cal,(a.byDay||[]).slice(-1)[0]?.n||0,'On the newest day','#e58ac0')}catch(e){}}
+ window.ACC=a;try{draw()}catch(e){} $('#accC').hidden=false;$('#accN').hidden=true;const B=a.byDay||[],ld=B[B.length-1],mx=Math.max(1,...B.map(x=>x.n));
+ $('#acK').innerHTML=kpi('Total accounts',a.accounts,'Logins on MarketVedaPro')+kpi('New this week',a.new7,'Last 7 days')+kpi('Active this week',a.active7,'Last 7 days')+kpi('On the newest day',ld?ld.n:0,ld?fmtD(ld.day):'No accounts yet');
+ $('#acD').innerHTML=B.length?`<div class="bars">${B.slice().reverse().map(x=>`<div><p>${fmtD(x.day)}<span>${n(x.n)}</span></p><em><i style="width:${x.n/mx*100}%"></i></em></div>`).join('')}</div>`:'<div class="empty">No new accounts in this time.</div>'}catch(e){}}
 const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'});
 const n=v=>(+v||0).toLocaleString('en-IN');
-function kpi(ic,v,l,k,d){return `<div class="kpi" style="--k:${k}"><span class="ic">${I(ic)}</span>${d!=null&&isFinite(d)?`<span class="dl ${d>=0?'up':'dn'}">${d>=0?'▲':'▼'} ${Math.abs(d)}%</span>`:''}<b>${n(v)}</b><small>${l}</small></div>`}
+function kpi(l,v,sub,c){return `<div class="kpi"><span>${l}</span><b>${n(v)}</b><small class="${c||''}">${sub}</small></div>`}
 function draw(){const D0=DATA.days.slice().reverse(),f0=D0.findIndex(x=>x.visitors>0),D=f0>0?D0.slice(Math.max(0,f0-1)):D0,sum=k=>D.reduce((a,x)=>a+x[k],0),t=D[D.length-1]||{visitors:0},y=D[D.length-2]||{visitors:0};
- const dlt=y.visitors?Math.round((t.visitors-y.visitors)/y.visitors*100):null;
- $('#kp').innerHTML=kpi(P.eye,t.visitors,'People today','#8b9dff',dlt)+kpi(P.usr,sum('new'),'New people · last '+days+' days','#3fd08f')+kpi(P.app,sum('app'),'Opened from home screen · '+days+' days','#e7a53a')+kpi(P.bell,DATA.alertsOn,'Phones getting alerts','#e58ac0');
+ const df=t.visitors-y.visitors;
+ $('#kp').innerHTML=kpi('People today',t.visitors,y.visitors?(df>0?`${n(df)} more than yesterday`:df<0?`${n(-df)} fewer than yesterday`:'Same as yesterday'):'None yesterday',df>0?'ok':df<0?'wn':'')+kpi('New people',sum('new'),`Last ${days} days`)+kpi('Opened from home screen',sum('app'),`Last ${days} days`)+kpi('Phones getting alerts',DATA.alertsOn,'Market, gold and IPO alerts');
  summary(D,t,y,sum);
- $('#avg').textContent='peak '+n(Math.max(0,...D.map(x=>x.visitors)))+' · avg '+(sum('visitors')/Math.max(1,D.length)).toFixed(1)+' / day · total '+n(sum('visitors'));
- // area chart
- const W=600,H=180,pad=8,mx=Math.max(4,...D.map(x=>x.visitors)),N=D.length,X=i=>N<2?W/2:pad+i*(W-2*pad)/(N-1),Y=v=>H-6-(v/mx)*(H-24);
+ $('#avg').textContent=n(sum('visitors'))+' visits, average '+(sum('visitors')/Math.max(1,D.length)).toFixed(1)+' a day, best '+n(Math.max(0,...D.map(x=>x.visitors)));
+ // area chart, drawn at its real size so text and dots keep their shape
+ const ch=$('#chart'),W=ch.clientWidth||600,H=ch.clientHeight||220,L0=30,pk=Math.max(4,...D.map(x=>x.visitors)),st=[1,2,5,10,20,50,100,200,500,1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5,1e6].find(x=>pk/x<=4)||pk,mx=Math.ceil(pk/st)*st,N=D.length,X=i=>N<2?(L0+W)/2:L0+i*(W-8-L0)/(N-1),Y=v=>H-8-(v/mx)*(H-34);
  const pts=D.map((x,i)=>[X(i),Y(x.visitors)]),line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
- const grid=[.25,.5,.75,1].map(f=>`<line x1="0" x2="${W}" y1="${Y(mx*f)}" y2="${Y(mx*f)}" stroke="rgba(255,255,255,.06)"/>`).join('');
- $('#chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b9dff" stop-opacity=".45"/><stop offset="1" stop-color="#8b9dff" stop-opacity="0"/></linearGradient><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#8b9dff"/><stop offset="1" stop-color="#3fd08f"/></linearGradient></defs>${grid}
-  ${N>1?`<path d="${line} L${X(N-1)} ${H} L${X(0)} ${H}Z" fill="url(#ga)"/><path d="${line}" fill="none" stroke="url(#gl)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`:''}
-  ${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i===N-1?4.5:0}" fill="#3fd08f" stroke="#0b0c10" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')}<line id="cx" y1="0" y2="${H}" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 3" opacity="0"/></svg><div class="tip" id="tip"></div>`;
- const ch=$('#chart'),tip=$('#tip'),cx=$('#cx');const mv=e=>{const r=ch.getBoundingClientRect(),xx=((e.touches?e.touches[0].clientX:e.clientX)-r.left)/r.width,i=Math.max(0,Math.min(N-1,Math.round(xx*(N-1))));const px=N<2?.5:i/(N-1);
-  tip.style.left=(px*100)+'%';tip.style.opacity=1;tip.innerHTML=`<b>${n(D[i].visitors)}</b> · ${fmtD(D[i].day)}`;cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cx.setAttribute('opacity',1)};
+ let grid='';for(let v=0;v<=mx;v+=st)grid+=`<line x1="${L0}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="#102826" stroke-opacity=".13"/><text x="0" y="${Y(v)+4}">${v>=1e3?v/1e3+'k':v}</text>`;
+ const lp=pts[N-1];
+ ch.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Visitors per day, last ${days} days. Today ${t.visitors}, best day ${n(Math.max(0,...D.map(x=>x.visitors)))}.">${grid}
+  ${N>1?`<path d="${line} L${X(N-1)} ${Y(0)} L${X(0)} ${Y(0)}Z" fill="#0b7a6c" fill-opacity=".17"/><path d="${line}" fill="none" stroke="#0b7a6c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+  ${lp?`<circle cx="${lp[0]}" cy="${lp[1]}" r="5" fill="#fff" stroke="#0b7a6c" stroke-width="3"/>`:''}<line id="cx" y1="0" y2="${Y(0)}" stroke="#102826" stroke-opacity=".5" stroke-dasharray="3 3" opacity="0"/></svg><div class="tip" id="tip"></div>`;
+ const tip=$('#tip'),cx=$('#cx');const mv=e=>{if(!N)return;const r=ch.getBoundingClientRect(),xx=(e.touches?e.touches[0].clientX:e.clientX)-r.left,i=N<2?0:Math.max(0,Math.min(N-1,Math.round((xx-L0)/(W-8-L0)*(N-1))));
+  tip.style.left=Math.max(60,Math.min(W-60,X(i)))+'px';tip.style.opacity=1;tip.innerHTML=`<b>${n(D[i].visitors)}</b> on ${fmtD(D[i].day)}`;cx.setAttribute('x1',X(i));cx.setAttribute('x2',X(i));cx.setAttribute('opacity',1)};
  ch.onmousemove=mv;ch.ontouchstart=mv;ch.ontouchmove=mv;ch.onmouseleave=()=>{tip.style.opacity=0;cx.setAttribute('opacity',0)};
  $('#ax').innerHTML=`<span>${D[0]?fmtD(D[0].day):''}</span><span>${D[Math.floor(N/2)]?fmtD(D[Math.floor(N/2)].day):''}</span><span>Today</span>`;
  // donut
  const os={},ref={};D.forEach(x=>{for(const k in x.os)os[k]=(os[k]||0)+x.os[k];for(const k in x.ref)ref[k]=(ref[k]||0)+x.ref[k]});const tot=Object.values(os).reduce((a,b)=>a+b,0);
- const C={ios:['iPhone / iPad','#8b9dff'],android:['Android','#3fd08f'],desktop:['Computer','#e7a53a'],other:['Other','#e58ac0']};
+ const C={ios:['iPhone or iPad','#123c55'],android:['Android','#0b7a6c'],desktop:['Computer','#f2a93b'],other:['Other','#8fa8a3']};
  if(!tot)$('#dev').innerHTML=`<div class="empty">${I(P.app)}No visits yet</div>`;
  else{let a0=-Math.PI/2;const arcs=Object.entries(os).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const a1=a0+v/tot*Math.PI*2,lg=a1-a0>Math.PI?1:0,R=42,p=(a)=>[55+R*Math.cos(a),55+R*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(Math.min(a1,a0+Math.PI*2-.001));a0=a1;
    return `<path d="M${x0} ${y0} A${R} ${R} 0 ${lg} 1 ${x1} ${y1}" fill="none" stroke="${(C[k]||C.other)[1]}" stroke-width="14" stroke-linecap="butt"/>`}).join('');
-  $('#dev').innerHTML=`<div class="donut"><svg viewBox="0 0 110 110">${arcs}<text x="55" y="53" text-anchor="middle" fill="#f2efe6" font-size="19" font-weight="800" font-family="Martel">${n(tot)}</text><text x="55" y="68" text-anchor="middle" fill="#9a9890" font-size="9">visits</text></svg><div class="lg">${Object.entries(os).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><i style="background:${(C[k]||C.other)[1]}"></i>${(C[k]||C.other)[0]}<span>${Math.round(v/tot*100)}%</span></div>`).join('')}</div></div>`}
+  $('#dev').innerHTML=`<div class="donut"><svg viewBox="0 0 110 110" aria-hidden="true">${arcs}<text x="55" y="57" text-anchor="middle" fill="#101828" font-size="22" font-weight="700" font-family="Figtree,sans-serif">${n(tot)}</text><text x="55" y="70" text-anchor="middle" fill="#33433f" font-size="10.5" font-family="Figtree,sans-serif">visits</text></svg><div class="lg">${Object.entries(os).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div><i style="background:${(C[k]||C.other)[1]}"></i>${(C[k]||C.other)[0]}<span>${Math.round(v/tot*100)}%</span></div>`).join('')}</div></div>`}
  const R=Object.entries(ref).sort((a,b)=>b[1]-a[1]).slice(0,6),rm=Math.max(1,...R.map(x=>x[1]));
  $('#ref2').innerHTML=R.length?`<div class="bars">${R.map(([k,v])=>`<div><p>${esc(k)}<span>${n(v)}</span></p><em><i style="width:${v/rm*100}%"></i></em></div>`).join('')}</div>`:`<div class="empty">${I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>')}Mostly direct: typed, the app, or a shared link</div>`;
  // feedback
- const F=DATA.feedback;$('#fbn').textContent=F.length?F.length+' total':'';
+ const F=DATA.feedback;$('#fbn').textContent=F.length?F.length+' total':'';$('#fbc').hidden=!F.length;$('#fbc').textContent=F.length;
  const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'})};
  $('#fbl').innerHTML=F.length?F.map(f=>{const em=/@/.test(f.c||'');return `<div class="fb"><span class="av">${esc((f.c||'?')[0].toUpperCase())}</span><div class="fbb"><div class="fbh">${f.s?`<span class="st">${'★'.repeat(f.s)}<span style="opacity:.25">${'★'.repeat(5-f.s)}</span></span>`:''}<span class="tm">${ago(f.at)}</span>${f.o?`<span class="chip">${esc(f.o)}</span>`:''}${f.p?`<span class="chip">#${esc(f.p)}</span>`:''}</div><p>${esc(f.m)}</p><div class="acts">${f.c?(em?`<a href="mailto:${esc(f.c)}?subject=${encodeURIComponent('Your MarketVedaPro feedback')}">${I(P.mail)}Reply to ${esc(f.c)}</a>`:`<a href="tel:${esc(f.c.replace(/[^+\d]/g,''))}">${I(P.msg)}${esc(f.c)}</a>`):''}<button class="del" data-k="${esc(f.k)}">${I(P.del)}Delete</button></div></div></div>`}).join(''):`<div class="empty">${I(P.msg)}No feedback yet. It appears here as soon as someone sends it.</div>`}
-document.querySelector('#seg').onclick=async e=>{const b=e.target.closest('[data-d]');if(!b)return;days=+b.dataset.d;const bs=[...document.querySelectorAll('#seg button')];bs.forEach(x=>x.classList.toggle('on',x===b));$('#seg .ind').style.transform=`translateX(${bs.indexOf(b)*100}%)`;await load().catch(()=>{})};
-$('#seg .ind').style.transform='translateX(100%)';
+document.querySelector('#seg').onclick=async e=>{const b=e.target.closest('[data-d]');if(!b)return;days=+b.dataset.d;const bs=[...document.querySelectorAll('#seg button')];bs.forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});await load().catch(()=>{})};
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(DATA&&VIEW==='home'&&!$('#app').hidden)draw()},120)});
 $('#ref').onclick=()=>load().catch(()=>{});
 /* our own yes/no pop-up: await askOk({title,text,note,ok}) gives true or false. Never use confirm(), alert() or prompt(). */
 function askOk(o){return new Promise(res=>{
