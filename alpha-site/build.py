@@ -3,7 +3,7 @@ import json, re, shutil, os
 OUT = 'alpha-out'
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
 for f in ['index.html', 'welcome.html', '404.html', 'pwa.js', 'sw.js', 'manifest.webmanifest', 'favicon.ico']: shutil.copy(f, OUT)
-for d in ['fonts', 'icons', 'src', 'privacy']:
+for d in ['fonts', 'icons', 'src', 'privacy', 'alpha-data']:
     if os.path.isdir(d): shutil.copytree(d, f'{OUT}/{d}')
 def edit(name, pairs):
     p = f'{OUT}/{name}'; s = open(p, encoding='utf-8').read()

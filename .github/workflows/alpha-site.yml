@@ -10,9 +10,11 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/alpha'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Data for the Alpha-only pages
+        run: timeout 420 python3 alpha-site/collect.py || true
       - run: python3 alpha-site/build.py
       - name: Cloudflare account
         env:
