@@ -441,6 +441,8 @@ html{scroll-padding-top:var(--hdrH,96px)}
 .note.warn{color:#d58a2a}.note.up{color:var(--up)}.pmp em.w{color:#d58a2a}
 .pmn i{font-style:normal;color:#d58a2a;font-weight:500}.pmp em{font-style:normal;color:#e08a24;font-weight:600;letter-spacing:0}.pmr.bad .av{color:#e08a24}
 .pmed{width:34px;height:34px;border-radius:10px}.pmr .pmn{font-size:15.5px!important;font-weight:600!important;color:var(--ink)}.pmr.dup{grid-template-columns:36px minmax(0,1fr) auto}
+/* the install banner waits while any popup, search, menu or chat is open */
+html:has(#sheetW.on,#sov.on,.drw.on,.arw.on,.mpw.on,.pnw,.pmpop) .pwa-bar{visibility:hidden;pointer-events:none}
 .pmpop{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s}
 .pmpop.on{opacity:1}.pmpb{width:100%;max-width:360px;background:var(--sf);border:1px solid var(--ln);border-radius:20px;padding:18px 16px 14px;box-shadow:0 20px 60px rgba(0,0,0,.35);transform:translateY(10px) scale(.98);transition:transform .2s}
 .pmpop.on .pmpb{transform:none}.pmpb>b{font:800 18px Martel,Georgia,serif}
