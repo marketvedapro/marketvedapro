@@ -96,7 +96,7 @@ export async function pushApi(req, env, path) {
   if (path === "/push/subscribe") {
     const types = TYPES.filter(t => !body.types || body.types[t] !== 0);
     await env.PUSH.put(id, JSON.stringify({ sub: { endpoint: body.sub.endpoint, keys: { p256dh: body.sub.keys.p256dh, auth: body.sub.keys.auth } }, types, t: Date.now() }));
-    if (body.hello) await send(env, body.sub, { t: "✅ MarketVedaPro alerts are on", b: "Nifty & top movers at 9:20 AM, 1 PM and 3:45 PM\nGold & silver rates · IPO opens, last day, allotment", u: SITE, tag: "hello", k: "up" }).catch(() => 0);
+    if (body.hello) await send(env, body.sub, { t: "✅ MarketVedaPro alerts are on", b: "Nifty at 9:20 AM, 1 PM and 3:45 PM · top gainer at 2 PM\nGold & silver rates · IPO opens, last day, allotment", u: SITE, tag: "hello", k: "up" }).catch(() => 0);
     return [{ ok: true, types }];
   }
   if (path === "/push/test") { // a test alert to this phone only, at most once a minute

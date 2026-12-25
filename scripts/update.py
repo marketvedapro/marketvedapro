@@ -714,7 +714,9 @@ def ipo_item(r, kind):
 
 def ipos(old=None):
     global HOLIDAYS
-    HOLIDAYS = nse_holidays()
+    # NSE circular 22 Dec 2026 (CMTR78111): 2027 weekday holidays, kept even when NSE's holiday API still lists only the current year
+    KNOWN = {dt.date.fromisoformat(x) for x in ['2027-01-26', '2027-03-10', '2027-03-22', '2027-03-26', '2027-04-14', '2027-04-15', '2027-04-19', '2027-05-17', '2027-06-16', '2027-10-29']}
+    HOLIDAYS = nse_holidays() | KNOWN
     ref = NSE + '/market-data/all-upcoming-issues-ipo'
     rows = []
     for url, kind in ((NSE + '/api/ipo-current-issue', 'cur'),
