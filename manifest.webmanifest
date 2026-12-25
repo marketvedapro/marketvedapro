@@ -1,6 +1,6 @@
 {
   "name": "MarketVedaPro",
-  "short_name": "MV Pro",
+  "short_name": "MarketVedaPro",
   "description": "Know More. Invest Smarter. Live Indian stocks, IPOs, F&O, gold and silver.",
   "start_url": "./#today",
   "scope": "./",
