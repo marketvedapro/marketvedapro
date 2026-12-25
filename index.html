@@ -361,13 +361,10 @@ html{scroll-padding-top:var(--hdrH,96px)}
 #iab .iab-act{flex:none;align-self:center;border:0;border-radius:11px;padding:8px 13px;font:700 13.5px Hind,sans-serif;background:var(--c);color:#14110a;cursor:pointer}
 
 .sig{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;font:700 11.5px Hind,sans-serif;vertical-align:1px}
-.sig-apply{background:color-mix(in srgb,var(--up) 18%,transparent);color:var(--up)}
-.sig-wait{background:var(--sf2);color:var(--mut)}
-.sig-avoid{background:color-mix(in srgb,var(--dn) 18%,transparent);color:var(--dn)}
 .sigbox{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--ln)}
 .sigbox div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}.sigbox div .sub{width:100%}
 .sigbox b{font-size:20px}.sigbox div span:last-child{font-size:13.5px}.sigbox p{margin:6px 0 0;font-size:12.5px;color:var(--mut);line-height:1.45}
-.sigbox.sig-apply{background:color-mix(in srgb,var(--up) 10%,transparent)}.sigbox.sig-avoid{background:color-mix(in srgb,var(--dn) 10%,transparent)}.sigbox.sig-wait{background:var(--sf2);color:var(--tx,inherit)}
+.sigbox{background:var(--sf2)}.sigbox.sig-high{background:color-mix(in srgb,var(--c) 12%,transparent)}
 .gtab td,.gtab th{text-align:right}.gtab td:first-child,.gtab th:first-child{text-align:left}.gtab b{font-size:16px}.gtab .sub{font-size:12px}
 
 .gctl{display:flex;flex-direction:column;align-items:stretch;gap:8px;margin:14px 0 10px}
@@ -1408,19 +1405,10 @@ function ipoChances(i){const cs=i.cs,L=i.lot,H=hiP(i);if(!cs||!L||!H)return[];co
  if(!isSME(i)){const sm=Math.floor(1000000/C);row('s','Small HNI',rm+1,1.1);row('b','Big HNI',sm+1,1.25)}
  return out}
 const chTxt=c=>c.ch>=.95?'Almost every applicant':c.ch>=.5?`About ${Math.round(c.ch*10)} in 10`:`About 1 in ${Math.max(2,Math.round(1/c.ch))}`;
-/* MarketVedaPro signal: Buzz + subscription, rules shown to the user */
-function ipoSignal(i){if(!['open','upcoming','closed'].includes(i.st))return null;const H=hiP(i);if(!H)return null;
- const bz=i.gmp!=null?i.gmp/H*100:null,C=i.cat||{},q=C.q,t=C.t!=null?C.t:i.sub,r=C.r,why=[];
- if(bz==null&&t==null)return null;
- if(bz!=null)why.push(`Buzz ${bz>=0?'+':''}${bz.toFixed(1)}% over the issue price`);
- if(q!=null&&!isSME(i))why.push(`QIB ${fN(q)}×`);if(t!=null&&i.st!=='upcoming')why.push(`overall ${fN(t)}×`);
- const lastDay=dDiff(i.close)<=0,sme=isSME(i);let k;
- if(bz!=null&&(bz>=15||(bz>=8&&((q||0)>=5||(t||0)>=10))))k='apply';
- else if((bz!=null&&bz<=1&&(i.st==='upcoming'||lastDay||(t!=null&&t<1.5)))||(lastDay&&t!=null&&t<1))k='avoid';
- else k='wait';
- if(sme&&k==='apply'&&(t||0)<3&&lastDay)k='wait';
- const L={apply:['Strong demand','High buzz and subscription so far'],wait:['Mixed','Buzz and subscription are middling'],avoid:['Weak demand','Low buzz and low subscription so far']}[k];
- return{k,lbl:L[0],sub:L[1],why}}
+/* IPO demand: only how many times the issue is subscribed. The unofficial premium is shown on its own and is not used here. */
+function ipoDemand(i){if(!['open','closed'].includes(i.st))return null;const C=i.cat||{},t=C.t!=null?C.t:i.sub;if(t==null)return null;
+ const k=t>=10?'high':t>=1?'mid':'low',on=i.st==='open'&&dDiff(i.close)>=0&&!(dDiff(i.close)===0&&istMin()>=17*60);
+ return{k,lbl:{high:'High demand',mid:'Medium demand',low:'Low demand'}[k],sub:`${fN(t)}× subscribed${on?' so far':''}`,on}}
 const fDt=s=>{const d=ipD(s);return d?WD[d.getDay()]+', '+s:'–'};
 /* one clear status per IPO, from NSE's stage plus today's date */
 const inD=n=>n===0?'today':n===1?'tomorrow':n>1?`in ${n}d`:'';
@@ -1484,7 +1472,7 @@ function openIpo(i){const H=hiP(i),lr=lotRows(i),C=i.cat||{},mx=Math.max(1,...Ob
  const facts=[['Price band',i.ip?'₹'+fN(i.ip)+' (final)':(i.pr||'TBA')],['Lot size',i.lot?fN(i.lot)+' shares':'–'],['Min. investment',minInv(i)?inr(minInv(i)):'–'],['Issue size',cr(i.size)],['Fresh issue',cr(i.fresh)],['Offer for sale',cr(i.ofs)],['Face value',i.fv!=null?'₹'+fN(i.fv)+' per share':'–'],['Issue type',i.itype||'–'],['Listing at',i.ex||(i.t==='SME'?'NSE SME':'NSE & BSE')],['Retail quota',i.retail!=null?fN(i.retail)+'%':(isSME(i)?'–':'–')]].filter(([,v])=>v!=='–');
  openSheet(`<div class="row" style="border:0;padding:0;cursor:default">${ipoLogo(i)}<div><div class="nm" style="font-size:18px;white-space:normal">${esc(i.n)}</div><div style="margin-top:4px"><span class="ty">${esc(segName(i)==='Mainboard'?'MAIN':segName(i))}</span>${ipoChip(i)}</div></div></div>
  ${i.gmp!=null?`<div class="tile" style="margin-top:12px"><div class="sub">IPO Buzz · unofficial premium${i.gmpU?' · '+esc(i.gmpU):''}</div><b class="${i.gmp>0?'up':i.gmp<0?'dn':''}">${i.lot?`${i.gmp>=0?'+':'−'}${inr(Math.abs(i.gmp*i.lot*(isSME(i)?2:1)))} per ${isSME(i)?'2 lots':'lot'}`:`${i.gmp>0?'+':''}₹${fN(i.gmp)} per share`}${H?` (${(i.gmp/H*100)>=0?'+':''}${(i.gmp/H*100).toFixed(1)}%)`:''}</b><div class="sub">${H?`₹${fN(i.gmp)} per share over the ₹${fN(H)} issue price, so an estimated listing near ₹${fN(H+i.gmp)}.`:''} Unofficial, changes often; not a forecast.</div></div>`:''}
- ${(()=>{const S=ipoSignal(i);return S?`<div class="sigbox sig-${S.k}"><div><span class="sub">MarketVedaPro signal</span><b>${S.lbl}</b><span>${esc(S.sub)}</span></div><p>${esc(S.why.join(' · '))}. Rules: Apply when Buzz is 15%+ (or 8%+ with QIB 5×+ / overall 10×+); Avoid when Buzz is ~0% and demand is weak. ${isSME(i)?'SME issues carry higher risk. ':''}Signal only, not investment advice.</p></div>`:''})()}
+ ${(()=>{const S=ipoDemand(i);return S?`<div class="sigbox sig-${S.k}"><div><span class="sub">IPO demand</span><b>${S.lbl}</b><span>${esc(S.sub)}</span></div><p>High: 10× or more. Medium: 1× to 10×. Low: under 1×. ${S.on?'Many bids come on the last day, so this can change. ':''}${isSME(i)?'SME issues carry higher risk. ':''}It compares shares applied for with shares on offer, not whether the IPO is good. Not advice.</p></div>`:''})()}
  <div class="kv">${facts.map(([k,v])=>`<div><div class="sub">${k}</div><b>${esc(v)}</b></div>`).join('')}</div>
  ${ipoAbout(i)}
  ${i.st==='listed'&&i.lp?`<div class="sec"><h3>Listing</h3><div class="kv" style="margin-top:4px"><div><div class="sub">Listed at</div><b>₹${f2(i.lp)}</b></div><div><div class="sub">Listing gain</div><b class="${i.lp>=(i.ip||H)?'up':'dn'}">${pc((i.lp/(i.ip||H)-1)*100)}</b></div></div></div>`:''}
@@ -1762,7 +1750,7 @@ const TERMS=[
  ['Not registered with SEBI','MarketVedaPro and Pro Apps are not SEBI-registered investment advisers or research analysts, and not stock brokers. Before you invest, talk to a SEBI-registered adviser and read the official documents (such as the RHP of an IPO).'],
  ['Where the data comes from','Prices, indices and IPO details come from public pages of NSE and BSE, and from other public sources such as Yahoo Finance and IPO trackers. Gold and silver rates come from public rate feeds. We are not linked to, approved by or sponsored by NSE, BSE or SEBI. All exchange data belongs to its owners.'],
  ['Data can be late or wrong','Data can be delayed, incomplete or wrong, and can change without notice. Always check the price, dates and figures on NSE, BSE, your broker or the registrar before you act.'],
- ['Signals, IPO Buzz and allotment chances','“Apply / Neutral / Avoid”, top picks, F&O signals, IPO Buzz (unofficial premium talk) and allotment chances are simple rules and estimates worked out by our software. They are not forecasts and not advice. IPO Buzz is not published by NSE or BSE.'],
+ ['Signals, IPO Buzz and allotment chances','IPO demand (High / Medium / Low), top picks, F&O signals, IPO Buzz (unofficial premium talk) and allotment chances are simple rules and estimates worked out by our software. They are not forecasts and not advice. IPO Buzz is not published by NSE or BSE.'],
  ['Your decisions, your risk','Investing and trading carry risk, and you can lose money. You alone decide what to buy or sell and you are responsible for the result. MarketVedaPro and Pro Apps are not liable for any loss arising from use of this app or its data.'],
  ['Your PANs and data','PANs you save for allotment checks stay on your own phone. When you tap Check, they pass through our service to the IPO registrar and are not stored or logged. Phone alerts store only the address your browser gives us to deliver them; you can turn them off any time.'],
  ['Changes','We may update these terms. Using MarketVedaPro means you accept the terms shown here. Questions: support.proapps@gmail.com.']];
