@@ -137,6 +137,28 @@ const SLOTS = [ // [slot, from (IST minutes), to, data must be at least this fre
   ["pm", 15 * 60 + 45, 17 * 60 + 30, 15 * 60 + 30],
 ];
 const TITLE = { am: "Market open", mid: "Midday", pm: "Market closed" };
+// 2 PM: the day's biggest riser among mid and large companies (₹5,000 Cr+), so a thinly traded small stock never leads.
+// It says what moved and opens that stock's page; it never says buy or sell.
+const TOPW = [14 * 60, 14 * 60 + 45];
+export function moverEvent(L, now) {
+  const day = ymd(now), m = now.getUTCHours() * 60 + now.getUTCMinutes(), dow = now.getUTCDay();
+  if (m < TOPW[0] || m >= TOPW[1] || dow === 0 || dow === 6 || HOLIDAYS.includes(day) || (L.hol || []).includes(day)) return [];
+  const dt = new Date(Date.parse(L.t || 0) + 330 * 60000);
+  if (ymd(dt) !== day || dt.getUTCHours() * 60 + dt.getUTCMinutes() < 13 * 60 + 30) return []; // prices must be from this afternoon
+  const big = (L.stocks || []).filter(x => x && x.c > 0 && isFinite(x.p) && (x.mc || 0) >= 5000 && !/ETF|BEES/i.test(x.s + " " + (x.n || "")));
+  if (big.length < 100) return [];
+  big.sort((a, b) => b.p - a.p);
+  const g = big[0], l = big[big.length - 1], nm = x => String(x.n || x.s).replace(/ (Ltd|Limited)\.?$/i, "").slice(0, 32);
+  if (!(g.p >= 4)) return [];
+  const runner = big[1] && big[1].p >= 3 ? `Next: ${nm(big[1])} ${pc(big[1].p)}` : "";
+  return [{
+    id: `top-${day}`, type: "mkt", k: "up",
+    t: `🚀 Top gainer today: ${nm(g)} ${pc(g.p)}`,
+    b: [`₹${g.c.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · biggest rise among ₹5,000 Cr+ companies. Tap to see the chart and the latest about it.`, runner, l && l.p <= -4 ? `Biggest fall: ${nm(l)} ${pc(l.p)}` : ""].filter(Boolean).join("\n"),
+    u: SITE + "#stock-" + encodeURIComponent(g.s),
+    a: [{ a: "stock", t: "Open " + nm(g).split(" ")[0], u: SITE + "#stock-" + encodeURIComponent(g.s) }, { a: "movers", t: "All movers", u: SITE + "#stocks" }],
+  }];
+}
 
 
 // close of the session before the latest one (Yahoo's chartPreviousClose can point a day too far back)
@@ -337,7 +359,7 @@ export async function pushCron(env) {
   let L; try { L = await (await fetch(LIVE + "?n=" + Date.now(), { cf: { cacheTtl: 0 } })).json(); } catch { return; }
   const now = IST(), mm = now.getUTCHours() * 60 + now.getUTCMinutes();
   // In an update window, lay live NSE prices over the site file (which waits on GitHub).
-  if (SLOTS.some(([, a, b]) => mm >= a && mm < b)) {
+  if (SLOTS.some(([, a, b]) => mm >= a && mm < b) || (mm >= TOPW[0] && mm < TOPW[1])) {
     try {
       const v = await liveSnapshot();
       if (Object.keys(v.q || {}).length > 500) {
@@ -351,6 +373,7 @@ export async function pushCron(env) {
   }
   let budget = PER_RUN;
   for (const ev of await marketEvents(env, L, now)) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
+  for (const ev of moverEvent(L, now)) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
   // IPO alerts: several at once go out as one notification, not a burst
   const fresh = [];
   let pub = {}; try { pub = await allotOnRegistrar(env, L, now); } catch {}
