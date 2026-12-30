@@ -11,6 +11,7 @@ const STOP = new Set(["india", "indian", "bank", "limited", "industries", "the",
   "services", "motors", "steel", "energy", "life", "infra", "global", "national", "state", "first", "new", "best", "good", "share",
   "stock", "stocks", "price", "market", "today", "what", "about", "with", "from", "this", "that", "which", "will", "gold", "silver", "nifty",
   "current", "latest", "value", "rate", "level", "performance", "quote", "live", "high", "high", "show", "tell", "much", "does", "doing", "how", "share", "shares", "company", "trading", "status", "news", "results", "update", "right", "sensex", "index", "points"]);
+const PLAIN = new Set(["wealth", "trust", "focus", "tech", "alpha", "beta", "speciality", "future", "growth", "profit", "debt"]);
 let MK = { t: 0, d: null };
 
 async function marketData() {
@@ -30,7 +31,8 @@ function findStocks(q, stocks, hint) {
   if (hint) { const s = stocks.find(x => x.s === hint); if (s) out.set(s.s, 1e9); }
   for (const s of stocks) {
     const sym = s.s.toLowerCase();
-    if (sym.length >= 3 && low.includes(" " + sym + " ")) { out.set(s.s, Math.max(out.get(s.s) || 0, 1e8 + (s.mc || 0))); continue; }
+    // a share code that is also an everyday word (CURRENT, VALUE, TRUST, FOCUS, GLOBAL...) counts only when typed in capitals
+    if (sym.length >= 3 && low.includes(" " + sym + " ") && (!(STOP.has(sym) || PLAIN.has(sym)) || new RegExp("\\b" + s.s.replace(/[^A-Z0-9]/g, ".") + "\\b").test(q))) { out.set(s.s, Math.max(out.get(s.s) || 0, 1e8 + (s.mc || 0))); continue; }
     const w = (s.n || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
     const first = w[0];
     if (!hint && first && first.length >= 4 && !STOP.has(first) && low.includes(" " + first + " ")) {
@@ -48,14 +50,17 @@ const NOCTX = { waitUntil() {} };
 const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
 const IDXNAME = { NIFTY: "Nifty 50", SENSEX: "Sensex", BANKNIFTY: "Bank Nifty", MIDCAP: "Nifty Midcap 100", SMALLCAP: "Nifty Smallcap 100", VIX: "India VIX", NIFTYIT: "Nifty IT" };
 
+const FOLLOW = /\b(its|it|their|they|this (stock|company|share)|that (stock|company|share)|the (stock|company|share)|same|dani|daani|deeni|dini)\b|^\s*(and|what about|then)\b|దాని|దీని|దీనికి|దానికి|ఆ కంపెనీ|ఈ కంపెనీ|ఆ షేర్|ఈ షేర్/i;
 let dbgOn = false;
-async function context(q, hint, info, x) {
+async function context(q, hint, info, x, prevQ = []) {
   const { l, f } = await marketData(), ctx = {};
   ctx.now = istStr(Date.now());
   if (!l) return ctx;
   // the saved list is refreshed by the data job; the numbers that move (indices, the stocks asked about, gold) are read live now
   // news and filings are the slowest look-ups: start them before anything else
-  const picks0 = findStocks(q, l.stocks || [], hint);
+  let picks0 = findStocks(q, l.stocks || [], hint);
+  // "and its debt?": no company named, so it is the one from the question before
+  if (!picks0.length && FOLLOW.test(q.replace(/\bIT\b/g, "")) && !/nifty|sensex|\bipos?\b|gold|silver|నిఫ్టీ|సెన్సెక్స్|ఐపీఓ|బంగారం|వెండి/i.test(q)) for (const p of [...prevQ].reverse()) { picks0 = findStocks(p, l.stocks || [], ""); if (picks0.length) break; }
   const WHY = /\b(why|reason|falling|fall|fell|down|rising|rise|rally|up|jump|crash|drop)\b|enduku|endhuku|ఎందుకు|పడ|పెరిగ|padindi|perigindi/i.test(q);
   const whyP = picks0.slice(0, WHY ? 1 : 0).map(p => Promise.all([within(nseFilings(p.s).catch(() => null), 12000), within(stockNews(p.n, p.s).catch(e => ({ err: String(e && e.message || e) })), 12000)]));
   const live = await within(tickApi(NOCTX, "INDICES").then(r => r[0]).catch(() => null), 6000);
@@ -103,7 +108,7 @@ async function context(q, hint, info, x) {
       allotment: i.allot, listing: i.list, issue_size_cr: i.size, subscribed_times: i.sub, gmp_per_share_unofficial: i.gmp, registrar: i.reg, lead_managers: i.lm }));
   }
   if (/gold|silver|బంగారం|వెండి|bangaram|vendi/i.test(q)) { const g = await within(goldSrcApi().then(r => (r[0].src || []).find(x => x.id === "dp")).catch(() => null), 4000); if (g && g.g24) l.gold = { ...l.gold, g24: g.g24, g22: g.g22 || l.gold?.g22, s: g.s || l.gold?.s }; }
-  if (/gold|silver|బంగారం|వెండి|bangaram|vendi/i.test(q) && l.gold) ctx.gold = { "24K gold per 10 g": "₹" + inr(l.gold.g24 / 1.03, 0) + " before 3% GST (₹" + inr(l.gold.g24, 0) + " with GST)", "22K gold per 10 g": l.gold.g22 ? "₹" + inr(l.gold.g22 / 1.03, 0) + " before GST" : undefined, "silver per kg": "₹" + inr(l.gold.s / 1.03, 0) + " before GST (₹" + inr(l.gold.s, 0) + " with GST)", source: "dP Gold" };
+  if (/gold|silver|బంగారం|వెండి|bangaram|vendi/i.test(q) && l.gold) ctx.gold = { "24K gold per 10 g (jewellery shop rate, estimate)": "about ₹" + inr(l.gold.g24 / 1.03 * 1.015, 0) + " before 3% GST (₹" + inr(l.gold.g24 * 1.015, 0) + " with GST)", "22K gold per 10 g (jewellery shop rate, estimate)": "about ₹" + inr(l.gold.g24 / 1.03 * 1.015 * 916 / 999, 0) + " before GST", "silver per kg (shop rate, estimate)": l.gold.s ? "about ₹" + inr(l.gold.s / 1.03 * 1.08, 0) + " before GST (₹" + inr(l.gold.s * 1.08, 0) + " with GST)" : undefined, note: "same estimate as the app's Gold page; a jeweller's rate can differ a little and making charges are extra" };
   return ctx;
 }
 
@@ -139,20 +144,20 @@ export async function aiApi(req, env, info) {
   if (b.x && typeof b.x === "object") { x = {}; for (const [k, v] of Object.entries(b.x)) if (typeof v === "number" && isFinite(v)) x[k] = v; else if (typeof v === "string" && /^(sector|industry|about)$/.test(k)) x[k] = v.slice(0, 500); }
   // Telugu, Tenglish or a voice transcript: first turn it into one plain English question, so names like
   // "రిలయన్స్" or "tata motors share" are matched to the right stock (the answer still comes in the user's language)
+  // only the user's earlier questions go along (for follow-ups like "and its debt?"); earlier answers are not resent, so a mistake can't be repeated
+  const prevQ = Array.isArray(b.h) ? b.h.filter(m => m && m.r !== "a").slice(-3).map(m => String(m.t || "").slice(0, 300)) : [];
   let qe = "";
-  if (/[\u0C00-\u0C7F]/.test(q) || b.v) {
+  if (/[\u0C00-\u0C7F]/.test(q) || b.v || (FOLLOW.test(q) && /[\u0C00-\u0C7F]/.test(prevQ.join(" ")))) {
     try {
       const r = await within(env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", { temperature: 0, max_tokens: 90, messages: [
-        { role: "system", content: "You rewrite one Indian stock market question into a single clear English question. The input may be Telugu, Telugu written in English letters, or a speech-to-text transcript with mistakes. Write company, stock, index and IPO names in their usual English spelling (రిలయన్స్ -> Reliance, టాటా మోటార్స్ -> Tata Motors, ఇన్ఫోసిస్ -> Infosys, నిఫ్టీ -> Nifty, సెన్సెక్స్ -> Sensex, బంగారం -> gold, వెండి -> silver, ఐపీఓ -> IPO, 'hdfc bank', 'sbi'). Fix obvious speech mistakes (e.g. 'nifty fifty' -> Nifty 50, 'gmp' -> GMP). Output only the rewritten question, nothing else." },
-        { role: "user", content: q }] }), 5000);
+        { role: "system", content: "You rewrite one Indian stock market question into a single clear English question. The input may be Telugu, Telugu written in English letters, or a speech-to-text transcript with mistakes. Write company, stock, index and IPO names in their usual English spelling (రిలయన్స్ -> Reliance, టాటా మోటార్స్ -> Tata Motors, ఇన్ఫోసిస్ -> Infosys, నిఫ్టీ -> Nifty, సెన్సెక్స్ -> Sensex, బంగారం -> gold, వెండి -> silver, ఐపీఓ -> IPO, 'hdfc bank', 'sbi'). Fix obvious speech mistakes (e.g. 'nifty fifty' -> Nifty 50, 'gmp' -> GMP). If the question refers back to an earlier one (its, that company, దాని), put the company name from the earlier question in it. If it does not, ignore the earlier questions. Output only the rewritten question, nothing else." },
+        { role: "user", content: prevQ.length ? `Earlier questions: ${prevQ.join(" | ")}\nQuestion to rewrite: ${q}` : q }] }), 5000);
       qe = String((r && (r.response || r.result?.response)) || "").trim().replace(/^["']|["']$/g, "").slice(0, 300);
     } catch (e) { qe = ""; }
   }
   dbgOn = dev.startsWith("diag-");
-  const data = await context(qe ? qe + " | " + q : q, hint, info, x);
+  const data = await context(qe ? qe + " | " + q : q, hint, info, x, prevQ);
   if (qe) data["question in English"] = qe;
-  // only the user's earlier questions go along (for follow-ups like "and its debt?"); earlier answers are not resent, so a mistake can't be repeated
-  const prevQ = Array.isArray(b.h) ? b.h.filter(m => m.r !== "a").slice(-3).map(m => String(m.t || "").slice(0, 300)) : [];
   const hist = [];
   const lang = /[\u0C00-\u0C7F]/.test(q) ? "Telugu (Telugu script)" : /\b(cheppu|enti|emiti|ela|undi|chesthe|kavali|ante|gurinchi)\b/i.test(q) ? "simple English with a few Telugu words in English letters" : "simple English";
   const messages = [{ role: "system", content: SYSTEM + `\n- Reply in ${lang}.` }, ...hist, { role: "user", content: `DATA:\n${JSON.stringify(data, null, 1)}\n\n${prevQ.length ? "EARLIER QUESTIONS (context only): " + prevQ.join(" | ") + "\n\n" : ""}QUESTION: ${q}\n(Answer in ${lang}.)` }];
