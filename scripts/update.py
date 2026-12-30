@@ -203,6 +203,12 @@ def size(mcap_cr):
     return 'L' if mcap_cr >= 20000 else 'M' if mcap_cr >= 5000 else 'S'
 
 
+# InvITs (series IV) and REITs (series RR) are missing from NSE's equity name list
+TRUSTS = {'EMBASSY': 'Embassy Office Parks REIT', 'MINDSPACE': 'Mindspace Business Parks REIT', 'BIRET': 'Brookfield India Real Estate Trust',
+          'NXST': 'Nexus Select Trust', 'KRT': 'Knowledge Realty Trust', 'INDIGRID': 'IndiGrid Infrastructure Trust',
+          'PGINVIT': 'POWERGRID Infrastructure Investment Trust', 'IRBINVIT': 'IRB InvIT Fund', 'NDRINVIT': 'NDR InvIT Trust'}
+
+
 def equity_names():
     """Company names from NSE's published equity list (public archive file)."""
     t = get('https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv', NSE + '/')
@@ -269,7 +275,7 @@ def nse_stocks():
     rows = (j or {}).get('total', {}).get('data') or []
     if rows:
         print('stocksTraded sample row:', {k: rows[0].get(k) for k in ('symbol', 'lastPrice', 'totalMarketCap', 'issuedCap')})
-    names = equity_names()
+    names = {**TRUSTS, **equity_names()}
     print('equity names:', len(names))
     out, CA = {}, ca_factors()
     # NSE has sent market cap in ₹ lakh and in ₹ crore on different days: tell which from the biggest company
@@ -280,7 +286,7 @@ def nse_stocks():
             DAY.setdefault(r['symbol'], {}).update({'v': fnum(r.get('totalTradedVolume')), 'val': fnum(r.get('totalTradedValue'))})
         except Exception:
             pass
-        if r.get('series') not in ('EQ', 'BE', 'BZ', 'SM', 'ST') or re.search(r'-RE\d*$', str(r.get('symbol') or '')):
+        if r.get('series') not in ('EQ', 'BE', 'BZ', 'SM', 'ST', 'IV', 'RR') or re.search(r'-RE\d*$', str(r.get('symbol') or '')):
             continue  # rights entitlements (-RE) are not shares
         try:
             c = float(r['lastPrice'])
@@ -326,7 +332,7 @@ def official_close(stocks):
             continue
         for r in rows[1:]:
             try:
-                if cr is not None and r[cr].strip() not in ('EQ', 'BE', 'BZ', 'SM', 'ST'):
+                if cr is not None and r[cr].strip() not in ('EQ', 'BE', 'BZ', 'SM', 'ST', 'IV', 'RR'):
                     continue
                 c, pc = fnum(r[cc].strip()), fnum(r[cp].strip()) if cp is not None else None
                 if c:
@@ -386,6 +392,39 @@ def reg_ids(ipos, old):
         if c:
             i['rid'] = [rk, str(c['id'])]
     print('registrar ids:', sum(1 for i in ipos if i.get('rid')))
+
+
+def nse_listing(ipos):
+    """NSE's own listing date (and on that day the opening price) for issues without a listing price. InvITs and REITs also
+    get their own timetable: allotment about 3 and listing about 6 working days after closing, not T+1 / T+3 like shares."""
+    today = NOW.date()
+    for i in ipos:
+        trust = bool(re.search(r'\b(invit|reit)\b', i.get('n') or '', re.I))
+        if i.get('st') not in ('closed', 'allot', 'listed') or i.get('lp') or not i.get('sym'):
+            continue
+        close = IX.ddmon(i.get('close'), today)
+        if not close:
+            continue
+        if trust:
+            i['allot'], i['refund'], i['list'] = short(add_workdays(close, 3)), short(add_workdays(close, 4)), short(add_workdays(close, 6))
+            i['demat'] = i['refund']
+        q = NSE + '/api/NextApi/apiClient/GetQuoteApi?functionName='
+        s = urllib.parse.quote(i['sym'])
+        try:
+            ser = ((getj(q + 'getMetaData&symbol=' + s, NSE + '/') or {}).get('activeSeries') or [None])[0]
+            e = ((getj(q + f'getSymbolData&marketType=N&series={ser}&symbol={s}', NSE + '/') or {}).get('equityResponse') or [{}])[0] if ser else {}
+            ld = nse_date(str((e.get('secInfo') or {}).get('listingDate') or '').split(' ')[0])
+            if ld and close < ld <= today + dt.timedelta(days=15):  # an older date is an earlier private listing
+                i['list'] = short(ld)
+                op = fnum((e.get('metaData') or {}).get('open'))
+                if ld == today and op:
+                    i['lp'] = op
+            print('NSE listing', i['n'], ser, ld, i.get('lp'))
+        except Exception as x:
+            print('NSE listing', i.get('n'), x)
+        d = {k: IX.ddmon(i.get(k), today) for k in ('open', 'close', 'allot', 'list')}
+        if all(d.values()):
+            i['st'] = ipo_status(d['open'], d['close'], d['allot'], d['list'])
 
 
 def listing_prices(ipos):
@@ -1138,6 +1177,7 @@ def main():
     data['holn'] = {k: HOLNAME[k] for k in hol if k in HOLNAME} if HOLIDAYS else old.get('holn', {})
     try:
         reg_ids(data['ipos'], old.get('ipos'))
+        nse_listing(data['ipos'])
         listing_prices(data['ipos'])
     except Exception as e:
         print('registrar ids failed', e)

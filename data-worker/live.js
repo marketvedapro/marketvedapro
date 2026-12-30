@@ -10,7 +10,7 @@ const SECN = { "NIFTY IT": "IT", "NIFTY BANK": "Bank", "NIFTY PHARMA": "Pharma",
 const IDXN = { "NIFTY 50": "NIFTY", "NIFTY BANK": "BANKNIFTY", "NIFTY MIDCAP 100": "MIDCAP", "NIFTY SMALLCAP 100": "SMALLCAP", "INDIA VIX": "VIX", "NIFTY IT": "NIFTYIT" };
 const YIDX = { NIFTY: "^NSEI", SENSEX: "^BSESN", BANKNIFTY: "^NSEBANK", MIDCAP: "NIFTY_MIDCAP_100.NS", SMALLCAP: "^CNXSC", VIX: "^INDIAVIX", NIFTYIT: "^CNXIT" };
 import { shutDay } from "./holidays.js";
-const SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST"]);
+const SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST", "IV", "RR"]);
 
 const IST = () => new Date(Date.now() + 330 * 60000);
 function marketOpen() {
@@ -425,7 +425,7 @@ export async function goldSrcApi() {
 // ---------- NSE's own quote service (the same one nseindia.com's stock page uses) ----------
 const QC = new Map(); // per-instance: symbol -> { at, v }
 const QEP = "/api/NextApi/apiClient/GetQuoteApi?functionName=getSymbolData&marketType=N&series=";
-function seriesOf(sym) { const r = TR && TR.m.get(sym); return r && r.series ? [r.series] : ["EQ", "BE", "SM", "ST", "BZ"]; }
+function seriesOf(sym) { const r = TR && TR.m.get(sym); return r && r.series ? [r.series] : ["EQ", "BE", "SM", "ST", "BZ", "IV", "RR"]; }
 // a company's own NSE filings of the last two weeks (results, orders, board meetings, pledges...): the first place a move is explained
 export async function nseFilings(sym) {
   const cookie = await nseCookie();

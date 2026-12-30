@@ -232,7 +232,7 @@ def bhav(day):
             continue
         for r in rows[1:]:
             try:
-                if cr is not None and r[cr].strip() not in ('EQ', 'BE', 'BZ', 'SM', 'ST'):
+                if cr is not None and r[cr].strip() not in ('EQ', 'BE', 'BZ', 'SM', 'ST', 'IV', 'RR'):
                     continue
                 f = lambda k: float(r[k].strip()) if k is not None and r[k].strip() not in ('', '-') else None
                 c = f(cc)
