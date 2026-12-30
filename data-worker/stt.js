@@ -25,7 +25,7 @@ export async function sttApi(req, env, url) {
   try {
     // both at once, to answer quickly. English is chosen only when the speech was heard as English: for unclear Telugu,
     // Whisper can make up a fluent English sentence, so "how sure is it" alone is not a safe test.
-    const [a, t] = await Promise.all([hear(""), hear("te").catch(() => null)]);
+    const T = hear("te").catch(() => null), a = await hear(""), sure = a.lang === "en" && a.p >= 0.6 && a.text, t = sure ? null : await T; // clear English does not wait for the Telugu reading
     dbg = { lang: a.lang, p: a.p, lp: a.lp, auto: a.text, te: t && t.text, teLp: t && t.lp };
     const en = a.lang === "en" && a.text && (a.p >= 0.6 || !t || !t.text || (a.lp != null && t.lp != null && a.lp > t.lp + 0.3));
     text = en || !t || !t.text ? a.text : t.text; heard = en ? "en" : "te";
