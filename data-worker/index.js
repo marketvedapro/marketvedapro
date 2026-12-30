@@ -5,7 +5,7 @@
 //   GET /info?s=RELIANCE.NS                               -> key figures and company profile
 
 import { pushApi, pushCron, dataKick } from "./push.js";
-import { liveApi, tickApi, ticksApi, ipoLiveApi, ocApi, activeApi, goldSrcApi, nseDayChart } from "./live.js";
+import { liveApi, tickApi, ticksApi, ipoLiveApi, ocApi, ocpApi, activeApi, goldSrcApi, nseDayChart } from "./live.js";
 import { companiesApi, checkApi } from "./allot.js";
 import { adminApi } from "./admin.js";
 import { aiApi } from "./ai.js";
@@ -127,6 +127,7 @@ export default {
       if (url.pathname === "/check" && req.method === "POST") { const [b, st] = await checkApi(req); return out(req, b, st || 200); }
       if (url.pathname === "/ipolive") { const [b, st] = await ipoLiveApi(ctx); return out(req, b, st || 200); }
       if (url.pathname === "/oc") { const [b, st] = await ocApi(ctx, s, url.searchParams.get("e"), +url.searchParams.get("n") || 0); return out(req, b, st || 200, b.open ? 20 : 300); }
+      if (url.pathname === "/ocp") { const [b, st] = await ocpApi(ctx, url.searchParams); return out(req, b, st || 200, st ? 0 : b.open && b.r === "1d" ? 20 : 300); }
       if (url.pathname === "/why") { const sy = (url.searchParams.get("s") || "").toUpperCase().slice(0, 20), nm = (url.searchParams.get("n") || sy).slice(0, 60); const r = {};
         try { r.filings = await nseFilings(sy); } catch (e) { r.filingsErr = String(e.message || e); }
         try { r.news = await stockNews(nm, sy); } catch (e) { r.newsErr = String(e.message || e); }

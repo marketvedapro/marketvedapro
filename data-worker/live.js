@@ -296,7 +296,8 @@ async function ocFetch(ctx, sym, exp, n, alt) {
     return set.map(c => c.split(";")[0].trim()).filter(Boolean).join("; ");
   };
   sym = String(sym || "NIFTY").toUpperCase().replace(/[^A-Z0-9&-]/g, "");
-  const key = new Request(`https://mvp.cache/oc?s=${encodeURIComponent(sym)}&e=${encodeURIComponent(exp || "")}`);
+  const w = Math.max(5, Math.min(40, n || 15));
+  const key = new Request(`https://mvp.cache/oc?s=${encodeURIComponent(sym)}&e=${encodeURIComponent(exp || "")}&n=${w}`);
   const hit = await caches.default.match(key);
   if (hit) return [await hit.json()];
   const cookie = await sess();
@@ -320,7 +321,6 @@ async function ocFetch(ctx, sym, exp, n, alt) {
   const rows = data.map(r => { u = u || num((r.CE || r.PE || {}).underlyingValue); return { k: num(r.strikePrice), c: leg(r.CE), p: leg(r.PE) }; }).filter(r => r.k != null).sort((a, b) => a.k - b.k);
   u = u || num(j && j.records && j.records.underlyingValue);
   let at = rows.findIndex(r => r.k >= u); if (at < 0) at = rows.length - 1;
-  const w = Math.max(5, Math.min(40, n || 15));
   const near = rows.slice(Math.max(0, at - w), at + w);
   const tot = (side) => rows.reduce((s, r) => s + ((r[side] && r[side].oi) || 0), 0);
   // resistance: biggest call OI at or above the price; support: biggest put OI at or below it
@@ -331,6 +331,37 @@ async function ocFetch(ctx, sym, exp, n, alt) {
   return [body];
 }
 
+
+// GET /ocp?s=NIFTY&e=05-Jan-2027&k=25250&t=CE&r=1d|all -> one option contract's own prices: today's trades, or each day's close
+export async function ocpApi(ctx, q) {
+  const sym = String(q.get("s") || "").toUpperCase(), e = q.get("e") || "", k = +q.get("k"), t = q.get("t") === "PE" ? "PE" : "CE", day = q.get("r") !== "all";
+  const m = /^(\d{2})-([A-Z][a-z]{2})-(20\d{2})$/.exec(e), mo = m ? ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(m[2]) + 1 : 0;
+  if (!/^[A-Z0-9&\-]{1,20}$/.test(sym) || !mo || !(k > 0 && k < 1e7)) return [{ error: "bad contract" }, 400];
+  const key = new Request(`https://mvp.cache/ocp?s=${encodeURIComponent(sym)}&e=${e}&k=${k}&t=${t}&r=${day ? 1 : 0}`), hit = await caches.default.match(key);
+  if (hit) return [await hit.json()];
+  const kind = OC_IDX.has(sym) ? "OPTIDX" : "OPTSTK", T = [], C = []; let prev = null, err;
+  for (let go = 0; go < 2; go++) {
+    try {
+      const cookie = await nseCookie();
+      if (day) {
+        const id = `${kind}${sym}${m[1]}-${String(mo).padStart(2, "0")}-${m[3]}${t}${k.toFixed(2)}`;
+        const j = await nseJson("/api/chart-databyindex?index=" + encodeURIComponent(id), "/option-chain", cookie);
+        let last = 0; for (const r of (j && j.grapthData) || []) { const ts = Math.floor(r[0] / 1000) - 19800, v = num(r[1]); if (!v || ts <= last) continue; last = ts; T.push(ts); C.push(v); } // NSE stamps are IST shown as UTC
+        prev = num(j && j.closePrice);
+      } else {
+        const d = x => [x.getUTCDate(), x.getUTCMonth() + 1].map(v => String(v).padStart(2, "0")).join("-") + "-" + x.getUTCFullYear(), n = IST();
+        const j = await nseJson(`/api/historicalOR/foCPV?from=${d(new Date(n - 89 * 864e5))}&to=${d(n)}&instrumentType=${kind}&symbol=${encodeURIComponent(sym)}&year=${m[3]}&expiryDate=${e}&optionType=${t}&strikePrice=${k}`, "/report-detail/fo_eq_security", cookie);
+        const rows = ((j && j.data) || []).map(r => [Date.parse(String(r.FH_TIMESTAMP || "").replace(/-/g, " ") + " 10:00 UTC") / 1000, num(r.FH_CLOSING_PRICE), num(r.FH_TOT_TRADED_QTY)]).filter(r => r[0] && r[1] > 0 && r[2] > 0).sort((a, b) => a[0] - b[0]);
+        for (const r of rows) if (r[0] !== T[T.length - 1]) { T.push(r[0]); C.push(r[1]); }
+      }
+      err = null; break;
+    } catch (x) { err = x; SESS = null; }
+  }
+  if (err) return [{ error: String(err.message || err) }, 502];
+  const body = { s: sym, e, k, side: t, r: day ? "1d" : "all", prev, t: T, c: C, open: marketOpen() };
+  ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(body), { headers: { "Cache-Control": `max-age=${day ? (body.open ? 25 : 600) : 1800}` } })));
+  return [body];
+}
 
 // GET /ticks?s=A,B,C  -> live price and % change for up to 60 symbols at once (the lists on screen)
 export async function ticksApi(s) {
