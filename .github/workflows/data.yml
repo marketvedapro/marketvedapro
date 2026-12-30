@@ -56,7 +56,9 @@ jobs:
         run: |
           git config user.name "marketvedapro-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add data/ ipo/ stock/ gold-rate-today/ share-market-today/ sitemap.xml 2>/dev/null || git add data/
+          for p in data ipo stock stocks sector te gold-rate-today share-market-today top-gainers-today top-losers-today ipo-gmp-today ipo-allotment-status ipo-guide fno-lot-size results-calendar dividend-dates nse-holidays-2027 sitemap.xml; do
+            if [ -e "$p" ]; then git add "$p"; fi
+          done
           if git diff --cached --quiet; then echo "No change"; exit 0; fi
           git commit -m "Market data $(date -u +%Y-%m-%dT%H:%MZ)"
           # another run may have saved data meanwhile: this run's data is newer, so it wins any clash
