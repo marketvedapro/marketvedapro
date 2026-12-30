@@ -39,36 +39,39 @@ export async function newsApi(ctx) {
   return [body];
 }
 
-// Recent headlines about one company (for Arth's "why is X falling/rising" answers). Cached 10 minutes per company.
-async function gnews(q) {
+// Recent headlines about one company (Arth's "why is X falling/rising" answers and the stock page). Cached 5 minutes per company.
+async function gnews(q, fresh) {
   const u = "https://news.google.com/rss/search?" + new URLSearchParams({ q, hl: "en-IN", gl: "IN", ceid: "IN:en" });
-  const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0" }, cf: { cacheTtl: 300 }, signal: AbortSignal.timeout(7000) });
+  const r = await fetch(u, { headers: { "User-Agent": fresh ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36" : "Mozilla/5.0" }, cf: { cacheTtl: fresh ? 0 : 120 }, signal: AbortSignal.timeout(4000) });
   const t = await r.text(), out = [];
-  for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 10)) {
-    let title = tag(it, "title"); const src = tag(it, "source"), ts = Date.parse(tag(it, "pubDate")) || 0;
+  for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 25)) {
+    let title = tag(it, "title"); const src = tag(it, "source"), u = tag(it, "link"), ts = Date.parse(tag(it, "pubDate")) || 0;
     if (src && title.endsWith(" - " + src)) title = title.slice(0, -(src.length + 3));
-    if (title && !out.some(o => o.t === title)) out.push({ t: title, s: src, ts });
+    if (title && !out.some(o => o.t === title)) out.push({ t: title, s: src, u, ts });
   }
   return out;
 }
 export async function stockNews(name, sym) {
   const short = String(name || sym).replace(/\b(limited|ltd\.?|india|industries)\b/gi, "").replace(/\s+/g, " ").trim() || sym;
-  const key = new Request("https://marketvedapro-data.cache/snews3?q=" + encodeURIComponent(short)), cache = caches.default;
+  const key = new Request("https://marketvedapro-data.cache/snews4?q=" + encodeURIComponent(short)), cache = caches.default;
   const hit = await cache.match(key); if (hit) return hit.json();
-  const cut = Date.now() - 7 * 864e5;
-  const qs = [`"${short}" (share OR stock OR shares) when:7d`, `${short} share price when:7d`];
-  const errs = [], res = await Promise.all(qs.map(q => gnews(q).catch(e => { errs.push(String(e && e.message || e).slice(0, 80)); return []; })));
+  const cut = Date.now() - 7 * 864e5, first = short.toLowerCase().split(" ")[0], errs = [];
   let out = [];
-  for (const r of res) for (const n of r) if ((!n.ts || n.ts >= cut) && !out.some(o => o.t === n.t)) out.push(n);
-  // Google News sometimes answers a Cloudflare address with an empty feed: try Bing News then
+  const add = L => { for (const n of L) { const t = n.t.toLowerCase();
+    if ((!n.ts || n.ts >= cut) && (t.includes(first) || t.includes(String(sym).toLowerCase())) && !out.some(o => o.t === n.t)) out.push(n); } };
+  const ask = (qs, fresh) => Promise.all(qs.map(q => gnews(q, fresh).catch(e => { errs.push(String(e && e.message || e).slice(0, 80)); return []; }))).then(r => r.forEach(add));
+  await ask([`${short} share when:2d`, `"${short}" (share OR stock OR shares) when:7d`]);
+  // Google sometimes answers a Cloudflare address with an empty or thin feed: ask again, uncached and worded differently
+  if (out.length < 5) await ask([`${short} shares today`, `${short} share price news`], true);
+  // Bing only when Google gave nothing. Its times are US Pacific time wrongly marked GMT.
   if (!out.length) try {
-    const t = await (await fetch("https://www.bing.com/news/search?" + new URLSearchParams({ q: `${short} share`, format: "rss", mkt: "en-IN" }), { headers: { "User-Agent": "Mozilla/5.0" } })).text();
-    for (const it of (t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 8)) { const title = tag(it, "title"), ts = Date.parse(tag(it, "pubDate")) || 0, src = tag(it, "News:Source") || tag(it, "source");
-      if (title && (!ts || ts >= cut) && title.toLowerCase().includes(short.toLowerCase().split(" ")[0]) && !out.some(o => o.t === title)) out.push({ t: title, s: src, ts }); }
+    const t = await (await fetch("https://www.bing.com/news/search?" + new URLSearchParams({ q: `${short} share`, format: "rss", mkt: "en-IN" }), { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(4000) })).text();
+    const off = ts => { const d = new Date(ts), z = d.toLocaleString("en-US", { timeZone: "America/Los_Angeles" }); return Math.round((Date.parse(d.toLocaleString("en-US", { timeZone: "UTC" })) - Date.parse(z)) / 36e5) * 36e5; };
+    add((t.match(/<item>[\s\S]*?<\/item>/g) || []).slice(0, 12).map(it => { const ts = Date.parse(tag(it, "pubDate")) || 0; return { t: tag(it, "title"), s: tag(it, "News:Source") || tag(it, "source"), u: tag(it, "link"), ts: ts ? Math.min(Date.now(), ts + off(ts)) : 0 }; }).filter(n => n.t));
   } catch (e) { errs.push("bing: " + String(e && e.message || e).slice(0, 80)); }
   if (!out.length && errs.length) throw new Error(errs.join("; "));
   out.sort((a, b) => b.ts - a.ts);
-  const body = out.slice(0, 6);
-  if (body.length) await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" } })).catch(() => 0);
+  const body = out.slice(0, 14);
+  if (body.length) await cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${body.length > 4 ? 300 : 90}` } })).catch(() => 0);
   return body;
 }

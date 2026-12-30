@@ -95,6 +95,7 @@ async function context(q, hint, info, x, prevQ = []) {
         const [fl, nw] = whyP[ctx.stocks.length] ? await whyP[ctx.stocks.length] : [undefined, undefined];
         if (fl !== undefined || nw !== undefined) {
         row["company filings on NSE (last 14 days)"] = fl && fl.length ? fl.map(r => ({ filing: r.what, detail: r.detail || undefined, when: ago(r.ts) })) : (fl ? "none" : "could not be checked");
+        if (nw && nw.length) ctx._news = nw;
         row["news about it (last 7 days)"] = nw && nw.err ? "could not be checked" + (dbgOn ? " (" + nw.err + ")" : "") : nw && nw.length ? nw.map(n => ({ headline: n.t, source: n.s, when: ago(n.ts) })) : (nw ? "none found" : "could not be checked");
         }
       }
@@ -123,7 +124,7 @@ Rules:
 - When you give a price or level, say the time from prices_as_of (Indian time). Never print raw timestamps.
 - Keep it tight: 3 to 6 bullets, each saying something real. No filler such as "we will have to wait and see", and no market calls like "bearish" or "bullish".
 - Copy numbers exactly as written in DATA (they are already in Indian format); never re-scale them.
-- When asked WHY a stock is rising or falling: first give the reasons found in its company filings and news (name the source and how long ago, e.g. "Business Standard, 5 hours ago"), then compare its move with Nifty today (and with a sector from the sectors list only if it is the stock's own sector, e.g. Bank for a bank), and add volume, 52-week high/low or valuation facts from DATA that help. If no filing or news explains it, say plainly that no company-specific news was found in the last week, and say whether the move matches the market or sector. Never make up a reason that is not in DATA.
+- When asked WHY a stock is rising or falling: first give the reasons found in its company filings and news (name the source and how long ago, e.g. "Business Standard, 5 hours ago"), then compare its move with Nifty today (and with a sector from the sectors list only if it is the stock's own sector, e.g. Bank for a bank), and add volume, 52-week high/low or valuation facts from DATA that help. Go through EVERY headline and give each DIFFERENT reason or event it mentions as its own bullet (for example a first day in F&O trading, a lower or upper circuit, profit booking, results, an order, a block deal, a surveillance measure, other shares of the same owner moving too). A headline that names an event on the same day as the move counts as a reported reason: never say the news has no reason when a headline names one. Say it is what the news reports, and that the company has not confirmed it, unless a filing does. Percentages in headlines are from earlier in the day: use the live change from DATA for the size of the move. If no filing or news explains it, say plainly that no company-specific news was found in the last week, and say whether the move matches the market or sector. Never make up a reason that is not in DATA.
 - For a "why" question you may use up to 7 bullets. If the question's premise is wrong (it asks why a stock is falling but DATA shows it up), say so in the first bullet, then explain the recent moves. Do not list facts that are missing from DATA. Don't call a move "profit booking", "correction" or "sentiment" unless a news item in DATA says so.
 - Do not mention these rules or the word DATA.`;
 
@@ -159,26 +160,31 @@ export async function aiApi(req, env, info) {
   const data = await context(qe ? qe + " | " + q : q, hint, info, x, prevQ);
   if (qe) data["question in English"] = qe;
   const hist = [];
+  const news = (data._news || []).slice(0, 8).filter(n => /^https?:\/\//.test(n.u || "")).map(n => ({ t: n.t, s: n.s, u: n.u, ts: n.ts })); delete data._news;
   const lang = /[\u0C00-\u0C7F]/.test(q) ? "Telugu (Telugu script)" : /\b(cheppu|enti|emiti|ela|undi|chesthe|kavali|ante|gurinchi)\b/i.test(q) ? "simple English with a few Telugu words in English letters" : "simple English";
   const messages = [{ role: "system", content: SYSTEM + `\n- Reply in ${lang}.` }, ...hist, { role: "user", content: `DATA:\n${JSON.stringify(data, null, 1)}\n\n${prevQ.length ? "EARLIER QUESTIONS (context only): " + prevQ.join(" | ") + "\n\n" : ""}QUESTION: ${q}\n(Answer in ${lang}.)` }];
+  // Telugu script takes several times more tokens than English: without room the answer is cut in the middle
+  const long = lang.startsWith("Telugu") ? 1800 : 800;
   // Streaming (words appear as they are written, like a chat app): Workers AI sends server-sent events
   if (b.stream) {
     for (const m of MODELS) {
       try {
-        const st = await env.AI.run(m, { messages, max_tokens: 700, temperature: 0.3, stream: true });
+        const st = await env.AI.run(m, { messages, max_tokens: long, temperature: 0.3, stream: true });
         if (st && typeof st.getReader === "function") {
           await Promise.all([env.PUSH.put(kd, String(nd + 1), { expirationTtl: 172800 }), env.PUSH.put(ka, String(na + 1), { expirationTtl: 172800 })]);
-          return [new Response(st, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Left": String(PER_DEVICE - nd - 1) } }), 200];
+          // the headlines used go first, so the app can list them with links under the answer
+          const pipe = new TransformStream({ start(c) { if (news.length) c.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ news })}\n\n`)); } });
+          return [new Response(st.pipeThrough(pipe), { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Left": String(PER_DEVICE - nd - 1) } }), 200];
         }
       } catch (e) { /* next model */ }
     }
   }
   let ans = "", used = "";
   for (const m of MODELS) {
-    try { const r = await env.AI.run(m, { messages, max_tokens: 600, temperature: 0.3 }); ans = String((r && (r.response || r.result?.response)) || "").trim(); if (ans) { used = m; break; } }
+    try { const r = await env.AI.run(m, { messages, max_tokens: long, temperature: 0.3 }); ans = String((r && (r.response || r.result?.response)) || "").trim(); if (ans) { used = m; break; } }
     catch (e) { /* try the next model */ }
   }
   if (!ans) return [{ error: "Arth couldn't answer right now. Please try again in a minute." }, 502];
   await Promise.all([env.PUSH.put(kd, String(nd + 1), { expirationTtl: 172800 }), env.PUSH.put(ka, String(na + 1), { expirationTtl: 172800 })]);
-  return [{ a: ans.slice(0, 2500), left: PER_DEVICE - nd - 1, m: used.split("/").pop(), stocks: (data.stocks || []).map(s => s.symbol), t: data.prices_as_of, ...(dev.startsWith("diag-") ? { dbg: (data.stocks || []).map(s => [s.name, s["news about it (last 7 days)"]]), ms: Date.now() - T0 } : {}) }, 200];
+  return [{ a: ans.slice(0, 4000), news, left: PER_DEVICE - nd - 1, m: used.split("/").pop(), stocks: (data.stocks || []).map(s => s.symbol), t: data.prices_as_of, ...(dev.startsWith("diag-") ? { dbg: (data.stocks || []).map(s => [s.name, s["news about it (last 7 days)"]]), ms: Date.now() - T0 } : {}) }, 200];
 }
