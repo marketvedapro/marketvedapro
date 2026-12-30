@@ -2,10 +2,19 @@
 const Q = [["Markets", "sensex nifty stock market"], ["IPO", "IPO GMP subscription India"], ["Results", "quarterly results shares"], ["Economy", "RBI rupee India economy"], ["Stocks", "NSE stock shares surge OR falls"]];
 const ent = s => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
 const tag = (x, t) => { const m = x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? ent(m[1]) : ""; };
+let BUSY = 0;
 export async function newsApi(ctx) {
   const cache = caches.default, key = new Request("https://marketvedapro-data.cache/news-v2");
   const hit = await cache.match(key);
   if (hit) return [await hit.json()];
+  // a slow feed must not keep the reader waiting: give the last headlines at once and fetch new ones behind them
+  const last = await cache.match(new Request("https://marketvedapro-data.cache/news-last"));
+  if (last) { const b = await last.json(); if (Date.now() - Date.parse(b.t) < 6 * 36e5) {
+    if (Date.now() - BUSY > 15000) { BUSY = Date.now(); ctx.waitUntil(newsFresh(ctx, cache, key).catch(() => 0)); }
+    return [b]; } }
+  return newsFresh(ctx, cache, key);
+}
+async function newsFresh(ctx, cache, key) {
   // all feeds at once, 7 seconds at most: one slow feed must not hold back the page
   const old = new Request("https://marketvedapro-data.cache/news-last"), seen = new Set(), out = [];
   const feeds = await Promise.all(Q.map(async ([g, q]) => {

@@ -983,7 +983,12 @@ function setRg(){const g=spRgD,n=$('#spRg');if(!g||!n||g.sym!==spSym||g.r!==spRa
  if(od){if(od.l!=null)mn=od.l;if(od.h!=null)mx=od.h;if(od.p!=null&&od.prev){last=od.p;base=od.prev}}
  const ch=(last-base)/base*100;
  n.innerHTML=`${g.lab==='1D'?(sessToday()?'Today':'Last session'):g.lab==='All'?'Since listing':'Past '+g.lab}: <b class="${cls(ch)}">${last-base>=0?'+':'−'}₹${f2(Math.abs(last-base))} (${pc(ch)})</b> · Low ₹${f2(mn)} · High ₹${f2(mx)}`}
-async function drawChart(sym){const box=$('#cb'),r=spRange,d=await series(sym,r);if(spSym!==sym||spRange!==r||!box)return;
+/* saved history ends at the last finished day: add today's price, so 1W to All end where the header does.
+   Skipped when yesterday's close does not match (a split or bonus whose history is not adjusted yet). */
+function withToday(sym,r,d){if(r==='1d'||!d||!d.c||d.c.length<2||!sessToday())return d;const s=findStock(sym);if(!s||!s.c||s.p==null)return d;
+ const n=d.c.length-1,now=Math.min(Math.floor(Date.now()/1000),Math.floor(Date.parse(D.t)/1000)),same=istDay(d.t[n])===istDay(now);
+ if(same)return{...d,c:[...d.c.slice(0,n),s.c]};if(d.t[n]>now||Math.abs(s.c/(1+s.p/100)/d.c[n]-1)>.03)return d;return{...d,t:[...d.t,now],c:[...d.c,s.c]}}
+async function drawChart(sym){const box=$('#cb'),r=spRange,d=withToday(sym,r,await series(sym,r));if(spSym!==sym||spRange!==r||!box)return;
  if(d&&d.live){setTimeout(()=>{const n=$('#spRg');if(n&&!/live price/.test(n.textContent))n.textContent='Drawn from live prices since you opened this page (no intraday feed for this stock). '+n.textContent},50)}
  if((!d||!d.c||d.c.length<2)&&(r==='1d'||r==='5d')&&findStock(sym)){const m=await series(sym,'1mo');if(spSym!==sym||spRange!==r)return;if(m&&m.c&&m.c.length>1){spRange='1mo';[...($('#rgs')?.children||[])].forEach(x=>x.classList.toggle('on',x.dataset.r==='1mo'));await drawChart(sym);const n=$('#spRg');if(n)n.textContent='Intraday chart isn\'t available for this stock (SME or new listing), so this shows the past month. '+n.textContent;return}}
  if(!d||!d.c||d.c.length<2){const known=!!findStock(sym),intr=r==='1d'||r==='5d';box.innerHTML=`<div class="empty" style="position:absolute;inset:34% 14px auto;text-align:center;background:none;line-height:1.5">${!known?`<b>${esc(sym)} isn't trading on NSE right now.</b><br><small class="mut">It may be suspended, delisted or renamed, so there's no chart or price.</small>`:intr?`<b>Today's chart isn't available for this stock.</b><br><small class="mut">This is usually an SME or newly listed share. Try 1M or 1Y; the live price above still updates.</small>`:`<b>Chart not available for this range yet.</b><br><small class="mut">History for SME and new listings is added after each trading day.</small>`}</div>`;$('#spRg').textContent='';return}

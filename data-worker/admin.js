@@ -77,8 +77,9 @@ export async function adminApi(req, env, path) {
 
   if (path === "/admin/stats") {
     const days = Math.min(60, Math.max(1, +new URL(req.url).searchParams.get("days") || 30));
-    const out = [], now = IST();
-    for (let i = 0; i < days; i++) {
+    const now = IST();
+    // all days at once: one after the other took over 7 seconds
+    const out = await Promise.all(Array.from({ length: days }, async (_, i) => {
       const day = ymd(new Date(now - i * 864e5));
       let cur, n = 0, nw = 0, app = 0; const os = {}, ref = {};
       do {
@@ -86,8 +87,8 @@ export async function adminApi(req, env, path) {
         for (const k of l.keys) { const m = k.metadata || {}; n++; nw += m.n || 0; app += m.a || 0; os[m.o || "other"] = (os[m.o || "other"] || 0) + 1; if (m.r) ref[m.r] = (ref[m.r] || 0) + 1; }
         cur = l.list_complete ? null : l.cursor;
       } while (cur);
-      out.push({ day, visitors: n, new: nw, app, os, ref });
-    }
+      return { day, visitors: n, new: nw, app, os, ref };
+    }));
     const fb = [], l = await env.PUSH.list({ prefix: "fb:", limit: 100 });
     for (const k of l.keys) { const v = await env.PUSH.get(k.name, "json"); if (v) fb.push({ k: k.name, ...v }); }
     const subs = (await env.PUSH.list({ prefix: "s:", limit: 1000 })).keys.length;
