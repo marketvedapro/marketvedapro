@@ -10,6 +10,8 @@ A figure a source does not give is left out; the page then keeps showing its las
 """
 import json, os, re, time, html, datetime as dt, urllib.request, urllib.parse, xml.etree.ElementTree as ET
 
+from update import prev_close
+
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 D = os.path.join(ROOT, 'data')
 UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'
@@ -50,7 +52,7 @@ def quote(sym):
     if not r:
         return None
     m = r['meta']
-    v, prev = m.get('regularMarketPrice'), m.get('chartPreviousClose') or m.get('previousClose')
+    v, prev = m.get('regularMarketPrice'), prev_close(sym, m)  # chartPreviousClose alone can be a day too old
     if not v or not prev:
         return None
     q = (r.get('indicators', {}).get('quote') or [{}])[0]
