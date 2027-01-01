@@ -1001,6 +1001,22 @@ def dp_rates():
     return g
 
 
+def fix_day_rate(g, old, now=None):
+    """The day's shop rate: worked out once, from the first reading at about 10 AM IST, and kept until the next day.
+    Before GST: bullion without its 3% GST plus the usual shop margin (gold 1.5%, silver 8%). 22K is rounded to
+    \u20b95 a gram and 24K is 22K x 24/22, the way shop board rates are quoted. Our own estimate, not a copied rate."""
+    now = now or dt.datetime.now(IST)
+    day = (old or {}).get('day')
+    if not g:
+        return old
+    today = now.date().isoformat()
+    if not day or (day['d'] != today and (now.hour, now.minute) >= (9, 50)):
+        g22 = 5 * round(g['g24'] / 10 / 1.03 * 1.015 * 22 / 24 / 5)
+        day = {'d': today, 'at': now.isoformat(timespec='minutes'), 'g24': round(g22 * 24 / 22), 'g22': g22,
+               's': 100 * round(g['s'] / 1.03 * 1.08 / 100) if g.get('s') else None}
+    return {**g, 'day': day}
+
+
 # ---------------- Tomorrow's watch + track record ----------------
 def closed_session():
     """Date of the last finished trading session, or None while the market is open.
@@ -1181,7 +1197,7 @@ def main():
         listing_prices(data['ipos'])
     except Exception as e:
         print('registrar ids failed', e)
-    data['gold'] = dp_rates() or old.get('gold')
+    data['gold'] = fix_day_rate(dp_rates(), old.get('gold'))
     tw = tomorrow_watch(data['stocks'], res, old.get('tw'))
     if tw:
         tw['rec'] = track_record(data['stocks'], tw)

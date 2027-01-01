@@ -194,13 +194,15 @@ if g.get('g24'):
     # same approximate shop rate as the app (shopEst in index.html): bullion before GST + usual shop margin
     g24, sv = g['g24'] / 10 / 1.03 * 1.015, (g.get('s') or 0) / 1.03 * 1.08
     g22 = g24 * 916 / 999
+    if g.get('day'):  # the day's rate, fixed once at about 10 AM
+        g24, g22, sv = g['day']['g24'], g['day']['g22'], g['day'].get('s') or sv
     tb = ''.join(f'<tr><td>{k}</td><td class="r">{inr(v)}</td><td class="r">{inr(v * 8)}</td><td class="r">{inr(v * 10)}</td></tr>' for k, v in (('24K (999)', g24), ('22K (916)', g22)))
     page('gold-rate-today/', f'Gold rate today in India: 24K and 22K per gram, silver per kg ({TODAY}) | MarketVedaPro',
          f'Gold rate today {TODAY}: 24K about {inr(g24)} per gram, 22K about {inr(g22)} per gram, 10 g 24K about {inr(g24 * 10)}. Silver about {inr(sv)} per kg. Live rates in the MarketVedaPro app.',
          f'<h1>Gold rate today in India</h1><p class="mut">{TODAY} · approximate shop rate, before GST and making charges</p>'
          f'<table><tr><th>Gold</th><th class="r">1 g</th><th class="r">8 g</th><th class="r">10 g</th></tr>{tb}</table>'
          + (f'<h2>Silver rate today</h2><table><tr><td>Silver (999)</td><td class="r">{inr(sv / 1000, 2)} / g</td><td class="r">{inr(sv)} / kg</td></tr></table>' if sv else '') +
-         '<p>24K (999) is pure gold, used for coins and bars. 22K (916) is jewellery gold. Jewellers add 3% GST and their own making charges on top. These rates are approximate, worked out from the live bullion rate plus the usual shop margin; your jeweller\'s rate can be a little different.</p>'
+         '<p>24K (999) is pure gold, used for coins and bars. 22K (916) is jewellery gold. Jewellers add 3% GST and their own making charges on top. These rates are approximate, fixed once a day at about 10 AM from the bullion rate plus the usual shop margin; your jeweller\'s rate can be a little different.</p>'
          '<a class="cta" href="/#gold">See live gold and silver rates</a>', [crumbs(('Home', ''), ('Gold rate today', 'gold-rate-today/'))], '0.9', alt={'en-IN': 'gold-rate-today/', 'te-IN': 'te/gold-rate-today/'})
 
 # ---------- market today ----------
@@ -360,7 +362,7 @@ if g.get('g24'):
          f'ఈరోజు బంగారం ధర {TT}: 24 క్యారెట్ 10 గ్రాములు సుమారు {inr(g24 * 10)}, 22 క్యారెట్ 10 గ్రాములు సుమారు {inr(g22 * 10)}. వెండి కిలో సుమారు {inr(sv)}.',
          f'<h1>ఈరోజు బంగారం ధర</h1><p class="mut">{TT} · సుమారు షాప్ ధర, GST మరియు తయారీ ఛార్జీలు కలపకుండా</p><table><tr><th>బంగారం</th><th class="r">1 గ్రాము</th><th class="r">8 గ్రాములు</th><th class="r">10 గ్రాములు</th></tr>{tb}</table>'
          f'<h2>ఈరోజు వెండి ధర</h2><p>వెండి గ్రాము సుమారు {inr(sv / 1000, 2)}, కిలో సుమారు {inr(sv)}.</p><h2>GST కలిపితే ఎంత?</h2><p>బంగారంపై 3% GST ఉంటుంది. 24 క్యారెట్ 10 గ్రాములు GST తో సుమారు {inr(g24 * 10.3)}, 22 క్యారెట్ సుమారు {inr(g22 * 10.3)}. నగలకు తయారీ ఛార్జీలు అదనం.</p>'
-         '<p>ఇవి లైవ్ బులియన్ ధర నుంచి లెక్కించిన అంచనాలు. మీ షాపులో ధర కొంచెం తేడాగా ఉండవచ్చు.</p><a class="cta" href="/#gold">లైవ్ ధరలు చూడండి</a>',
+         '<p>ఇవి ఉదయం 10 గంటల సమయంలో బులియన్ ధర నుంచి రోజుకు ఒకసారి లెక్కించే అంచనాలు. మీ షాపులో ధర కొంచెం తేడాగా ఉండవచ్చు.</p><a class="cta" href="/#gold">లైవ్ ధరలు చూడండి</a>',
          [crumbs(('Home', ''), ('తెలుగు', 'te/'), ('బంగారం ధర', 'te/gold-rate-today/'))], '0.9', lang='te', alt={'en-IN': 'gold-rate-today/', 'te-IN': 'te/gold-rate-today/'})
 STT = {'open': 'ఇప్పుడు ఓపెన్', 'upcoming': 'త్వరలో', 'closed': 'ముగిసింది', 'allot': 'అలాట్‌మెంట్ వచ్చింది', 'listed': 'లిస్ట్ అయింది'}
 rows = ''.join(f'<tr><td><a href="/ipo/{E(i["slug"])}/">{E(ipo_name(i))}</a><br><span class="mut">{STT.get(i.get("st"), "")}</span></td><td>{E(i.get("open") or "–")} – {E(i.get("close") or "–")}</td><td>{E(i.get("allot") or "–")}</td><td>{E(i.get("list") or "–")}</td><td class="r">{E(i.get("pr") or "–")}</td></tr>' for i in ipos)
