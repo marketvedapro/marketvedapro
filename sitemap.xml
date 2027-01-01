@@ -405,8 +405,8 @@
   <url><loc>https://marketvedapro.com/stock/GODIGIT/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/stock/GILLETTE/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/stock/SBIGOLD/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
-  <url><loc>https://marketvedapro.com/stock/TATAELXSI/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/stock/KIRLOSENG/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
+  <url><loc>https://marketvedapro.com/stock/TATAELXSI/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/stock/MANAPPURAM/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/stock/COHANCE/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/stock/ITI/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
@@ -665,7 +665,6 @@
   <url><loc>https://marketvedapro.com/sector/auto-manufacturers/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/luxury-goods/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/marine-shipping/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
-  <url><loc>https://marketvedapro.com/sector/internet-retail/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/utilities-independent-power-producers/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/aerospace-and-defense/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/building-materials/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
@@ -686,20 +685,17 @@
   <url><loc>https://marketvedapro.com/sector/medical-care-facilities/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/lodging/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/utilities-regulated-gas/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
-  <url><loc>https://marketvedapro.com/sector/beverages-wineries-and-distilleries/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/metal-fabrication/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/conglomerates/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
-  <url><loc>https://marketvedapro.com/sector/biotechnology/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/mortgage-finance/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/agricultural-inputs/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
-  <url><loc>https://marketvedapro.com/sector/chemicals/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/building-products-and-equipment/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/solar/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/drug-manufacturers-general/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/diagnostics-and-research/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/textile-manufacturing/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
-  <url><loc>https://marketvedapro.com/sector/software-application/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/electronic-components/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/sector/communication-equipment/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
+  <url><loc>https://marketvedapro.com/sector/software-application/</loc><lastmod>2027-01-01</lastmod><priority>0.6</priority></url>
   <url><loc>https://marketvedapro.com/stocks/</loc><lastmod>2027-01-01</lastmod><priority>0.7</priority></url>
 </urlset>
