@@ -8,6 +8,7 @@ import { pushApi, pushCron, dataKick } from "./push.js";
 import { liveApi, tickApi, ticksApi, ipoLiveApi, ocApi, ocpApi, activeApi, goldSrcApi, nseDayChart } from "./live.js";
 import { companiesApi, checkApi } from "./allot.js";
 import { adminApi } from "./admin.js";
+import { greetPublic } from "./greet.js";
 import { aiApi } from "./ai.js";
 import { newsApi } from "./news.js";
 import { sttApi } from "./stt.js";
@@ -133,6 +134,7 @@ export default {
         try { r.news = await stockNews(nm, sy); } catch (e) { r.newsErr = String(e.message || e); }
         return out(req, r, 200, 300); }
       if (url.pathname === "/allotout") return out(req, JSON.parse((env.PUSH && await env.PUSH.get("allotout")) || '{"ids":[]}'), 200, 60);
+      if (url.pathname === "/greet") { const [b, st] = await greetPublic(env); return out(req, b, st || 200, 60); }
       if (url.pathname === "/shoprate") { const [b, st] = await shopRateApi(env, url.searchParams.get("city")); return out(req, b, st || 200, 600); }
       if (url.pathname === "/goldsrc") { const [b, st] = await goldSrcApi(); return out(req, b, st || 200); }
       if (url.pathname === "/active") { const [b, st] = await activeApi(); return out(req, b, st || 200); }

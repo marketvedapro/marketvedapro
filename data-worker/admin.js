@@ -6,6 +6,7 @@
 //   POST /admin/fbdel  (X-Admin-Key) {k}          -> deletes one feedback
 //   POST /admin/phone  (X-Admin-Key) {sub}        -> this phone gets a notification for each new feedback
 import { send, sha } from "./push.js";
+import { greetAdmin } from "./greet.js";
 
 const SITE = "https://marketvedapro.com/";
 const IST = () => new Date(Date.now() + 330 * 60000);
@@ -94,6 +95,8 @@ export async function adminApi(req, env, path) {
     const subs = (await env.PUSH.list({ prefix: "s:", limit: 1000 })).keys.length;
     return [{ days: out, feedback: fb, alertsOn: subs, phones: ((await env.PUSH.get("admin:phones", "json")) || []).length }];
   }
+
+  if (path === "/admin/greets" || path === "/admin/greet" || path === "/admin/greetdel") return greetAdmin(req, env, path);
 
   if (path === "/admin/fbdel" && req.method === "POST") {
     const b = await req.json().catch(() => ({}));

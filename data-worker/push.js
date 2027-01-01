@@ -1,3 +1,4 @@
+import { greetCron } from "./greet.js";
 // MarketVedaPro phone notifications (Web Push).
 // Stores browser push subscriptions in KV and sends, on market days:
 //   - 9:20 AM open, 1:00 PM midday, 3:45 PM close: one Nifty/Sensex/stocks update and one gold/silver update
@@ -315,7 +316,7 @@ function ipoEvents(L, now, pub = {}) {
 // (400 BadWebPushTopic) any length that isn't a valid base64 length (length % 4 === 1, e.g. 17 or 25).
 function topicOf(tag) { let t = String(tag || "mvp").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32) || "mvp"; if (t.length % 4 === 1) t = t.length === 32 ? t.slice(0, 31) : t + "0"; return t.length % 4 === 1 ? t.slice(0, -1) : t; }
 const okCode = c => c >= 200 && c < 300, goneCode = c => c === 404 || c === 410;
-async function broadcast(env, ev, budget) {
+export async function broadcast(env, ev, budget) {
   const key = "ev:" + ev.id, st = await env.PUSH.get(key, "json") || {};
   if (st.done && !(st.sent === 0 && st.codes && Object.keys(st.codes).every(c => c === "400") && !st.retried)) return budget;
   const retried = st.done ? 1 : st.retried || 0; if (st.done) { delete st.done; delete st.cursor; st.sent = 0; st.codes = {}; }
@@ -325,7 +326,7 @@ async function broadcast(env, ev, budget) {
     const page = await env.PUSH.list({ prefix: "s:", cursor, limit: Math.min(budget, 1000) });
     for (const k of page.keys) {
       const rec = await env.PUSH.get(k.name, "json"); budget--;
-      if (!rec || !(rec.types || TYPES).includes(ev.type)) continue;
+      if (!rec || (ev.type !== "all" && !(rec.types || TYPES).includes(ev.type))) continue; // "all": wishes go to every phone with alerts on
       let code = await send(env, rec.sub, msg).catch(() => 0);
       if (code === 400 || code === 413) { await new Promise(r => setTimeout(r, 1500)); code = await send(env, rec.sub, { t: msg.t, b: msg.b, u: msg.u, tag: msg.tag, k: msg.k }).catch(() => 0); }
       codes[code] = (codes[code] || 0) + 1;
@@ -356,6 +357,8 @@ function digestText(fresh) {
 
 export async function pushCron(env) {
   if (!env.PUSH) return;
+  let budget = PER_RUN;
+  try { budget = await greetCron(env, budget); } catch {}
   let L; try { L = await (await fetch(LIVE + "?n=" + Date.now(), { cf: { cacheTtl: 0 } })).json(); } catch { return; }
   const now = IST(), mm = now.getUTCHours() * 60 + now.getUTCMinutes();
   // In an update window, lay live NSE prices over the site file (which waits on GitHub).
@@ -371,7 +374,6 @@ export async function pushCron(env) {
       }
     } catch {}
   }
-  let budget = PER_RUN;
   for (const ev of await marketEvents(env, L, now)) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
   for (const ev of moverEvent(L, now)) { if (budget <= 0) break; budget = await broadcast(env, ev, budget); }
   // IPO alerts: several at once go out as one notification, not a burst

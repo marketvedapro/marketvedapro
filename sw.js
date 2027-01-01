@@ -1,5 +1,5 @@
 /* MarketVedaPro: network first (never the browser's HTTP cache), so a new version always shows; the last copy opens when offline. */
-const V = 'marketvedapro-r194';
+const V = 'marketvedapro-r195';
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(['./','index.html','manifest.webmanifest','pwa.js','icons/icon-192.png','fonts/Martel-ExtraBold.woff','fonts/Hind-Regular.woff','fonts/Hind-SemiBold.woff'].map(u => new Request(u, {cache:'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V && x !== 'mvp-go').map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
 /* phone notifications: market updates, gold & silver, IPO alerts (sent by the data service) */
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (x) { m = { t: 'MarketVedaPro', b: e.data ? e.data.text() : '' }; }
-  const k = ['up','down','gold','ipo','urgent','allot'].includes(m.k) ? m.k : 'up';
+  const k = ['up','down','gold','ipo','urgent','allot','greet'].includes(m.k) ? m.k : 'up';
   const acts = (m.a || []).slice(0, 2);
   const opts = { body: m.b || '', tag: m.tag || undefined, renotify: !!m.tag, icon: 'icons/n/' + k + '.png', badge: 'icons/n/badge.png',
     timestamp: Date.now(), vibrate: k === 'urgent' ? [120, 60, 120, 60, 240] : [80, 40, 80], requireInteraction: !!m.sticky,
